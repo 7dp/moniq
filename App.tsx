@@ -16,8 +16,12 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
-      await initExpenses();
-      setReady(true);
+      try {
+        await initExpenses();
+        setReady(true);
+      } catch (e) {
+        console.log(e);
+      }
     })();
   }, []);
 

@@ -1,19 +1,19 @@
 import { db } from "../db";
-
-export type Expense = {
-  id: number;
-  name: string;
-  amount: number;
-  date: string;
-  type: "expense" | "income";
-};
+import { Expense } from "../types";
 
 export const ExpenseRepository = {
   async create(expense: Omit<Expense, "id">) {
     await db.transaction(async (tx) => {
       await tx.execute(
-        `INSERT INTO expenses (name, amount, date, type) VALUES (?, ?, ?, ?)`,
-        [expense.name, expense.amount, expense.date, expense.type]
+        `INSERT INTO expenses (name, amount, date, type, category, payment_method) VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          expense.name,
+          expense.amount,
+          expense.date,
+          expense.type,
+          expense.category,
+          expense.paymentMethod,
+        ]
       );
     });
   },

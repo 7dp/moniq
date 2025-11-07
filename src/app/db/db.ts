@@ -13,7 +13,9 @@ export async function initExpenses() {
       name TEXT NOT NULL,
       amount INTEGER NOT NULL,
       date TEXT NOT NULL,
-      type TEXT NOT NULL
+      type TEXT NOT NULL,
+      category TEXT NOT NULL,
+      payment_method TEXT NOT NULL
     )
   `);
 }

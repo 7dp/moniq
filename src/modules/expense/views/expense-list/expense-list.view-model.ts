@@ -47,6 +47,8 @@ export function useExpenseListViewModel() {
       date: dayjs().toISOString(),
       name,
       type: "expense",
+      category: "Lainnya",
+      paymentMethod: "Cash",
     });
     bottomSheetRef.current?.dismiss();
   }
