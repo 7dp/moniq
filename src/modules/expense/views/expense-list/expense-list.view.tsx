@@ -17,6 +17,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import SquircleView from "react-native-fast-squircle";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Item } from "./components";
 import { styles } from "./expense-list.styles";
@@ -51,9 +52,14 @@ export function ExpenseListView() {
         refreshFn={vm.handleRefresh}
         setPage={vm.setPage}
       />
-      <TouchableOpacity style={fabStyle} onPress={vm.openSheet}>
-        <Feather name="plus" size={28} color={colors.black85} />
-      </TouchableOpacity>
+      <SquircleView style={fabStyle}>
+        <TouchableOpacity
+          style={[commonStyles.colCenter, commonStyles.flex]}
+          onPress={vm.openSheet}
+        >
+          <Feather name="plus" size={28} color={colors.black85} />
+        </TouchableOpacity>
+      </SquircleView>
 
       <BottomSheetModalProvider>
         <BottomSheetModal
@@ -109,17 +115,22 @@ export function ExpenseListView() {
               </TouchableOpacity>
             </View>
             <View />
-            <TouchableOpacity
+            <SquircleView
+              cornerSmoothing={1}
               style={styles.confirmExpenseButton}
-              onPress={vm.handleCreateExpense}
             >
-              <View style={styles.confirmExpenseButtonContent}>
-                <Text style={[typography.heading3, typography.light]}>
-                  Simpan
-                </Text>
-                <Feather name="check" size={24} color={colors.cultured} />
-              </View>
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={[commonStyles.colCenter, commonStyles.flex]}
+                onPress={vm.handleCreateExpense}
+              >
+                <View style={styles.confirmExpenseButtonContent}>
+                  <Text style={[typography.heading3, typography.light]}>
+                    Simpan
+                  </Text>
+                  <Feather name="check" size={24} color={colors.cultured} />
+                </View>
+              </TouchableOpacity>
+            </SquircleView>
           </BottomSheetView>
         </BottomSheetModal>
       </BottomSheetModalProvider>

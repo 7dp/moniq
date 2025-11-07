@@ -4197,6 +4197,11 @@ react-is@^19.1.0:
   resolved "https://registry.yarnpkg.com/react-is/-/react-is-19.2.0.tgz#ddc3b4a4e0f3336c3847f18b806506388d7b9973"
   integrity sha512-x3Ax3kNSMIIkyVYhWPyO09bu0uttcAIoecO/um/rKGQ4EltYWVYtyiGkS/3xMynrbVQdS69Jhlv8FXUEZehlzA==
 
+react-native-fast-squircle@^1.0.11:
+  version "1.0.11"
+  resolved "https://registry.yarnpkg.com/react-native-fast-squircle/-/react-native-fast-squircle-1.0.11.tgz#8c5594dd1444bdc8d285a65f18e5b803a3bb4c67"
+  integrity sha512-dzzSwNuOqCckgTnE8JEwYP+YVdrNxDcVKBkaNoLAj5z4G2ZVlfQdwkP5YwuqYXQWK9F3McE5gjAvV2G/V6yacA==
+
 react-native-gesture-handler@~2.28.0:
   version "2.28.0"
   resolved "https://registry.yarnpkg.com/react-native-gesture-handler/-/react-native-gesture-handler-2.28.0.tgz#07fb4f5eae72f810aac3019b060d26c1835bfd0c"
