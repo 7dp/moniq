@@ -29,13 +29,19 @@ export const Item = memo(function Item(props: Props) {
     return dayjs(item.date).format("lll");
   }
 
+  const formattedAmount = new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+  }).format(item.amount);
+
   return (
     <TouchableOpacity onPress={onPress} style={style.root}>
       <View style={commonStyles.flex}>
         <Text style={typography.heading4}>{item.name}</Text>
         <Text style={typography.heading5}>{getFormattedDate()}</Text>
       </View>
-      <Text style={typography.heading4}>{item.amount}</Text>
+      <Text style={typography.heading4}>{formattedAmount}</Text>
     </TouchableOpacity>
   );
 });
