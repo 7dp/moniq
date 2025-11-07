@@ -1,20 +1,34 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { db, initExpenses } from "@/app/db";
+import { Navigation } from "@/app/navigator";
+import dayjs from "dayjs";
+import { useDrizzleStudio } from "expo-opsqlite-drizzle-studio-plugin";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
+
+import "dayjs/locale/id";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+dayjs.locale("id");
 
 export default function App() {
+  useDrizzleStudio(db);
+
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      await initExpenses();
+      setReady(true);
+    })();
+  }, []);
+
+  if (!ready) return null;
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
+    <>
       <StatusBar style="auto" />
-    </View>
+      <GestureHandlerRootView>
+        <Navigation />
+      </GestureHandlerRootView>
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

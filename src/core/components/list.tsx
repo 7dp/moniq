@@ -1,0 +1,79 @@
+import React, { Dispatch, Ref, SetStateAction, useCallback } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { LegendList, LegendListProps, LegendListRef } from "@legendapp/list";
+import { RefreshControl, Text, View, ViewStyle } from "react-native";
+import { colors, commonStyles, spacing, typography } from "../theme";
+
+type Props<T> = {
+  isLoading: boolean;
+  isRefreshing: boolean;
+  listProps: LegendListProps<T>;
+  refreshFn: () => void;
+  setPage: Dispatch<SetStateAction<number>>;
+  lastPageCondition?: boolean;
+  ref?: Ref<LegendListRef>;
+};
+
+function List<T>(props: Props<T>) {
+  const {
+    isLoading,
+    isRefreshing,
+    listProps,
+    refreshFn,
+    setPage,
+    lastPageCondition = false,
+    ref,
+  } = props;
+  const { bottom } = useSafeAreaInsets();
+
+  const onRefresh = useCallback(() => {
+    if (isLoading) {
+      return;
+    }
+    refreshFn();
+  }, [isLoading, refreshFn]);
+
+  const loadMore = () => {
+    if (isLoading || lastPageCondition) {
+      return;
+    }
+    setPage((current) => current + 1);
+  };
+
+  const contentContainerStyle: ViewStyle = {
+    ...commonStyles.flexGrow,
+    paddingBottom: bottom || spacing.l,
+  };
+
+  return (
+    <LegendList
+      ref={ref}
+      ListEmptyComponent={
+        <View style={[commonStyles.colCenter, commonStyles.flex]}>
+          <Text style={[typography.heading3, typography.description]}>
+            Data kamu masih kosong
+          </Text>
+        </View>
+      }
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={onRefresh}
+          colors={[colors.black50]}
+          tintColor={colors.black50}
+        />
+      }
+      onEndReached={loadMore}
+      recycleItems
+      maintainVisibleContentPosition
+      {...listProps}
+      contentContainerStyle={[
+        contentContainerStyle,
+        listProps.contentContainerStyle,
+      ]}
+    />
+  );
+}
+
+export { List };

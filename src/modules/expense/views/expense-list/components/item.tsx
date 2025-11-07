@@ -1,0 +1,50 @@
+import { Expense } from "@/app/db";
+import { commonStyles, spacing, typography } from "@/core/theme";
+import dayjs from "dayjs";
+import localizedFormat from "dayjs/plugin/localizedFormat";
+import React, { memo } from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+
+dayjs.extend(localizedFormat);
+
+type Props = {
+  item: Expense;
+  onPress: () => void;
+};
+
+export const Item = memo(function Item(props: Props) {
+  const { item, onPress } = props;
+
+  function getFormattedDate() {
+    if (dayjs(item.date).isSame(new Date(), "day")) {
+      return `Hari ini, ${dayjs(item.date).format("HH:mm")}`;
+    }
+    if (dayjs(item.date).isBefore(new Date(), "day")) {
+      return `Kemarin, ${dayjs(item.date).format("HH:mm")}`;
+    }
+    if (dayjs(item.date).isAfter(new Date(), "day")) {
+      return `Besok, ${dayjs(item.date).format("HH:mm")}`;
+    }
+
+    return dayjs(item.date).format("lll");
+  }
+
+  return (
+    <TouchableOpacity onPress={onPress} style={style.root}>
+      <View style={commonStyles.flex}>
+        <Text style={typography.heading4}>{item.name}</Text>
+        <Text style={typography.heading5}>{getFormattedDate()}</Text>
+      </View>
+      <Text style={typography.heading4}>{item.amount}</Text>
+    </TouchableOpacity>
+  );
+});
+
+const style = StyleSheet.create({
+  root: {
+    ...commonStyles.bg,
+    ...commonStyles.rowCenterV,
+    paddingHorizontal: spacing.l,
+    paddingVertical: spacing.m,
+  },
+});

@@ -1,0 +1,16 @@
+export const colors = {
+  black05: "rgba(0, 0, 0, 0.05)",
+  black10: "rgba(0, 0, 0, 0.1)",
+  black20: "rgba(0, 0, 0, 0.2)",
+  black30: "rgba(0, 0, 0, 0.3)",
+  black40: "rgba(0, 0, 0, 0.4)",
+  black50: "rgba(0, 0, 0, 0.5)",
+  black65: "rgba(0, 0, 0, 0.65)",
+  black85: "rgba(0, 0, 0, 0.85)",
+  brightGray: "#ebebeb",
+  lightGray: "#dcdcdc",
+  cultured: "#f8f8f8",
+  transparent: "rgba(255, 255, 255, 0)",
+  white: "#ffffff",
+  red: "#ff0000",
+};
