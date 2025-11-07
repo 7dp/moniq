@@ -1,8 +1,10 @@
 import { Expense } from "@/app/db";
 import { List } from "@/core/components";
-import { colors, commonStyles, typography } from "@/core/theme";
+import { colors, commonStyles, spacing, typography } from "@/core/theme";
 import { Feather } from "@expo/vector-icons";
 import {
+  BottomSheetBackdrop,
+  BottomSheetBackdropProps,
   BottomSheetModal,
   BottomSheetModalProvider,
   BottomSheetView,
@@ -38,6 +40,19 @@ export function ExpenseListView() {
     []
   );
 
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        opacity={0.5}
+        appearsOnIndex={0}
+        disappearsOnIndex={-1}
+        style={{ backgroundColor: "#1e2542ff" }}
+      />
+    ),
+    []
+  );
+
   return (
     <SafeAreaView edges={["bottom"]} style={commonStyles.flex}>
       <List
@@ -64,7 +79,10 @@ export function ExpenseListView() {
       <BottomSheetModalProvider>
         <BottomSheetModal
           ref={vm.bottomSheetRef}
+          backdropComponent={renderBackdrop}
           onChange={vm.handleSheetChanges}
+          handleStyle={{ paddingVertical: spacing.m }}
+          handleIndicatorStyle={{ backgroundColor: "gainsboro", width: 40 }}
         >
           <BottomSheetView style={styles.sheetView}>
             <Controller
@@ -127,7 +145,7 @@ export function ExpenseListView() {
                   <Text style={[typography.heading3, typography.light]}>
                     Simpan
                   </Text>
-                  <Feather name="check" size={24} color={colors.cultured} />
+                  <Feather name="check" size={22} color={colors.cultured} />
                 </View>
               </TouchableOpacity>
             </SquircleView>

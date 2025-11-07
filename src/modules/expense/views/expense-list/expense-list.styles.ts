@@ -53,6 +53,6 @@ export const styles = StyleSheet.create({
   },
   confirmExpenseButtonContent: {
     ...commonStyles.rowCenterV,
-    gap: spacing.s,
+    gap: spacing.xs,
   },
 });
