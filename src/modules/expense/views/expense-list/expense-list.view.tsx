@@ -89,7 +89,7 @@ export function ExpenseListView() {
               control={vm.form.control}
               name="name"
               render={({
-                field: { onBlur, onChange },
+                field: { onBlur, onChange, value },
                 formState: { defaultValues },
               }) => (
                 <TextInput
@@ -100,6 +100,7 @@ export function ExpenseListView() {
                   returnKeyType="next"
                   onChangeText={onChange}
                   onBlur={onBlur}
+                  value={value}
                 />
               )}
               rules={{ required: true }}
@@ -110,7 +111,7 @@ export function ExpenseListView() {
                 control={vm.form.control}
                 name="amount"
                 render={({
-                  field: { onBlur, onChange },
+                  field: { onBlur, onChange, value },
                   formState: { defaultValues },
                 }) => (
                   <TextInput
@@ -122,6 +123,7 @@ export function ExpenseListView() {
                     onChangeText={onChange}
                     onBlur={onBlur}
                     keyboardType="number-pad"
+                    value={value}
                   />
                 )}
                 rules={{ required: true }}
@@ -139,7 +141,7 @@ export function ExpenseListView() {
             >
               <TouchableOpacity
                 style={[commonStyles.colCenter, commonStyles.flex]}
-                onPress={vm.handleCreateExpense}
+                onPress={vm.handleSaveExpense}
               >
                 <View style={styles.confirmExpenseButtonContent}>
                   <Text style={[typography.heading3, typography.light]}>

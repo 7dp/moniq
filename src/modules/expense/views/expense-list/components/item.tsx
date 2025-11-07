@@ -9,7 +9,7 @@ dayjs.extend(localizedFormat);
 
 type Props = {
   item: Expense;
-  onPress: () => void;
+  onPress: (item: Expense) => void;
 };
 
 export const Item = memo(function Item(props: Props) {
@@ -35,8 +35,12 @@ export const Item = memo(function Item(props: Props) {
     minimumFractionDigits: 0,
   }).format(item.amount);
 
+  function handleOnPress() {
+    onPress(item);
+  }
+
   return (
-    <TouchableOpacity onPress={onPress} style={style.root}>
+    <TouchableOpacity onPress={handleOnPress} style={style.root}>
       <View style={commonStyles.flex}>
         <Text style={typography.heading4}>{item.name}</Text>
         <Text style={typography.heading5}>{getFormattedDate()}</Text>

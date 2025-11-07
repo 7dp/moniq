@@ -18,6 +18,20 @@ export const ExpenseRepository = {
     });
   },
 
+  async update(expense: Expense) {
+    await db.transaction(async (tx) => {
+      await tx.execute(
+        `UPDATE expenses 
+          SET 
+            name = ?,
+            amount = ?
+          WHERE id = ?
+        `,
+        [expense.name, expense.amount, expense.id]
+      );
+    });
+  },
+
   async getAll(): Promise<Expense[]> {
     const result = await db.execute(
       `SELECT * FROM expenses ORDER BY date DESC`

@@ -1,14 +1,10 @@
+import { Expense } from "@/app/db";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { LegendListRef } from "@legendapp/list";
 import dayjs from "dayjs";
 import { useReducer, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import {
-  GestureResponderEvent,
-  Keyboard,
-  TextInput,
-  ToastAndroid,
-} from "react-native";
+import { GestureResponderEvent, Keyboard, TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useExpenses } from "../../hooks";
 
@@ -21,11 +17,12 @@ export function useExpenseListViewModel() {
   const inputExpenseNameRef = useRef<TextInput>(null);
   const inputExpenseAmountRef = useRef<TextInput>(null);
   const [isKUom, toggleIsKUom] = useReducer((prev) => !prev, true);
+  const [editedItem, setEditedItem] = useState<Expense | null>(null);
 
   const form = useForm({
     defaultValues: {
-      name: __DEV__ ? "Sarapan" : "",
-      amount: __DEV__ ? "15" : "",
+      name: "",
+      amount: "",
     },
     mode: "onTouched",
   });
@@ -36,40 +33,58 @@ export function useExpenseListViewModel() {
 
   function handleRefresh() {}
 
-  async function handleOnCreateExpenseValid() {
+  function openSheet() {
+    bottomSheetRef.current?.present();
+  }
+
+  async function handleOnSaveExpenseValid() {
     const { amount, name } = form.getValues();
     const properAmount = isKUom
       ? parseFloat(amount) * THOUSAND
       : parseFloat(amount);
 
-    await expenses.create({
-      amount: properAmount,
-      date: dayjs().toISOString(),
-      name,
-      type: "expense",
-      category: "Lainnya",
-      paymentMethod: "Cash",
-    });
+    if (editedItem) {
+      await expenses.update({
+        ...editedItem,
+        name,
+        amount: properAmount,
+      });
+    } else {
+      await expenses.create({
+        name,
+        amount: properAmount,
+        date: dayjs().toISOString(),
+        type: "expense",
+        category: "Lainnya",
+        paymentMethod: "Cash",
+      });
+    }
+
     bottomSheetRef.current?.dismiss();
   }
 
-  async function handleCreateExpense(event: GestureResponderEvent) {
-    form.handleSubmit(handleOnCreateExpenseValid)(event);
+  async function handleSaveExpense(event: GestureResponderEvent) {
+    form.handleSubmit(handleOnSaveExpenseValid)(event);
   }
 
-  function handleItemPress() {
-    ToastAndroid.show("Hayoo", ToastAndroid.BOTTOM);
-  }
+  function handleItemPress(item: Expense) {
+    setEditedItem(item);
+    form.setValue("name", item.name);
+    form.setValue(
+      "amount",
+      isKUom ? (item.amount / THOUSAND).toString() : item.amount.toString()
+    );
 
-  function openSheet() {
-    bottomSheetRef.current?.present();
+    openSheet();
   }
 
   function handleSheetChanges(index: number) {
-    console.log({ index });
     if (index === 0) {
       inputExpenseNameRef.current?.focus();
     } else {
+      setEditedItem(null);
+      form.reset({ name: "", amount: "" });
+
       inputExpenseNameRef.current?.blur();
       if (Keyboard.isVisible()) {
         Keyboard.dismiss();
@@ -77,13 +92,11 @@ export function useExpenseListViewModel() {
     }
   }
 
-  // function toggleUom() {}
-
   return {
     handleRefresh,
     setPage,
     listRef,
-    handleCreateExpense,
+    handleSaveExpense,
     inset,
     expense: expenses.expenses,
     handleItemPress,
