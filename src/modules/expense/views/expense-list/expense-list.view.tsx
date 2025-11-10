@@ -64,7 +64,7 @@ export function ExpenseListView() {
         refreshFn={vm.handleRefresh}
         setPage={vm.setPage}
       />
-      <SquircleView cornerSmoothing={1} style={fabStyle}>
+      <SquircleView cornerSmoothing={0.7} style={fabStyle}>
         <TouchableOpacity
           style={[commonStyles.colCenter, commonStyles.flex]}
           onPress={vm.openSheet}
