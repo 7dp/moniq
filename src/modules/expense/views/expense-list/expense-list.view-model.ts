@@ -45,7 +45,7 @@ export function useExpenseListViewModel() {
 
   function handleAmountInputOnSubmitEditing() {
     inputExpenseAmountRef.current?.blur();
-    handleSaveExpense()
+    handleSaveExpense();
   }
 
   async function handleOnSaveExpenseValid() {
@@ -95,7 +95,7 @@ export function useExpenseListViewModel() {
   function handleSheetChanges(index: number) {
     if (index === 0) {
       inputExpenseNameRef.current?.focus();
-    } else {
+    } else if (index === -1) {
       setEditedItem(null);
       form.reset({ name: "", amount: "" });
 
@@ -123,6 +123,6 @@ export function useExpenseListViewModel() {
     isKUom,
     toggleIsKUom,
     focusToAmountInput,
-    handleAmountInputOnSubmitEditing
+    handleAmountInputOnSubmitEditing,
   };
 }
