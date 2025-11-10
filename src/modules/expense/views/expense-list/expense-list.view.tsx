@@ -19,6 +19,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Item } from "./components";
 import { styles } from "./expense-list.styles";
 import { useExpenseListViewModel } from "./expense-list.view-model";
+import { StatusBar } from "expo-status-bar";
 
 export function ExpenseListView() {
   const vm = useExpenseListViewModel();
@@ -50,6 +51,7 @@ export function ExpenseListView() {
 
   return (
     <SafeAreaView edges={["bottom"]} style={commonStyles.flex}>
+      <StatusBar animated style="dark" />
       <List
         ref={vm.listRef}
         isLoading={false}
