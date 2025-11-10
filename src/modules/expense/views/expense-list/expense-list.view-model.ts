@@ -1,10 +1,10 @@
 import { Expense } from "@/app/db";
-import { BottomSheetModal } from "@gorhom/bottom-sheet";
+import { BottomSheetModal, BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import { LegendListRef } from "@legendapp/list";
 import dayjs from "dayjs";
 import { useReducer, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { GestureResponderEvent, Keyboard, TextInput } from "react-native";
+import { GestureResponderEvent, Keyboard } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useExpenses } from "../../hooks";
 
@@ -14,8 +14,10 @@ export function useExpenseListViewModel() {
   const [page, setPage] = useState(1);
   const listRef = useRef<LegendListRef>(null);
   const bottomSheetRef = useRef<BottomSheetModal>(null);
-  const inputExpenseNameRef = useRef<TextInput>(null);
-  const inputExpenseAmountRef = useRef<TextInput>(null);
+  // @ts-ignore
+  const inputExpenseNameRef = useRef<BottomSheetTextInput>(null);
+  // @ts-ignore
+  const inputExpenseAmountRef = useRef<BottomSheetTextInput>(null);
   const [isKUom, toggleIsKUom] = useReducer((prev) => !prev, true);
   const [editedItem, setEditedItem] = useState<Expense | null>(null);
 
@@ -38,7 +40,10 @@ export function useExpenseListViewModel() {
   }
 
   async function handleOnSaveExpenseValid() {
-    const { amount, name } = form.getValues();
+    const { amount: rawAmount, name: rawName } = form.getValues();
+    const amount = rawAmount.trim();
+    const name = rawName.trim();
+
     const properAmount = isKUom
       ? parseFloat(amount) * THOUSAND
       : parseFloat(amount);

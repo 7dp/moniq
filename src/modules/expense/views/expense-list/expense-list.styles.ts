@@ -5,9 +5,9 @@ export const styles = StyleSheet.create({
   createExpenseFab: {
     ...StyleSheet.absoluteFillObject,
     ...commonStyles.radius,
-    ...commonStyles.colCenter,
     ...commonStyles.bg,
     ...commonStyles.overflowHidden,
+    backgroundColor: '#8896cdff',
     height: 58,
     width: 58,
     bottom: spacing["xl"],
@@ -24,13 +24,11 @@ export const styles = StyleSheet.create({
     elevation: 5,
   },
   expenseAmountInput: {
-    ...commonStyles.bg,
     ...commonStyles.radius,
     ...commonStyles.flex,
     ...typography.heading4,
+    backgroundColor: colors.brightGray,
     height: 56,
-    borderWidth: 1,
-    borderColor: colors.black05,
     paddingHorizontal: spacing.m,
     fontSize: 17,
   },
@@ -44,12 +42,15 @@ export const styles = StyleSheet.create({
     ...commonStyles.pad,
     paddingBottom: 56,
   },
-  confirmExpenseButton: {
-    ...commonStyles.colCenter,
+  confirmExpenseButtonRounded: {
     ...commonStyles.radius,
     ...commonStyles.overflowHidden,
-    backgroundColor: colors.black85,
     height: 56,
+    backgroundColor: colors.black85,
+  },
+  confirmExpenseButton: {
+    ...commonStyles.colCenter,
+    ...commonStyles.flex,
   },
   confirmExpenseButtonContent: {
     ...commonStyles.rowCenterV,

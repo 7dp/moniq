@@ -7,18 +7,13 @@ import {
   BottomSheetBackdropProps,
   BottomSheetModal,
   BottomSheetModalProvider,
+  BottomSheetTextInput,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import { LegendListRenderItemProps } from "@legendapp/list";
 import React, { useCallback } from "react";
 import { Controller } from "react-hook-form";
-import {
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-  ViewStyle,
-} from "react-native";
+import { Text, TouchableOpacity, View, ViewStyle } from "react-native";
 import SquircleView from "react-native-fast-squircle";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Item } from "./components";
@@ -44,7 +39,7 @@ export function ExpenseListView() {
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
         {...props}
-        opacity={0.5}
+        opacity={0.6}
         appearsOnIndex={0}
         disappearsOnIndex={-1}
         style={{ backgroundColor: "#1e2542ff" }}
@@ -67,12 +62,12 @@ export function ExpenseListView() {
         refreshFn={vm.handleRefresh}
         setPage={vm.setPage}
       />
-      <SquircleView style={fabStyle}>
+      <SquircleView cornerSmoothing={1} style={fabStyle}>
         <TouchableOpacity
           style={[commonStyles.colCenter, commonStyles.flex]}
           onPress={vm.openSheet}
         >
-          <Feather name="plus" size={28} color={colors.black85} />
+          <Feather name="plus" size={30} color={colors.white} />
         </TouchableOpacity>
       </SquircleView>
 
@@ -92,15 +87,20 @@ export function ExpenseListView() {
                 field: { onBlur, onChange, value },
                 formState: { defaultValues },
               }) => (
-                <TextInput
+                <BottomSheetTextInput
                   ref={vm.inputExpenseNameRef}
                   placeholder="Beli apa?"
+                  placeholderTextColor={colors.black30}
                   style={styles.expenseAmountInput}
                   defaultValue={defaultValues?.name}
                   returnKeyType="next"
                   onChangeText={onChange}
                   onBlur={onBlur}
                   value={value}
+                  selectionHandleColor={"#a8b5eb"}
+                  selectionColor={"#a8b5eb"}
+                  cursorColor={"#a8b5eb"}
+                  underlineColorAndroid={colors.transparent}
                 />
               )}
               rules={{ required: true }}
@@ -114,9 +114,10 @@ export function ExpenseListView() {
                   field: { onBlur, onChange, value },
                   formState: { defaultValues },
                 }) => (
-                  <TextInput
+                  <BottomSheetTextInput
                     ref={vm.inputExpenseAmountRef}
-                    placeholder="Harga"
+                    placeholder="Bayar berapa?"
+                    placeholderTextColor={colors.black30}
                     style={styles.expenseAmountInput}
                     defaultValue={defaultValues?.amount}
                     returnKeyType="done"
@@ -124,6 +125,10 @@ export function ExpenseListView() {
                     onBlur={onBlur}
                     keyboardType="number-pad"
                     value={value}
+                    selectionHandleColor={"#a8b5eb"}
+                    selectionColor={"#a8b5eb"}
+                    cursorColor={"#a8b5eb"}
+                    underlineColorAndroid={colors.transparent}
                   />
                 )}
                 rules={{ required: true }}
@@ -137,10 +142,10 @@ export function ExpenseListView() {
             <View />
             <SquircleView
               cornerSmoothing={1}
-              style={styles.confirmExpenseButton}
+              style={styles.confirmExpenseButtonRounded}
             >
               <TouchableOpacity
-                style={[commonStyles.colCenter, commonStyles.flex]}
+                style={styles.confirmExpenseButton}
                 onPress={vm.handleSaveExpense}
               >
                 <View style={styles.confirmExpenseButtonContent}>
