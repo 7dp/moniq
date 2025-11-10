@@ -3,6 +3,9 @@ import { createStaticNavigation } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 const StackNavigator = createNativeStackNavigator({
+  screenOptions: {
+    headerTitleStyle: { fontFamily: "WorkSans-Medium" },
+  },
   screens: {
     ExpenseList: {
       screen: ExpenseListView,
