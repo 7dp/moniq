@@ -11,6 +11,7 @@ import {
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import { LegendListRenderItemProps } from "@legendapp/list";
+import { StatusBar } from "expo-status-bar";
 import React, { useCallback } from "react";
 import { Controller } from "react-hook-form";
 import { Text, TouchableOpacity, View, ViewStyle } from "react-native";
@@ -19,7 +20,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Item } from "./components";
 import { styles } from "./expense-list.styles";
 import { useExpenseListViewModel } from "./expense-list.view-model";
-import { StatusBar } from "expo-status-bar";
 
 export function ExpenseListView() {
   const vm = useExpenseListViewModel();
@@ -103,6 +103,7 @@ export function ExpenseListView() {
                   selectionColor={"#a8b5eb"}
                   cursorColor={"#a8b5eb"}
                   underlineColorAndroid={colors.transparent}
+                  onSubmitEditing={vm.focusToAmountInput}
                 />
               )}
               rules={{ required: true }}
@@ -131,6 +132,7 @@ export function ExpenseListView() {
                     selectionColor={"#a8b5eb"}
                     cursorColor={"#a8b5eb"}
                     underlineColorAndroid={colors.transparent}
+                    onSubmitEditing={vm.handleAmountInputOnSubmitEditing}
                   />
                 )}
                 rules={{ required: true }}

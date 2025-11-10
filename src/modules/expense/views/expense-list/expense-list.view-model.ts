@@ -4,7 +4,7 @@ import { LegendListRef } from "@legendapp/list";
 import dayjs from "dayjs";
 import { useReducer, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { GestureResponderEvent, Keyboard } from "react-native";
+import { Keyboard } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useExpenses } from "../../hooks";
 
@@ -39,6 +39,15 @@ export function useExpenseListViewModel() {
     bottomSheetRef.current?.present();
   }
 
+  function focusToAmountInput() {
+    inputExpenseAmountRef.current?.focus();
+  }
+
+  function handleAmountInputOnSubmitEditing() {
+    inputExpenseAmountRef.current?.blur();
+    handleSaveExpense()
+  }
+
   async function handleOnSaveExpenseValid() {
     const { amount: rawAmount, name: rawName } = form.getValues();
     const amount = rawAmount.trim();
@@ -68,8 +77,8 @@ export function useExpenseListViewModel() {
     bottomSheetRef.current?.dismiss();
   }
 
-  async function handleSaveExpense(event: GestureResponderEvent) {
-    form.handleSubmit(handleOnSaveExpenseValid)(event);
+  async function handleSaveExpense() {
+    form.handleSubmit(handleOnSaveExpenseValid)();
   }
 
   function handleItemPress(item: Expense) {
@@ -113,5 +122,7 @@ export function useExpenseListViewModel() {
     form,
     isKUom,
     toggleIsKUom,
+    focusToAmountInput,
+    handleAmountInputOnSubmitEditing
   };
 }
