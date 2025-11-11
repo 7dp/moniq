@@ -1,10 +1,10 @@
 import { Expense } from "@/app/db";
-import { BottomSheetModal, BottomSheetTextInput } from "@gorhom/bottom-sheet";
+import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { LegendListRef } from "@legendapp/list";
 import dayjs from "dayjs";
 import { useReducer, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Keyboard } from "react-native";
+import { Alert, Keyboard } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useExpenses } from "../../hooks";
 
@@ -92,6 +92,32 @@ export function useExpenseListViewModel() {
     openSheet();
   }
 
+  async function removeItem(item: Expense) {
+    await expenses.remove(item);
+  }
+
+  function handleItemLongPress(item: Expense) {
+    Alert.alert(
+      "Hapus item ini?",
+      "Btw, akan dihapus permanen ya",
+      [
+        {
+          text: "Batal",
+          style: "cancel",
+        },
+        {
+          text: "Hapus",
+          style: "destructive",
+          onPress: async () => await removeItem(item),
+        },
+      ],
+      {
+        cancelable: true,
+        userInterfaceStyle: "light",
+      }
+    );
+  }
+
   function handleSheetChanges(index: number) {
     if (index === 0) {
       inputExpenseNameRef.current?.focus();
@@ -124,5 +150,6 @@ export function useExpenseListViewModel() {
     toggleIsKUom,
     focusToAmountInput,
     handleAmountInputOnSubmitEditing,
+    handleItemLongPress,
   };
 }

@@ -31,9 +31,14 @@ export function useExpenses() {
     await ExpenseRepository.update(expense);
   }
 
+  async function remove(expense: Expense) {
+    await ExpenseRepository.remove(expense);
+  }
+
   return {
     expenses,
     create,
     update,
+    remove,
   };
 }

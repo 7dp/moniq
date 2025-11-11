@@ -32,6 +32,12 @@ export const ExpenseRepository = {
     });
   },
 
+  async remove(expense: Expense) {
+    await db.transaction(async (tx) => {
+      await tx.execute(`DELETE FROM expenses WHERE id = ?`, [expense.id]);
+    });
+  },
+
   async getAll(): Promise<Expense[]> {
     const result = await db.execute(
       `SELECT * FROM expenses ORDER BY date DESC`

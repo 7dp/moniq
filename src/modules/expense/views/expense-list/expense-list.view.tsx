@@ -31,7 +31,13 @@ export function ExpenseListView() {
 
   const renderItem = useCallback(
     ({ item }: LegendListRenderItemProps<Expense>) => {
-      return <Item item={item} onPress={vm.handleItemPress} />;
+      return (
+        <Item
+          item={item}
+          onPress={vm.handleItemPress}
+          onLongPress={vm.handleItemLongPress}
+        />
+      );
     },
     []
   );

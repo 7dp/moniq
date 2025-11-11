@@ -1,51 +1,41 @@
 import { Expense } from "@/app/db";
 import { colors, commonStyles, spacing, typography } from "@/core/theme";
-import dayjs from "dayjs";
-import localizedFormat from "dayjs/plugin/localizedFormat";
 import React, { memo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-
-dayjs.extend(localizedFormat);
+import { useItemViewModel } from "./item.view-model";
 
 type Props = {
   item: Expense;
   onPress: (item: Expense) => void;
+  onLongPress: (item: Expense) => void;
 };
 
 export const Item = memo(function Item(props: Props) {
-  const { item, onPress } = props;
-
-  function getFormattedDate() {
-    if (dayjs(item.date).isSame(new Date(), "day")) {
-      return `Hari ini, ${dayjs(item.date).format("HH:mm")}`;
-    }
-    if (dayjs(item.date).isBefore(new Date(), "day")) {
-      return `Kemarin, ${dayjs(item.date).format("HH:mm")}`;
-    }
-    if (dayjs(item.date).isAfter(new Date(), "day")) {
-      return `Besok, ${dayjs(item.date).format("HH:mm")}`;
-    }
-
-    return dayjs(item.date).format("lll");
-  }
-
-  const formattedAmount = new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-  }).format(item.amount);
+  const { item, onLongPress, onPress } = props;
+  const vm = useItemViewModel();
 
   function handleOnPress() {
     onPress(item);
   }
 
+  function handleLongPress() {
+    onLongPress(item);
+  }
+
   return (
-    <TouchableOpacity onPress={handleOnPress} style={style.root}>
+    <TouchableOpacity
+      onPress={handleOnPress}
+      onLongPress={handleLongPress}
+      style={style.root}
+      delayLongPress={350}
+    >
       <View style={commonStyles.flex}>
         <Text style={typography.heading4}>{item.name}</Text>
-        <Text style={style.dateText}>{getFormattedDate()}</Text>
+        <Text style={style.dateText}>{vm.getFormattedDate(item.date)}</Text>
       </View>
-      <Text style={typography.heading4}>{formattedAmount}</Text>
+      <Text style={typography.heading4}>
+        {vm.getFormattedAmount(item.amount)}
+      </Text>
     </TouchableOpacity>
   );
 });
