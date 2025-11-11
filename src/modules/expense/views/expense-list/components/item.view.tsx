@@ -43,6 +43,7 @@ export const Item = memo(function Item(props: Props) {
 const style = StyleSheet.create({
   root: {
     ...commonStyles.bg,
+    ...commonStyles.gap,
     ...commonStyles.rowCenterV,
     paddingHorizontal: spacing.l,
     paddingVertical: spacing.m,
