@@ -41,6 +41,7 @@ export const styles = StyleSheet.create({
     ...commonStyles.gap,
     ...commonStyles.pad,
     paddingBottom: 56,
+    paddingTop: 0,
   },
   confirmExpenseButtonRounded: {
     ...commonStyles.radius,

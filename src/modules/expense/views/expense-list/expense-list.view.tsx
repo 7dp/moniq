@@ -105,6 +105,11 @@ export function ExpenseListView() {
           handleIndicatorStyle={{ backgroundColor: "gainsboro", width: 40 }}
         >
           <BottomSheetView style={styles.sheetView}>
+            <Text style={[typography.heading2]}>
+              {vm.editedItem ? "Edit Pengeluaran" : "Pengeluaran Baru"}
+            </Text>
+            <View />
+
             <Controller
               control={vm.form.control}
               name="name"
