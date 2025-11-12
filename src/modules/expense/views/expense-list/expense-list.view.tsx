@@ -19,6 +19,7 @@ import React, { useCallback, useEffect } from "react";
 import { Controller } from "react-hook-form";
 import {
   BackHandler,
+  Keyboard,
   Text,
   TouchableOpacity,
   View,
@@ -92,13 +93,21 @@ export function ExpenseListView() {
   );
 
   useEffect(() => {
-    const unsubscribe = BackHandler.addEventListener(
+    const unsubBackHandler = BackHandler.addEventListener(
       "hardwareBackPress",
       vm.handleBackPress
     );
 
-    return () => unsubscribe.remove();
-  }, [vm.isSheetOpen]);
+    const unsubKeyboard = Keyboard.addListener(
+      "keyboardDidHide",
+      vm.handleKeyboardDidHide
+    );
+
+    return () => {
+      unsubBackHandler.remove();
+      unsubKeyboard.remove();
+    };
+  }, [vm.handleBackPress, vm.handleKeyboardDidHide]);
 
   return (
     <SafeAreaView edges={["bottom"]} style={commonStyles.flex}>

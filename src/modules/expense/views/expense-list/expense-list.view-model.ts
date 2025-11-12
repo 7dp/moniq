@@ -174,6 +174,13 @@ export function useExpenseListViewModel() {
     return false;
   }
 
+  function handleKeyboardDidHide() {
+    if (isSheetOpen) {
+      bottomSheetRef.current?.collapse();
+      return;
+    }
+  }
+
   return {
     handleRefresh,
     setPage,
@@ -201,5 +208,6 @@ export function useExpenseListViewModel() {
     getFriendlyDateFormat,
     handleBackPress,
     isSheetOpen,
+    handleKeyboardDidHide,
   };
 }
