@@ -24,10 +24,11 @@ export const ExpenseRepository = {
         `UPDATE expenses 
           SET 
             name = ?,
-            amount = ?
+            amount = ?,
+            date = ?
           WHERE id = ?
         `,
-        [expense.name, expense.amount, expense.id]
+        [expense.name, expense.amount, expense.date, expense.id]
       );
     });
   },

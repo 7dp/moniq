@@ -11,10 +11,12 @@ import {
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
 import { LegendListRenderItemProps } from "@legendapp/list";
+import dayjs from "dayjs";
 import { StatusBar } from "expo-status-bar";
 import React, { useCallback } from "react";
 import { Controller } from "react-hook-form";
 import { Text, TouchableOpacity, View, ViewStyle } from "react-native";
+import DatePicker from "react-native-date-picker";
 import SquircleView from "react-native-fast-squircle";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Item } from "./components";
@@ -149,7 +151,38 @@ export function ExpenseListView() {
                 </Text>
               </TouchableOpacity>
             </View>
+
+            <Controller
+              control={vm.form.control}
+              name="date"
+              render={({
+                field: { onBlur, onChange, value },
+                formState: { defaultValues },
+              }) => (
+                <TouchableOpacity onPress={vm.openDatePicker}>
+                  <View pointerEvents="none">
+                    <BottomSheetTextInput
+                      ref={vm.inputExpenseNameRef}
+                      editable={false}
+                      placeholder="Kapan?"
+                      placeholderTextColor={colors.black30}
+                      style={styles.expenseAmountInput}
+                      defaultValue={defaultValues?.name}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      value={vm.getFriendlyDateFormat(value)}
+                      selectionHandleColor={"#a8b5eb"}
+                      selectionColor={"#a8b5eb"}
+                      cursorColor={"#a8b5eb"}
+                      underlineColorAndroid={colors.transparent}
+                    />
+                  </View>
+                </TouchableOpacity>
+              )}
+            />
+
             <View />
+
             <SquircleView
               cornerSmoothing={1}
               style={styles.confirmExpenseButtonRounded}
@@ -166,6 +199,20 @@ export function ExpenseListView() {
                 </View>
               </TouchableOpacity>
             </SquircleView>
+
+            <DatePicker
+              modal
+              open={vm.isDatePickerOpen}
+              date={dayjs(vm.form.getValues("date")).toDate()}
+              onConfirm={vm.confirmDateSelection}
+              onCancel={vm.closeDatePicker}
+              is24hourSource="locale"
+              locale="id"
+              title="Kapan?"
+              dividerColor="gray"
+              confirmText="Pilih"
+              cancelText="Batal"
+            />
           </BottomSheetView>
         </BottomSheetModal>
       </BottomSheetModalProvider>

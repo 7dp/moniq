@@ -1,20 +1,18 @@
+import { getFriendlyDay } from "@/modules/expense/utils";
 import dayjs from "dayjs";
 import localizedFormat from "dayjs/plugin/localizedFormat";
 dayjs.extend(localizedFormat);
 
 export function useItemViewModel() {
   function getFormattedDate(dateStr: string) {
-    if (dayjs(dateStr).isSame(new Date(), "day")) {
-      return `Hari ini, ${dayjs(dateStr).format("HH:mm")}`;
+    const date = dayjs(dateStr);
+    const today = dayjs();
+    const diff = date.startOf("day").diff(today.startOf("day"), "day");
+    const label = getFriendlyDay(diff);
+    if (label) {
+      return `${label}, ${date.format("HH:mm")}`;
     }
-    if (dayjs(dateStr).isBefore(new Date(), "day")) {
-      return `Kemarin, ${dayjs(dateStr).format("HH:mm")}`;
-    }
-    if (dayjs(dateStr).isAfter(new Date(), "day")) {
-      return `Besok, ${dayjs(dateStr).format("HH:mm")}`;
-    }
-
-    return dayjs(dateStr).format("lll");
+    return date.format("dddd D MMM, HH:mm");
   }
 
   function getFormattedAmount(amount: number) {

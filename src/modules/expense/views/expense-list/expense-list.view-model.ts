@@ -7,8 +7,10 @@ import { useForm } from "react-hook-form";
 import { Alert, Keyboard } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useExpenses } from "../../hooks";
+import { getFriendlyDay } from "../../utils";
 
 const THOUSAND = 1000;
+const DEFAULT_DATE_STR = dayjs().toISOString();
 
 export function useExpenseListViewModel() {
   const [page, setPage] = useState(1);
@@ -20,11 +22,13 @@ export function useExpenseListViewModel() {
   const inputExpenseAmountRef = useRef<BottomSheetTextInput>(null);
   const [isKUom, toggleIsKUom] = useReducer((prev) => !prev, true);
   const [editedItem, setEditedItem] = useState<Expense | null>(null);
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
 
   const form = useForm({
     defaultValues: {
       name: "",
       amount: "",
+      date: DEFAULT_DATE_STR,
     },
     mode: "onTouched",
   });
@@ -49,7 +53,7 @@ export function useExpenseListViewModel() {
   }
 
   async function handleOnSaveExpenseValid() {
-    const { amount: rawAmount, name: rawName } = form.getValues();
+    const { amount: rawAmount, name: rawName, date } = form.getValues();
     const amount = rawAmount.trim();
     const name = rawName.trim();
 
@@ -62,12 +66,13 @@ export function useExpenseListViewModel() {
         ...editedItem,
         name,
         amount: properAmount,
+        date,
       });
     } else {
       await expenses.create({
         name,
         amount: properAmount,
-        date: dayjs().toISOString(),
+        date,
         type: "expense",
         category: "Lainnya",
         paymentMethod: "Cash",
@@ -88,6 +93,7 @@ export function useExpenseListViewModel() {
       "amount",
       isKUom ? (item.amount / THOUSAND).toString() : item.amount.toString()
     );
+    form.setValue("date", dayjs(item.date).format());
 
     openSheet();
   }
@@ -132,6 +138,30 @@ export function useExpenseListViewModel() {
     }
   }
 
+  function openDatePicker() {
+    setIsDatePickerOpen(true);
+  }
+
+  function closeDatePicker() {
+    setIsDatePickerOpen(false);
+  }
+
+  function confirmDateSelection(date: Date) {
+    form.setValue("date", dayjs(date).format());
+    closeDatePicker();
+  }
+
+  function getFriendlyDateFormat(dateStr: string) {
+    const date = dayjs(dateStr);
+    const today = dayjs();
+    const diff = date.startOf("day").diff(today.startOf("day"), "day");
+    const label = getFriendlyDay(diff);
+    if (label) {
+      return `${label}, ${date.format("HH:mm")}`;
+    }
+    return date.format("dddd D MMM, HH:mm");
+  }
+
   return {
     handleRefresh,
     setPage,
@@ -151,5 +181,11 @@ export function useExpenseListViewModel() {
     focusToAmountInput,
     handleAmountInputOnSubmitEditing,
     handleItemLongPress,
+    openDatePicker,
+    isDatePickerOpen,
+    editedItem,
+    closeDatePicker,
+    confirmDateSelection,
+    getFriendlyDateFormat,
   };
 }
