@@ -34,10 +34,15 @@ export function useExpenses() {
     await ExpenseRepository.remove(expense);
   }
 
+  async function refetch() {
+    ExpenseRepository.getAll().then(setExpenses);
+  }
+
   return {
     expenses,
     create,
     update,
     remove,
+    refetch,
   };
 }

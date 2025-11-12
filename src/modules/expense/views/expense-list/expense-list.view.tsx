@@ -126,7 +126,7 @@ export function ExpenseListView() {
           keyExtractor: (item) => item.id.toString(),
           ItemSeparatorComponent: renderListItemSeparator,
         }}
-        refreshFn={vm.handleRefresh}
+        refreshFn={vm.handlePullRefresh}
         setPage={vm.setPage}
       />
       <SquircleView cornerSmoothing={0.7} style={fabStyle}>

@@ -38,7 +38,9 @@ export function useExpenseListViewModel() {
 
   const expenses = useExpenses();
 
-  function handleRefresh() {}
+  async function handlePullRefresh() {
+    await expenses.refetch();
+  }
 
   function openSheet() {
     bottomSheetRef.current?.present();
@@ -182,7 +184,7 @@ export function useExpenseListViewModel() {
   }
 
   return {
-    handleRefresh,
+    handlePullRefresh,
     setPage,
     listRef,
     handleSaveExpense,
