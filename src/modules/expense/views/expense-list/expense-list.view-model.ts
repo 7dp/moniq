@@ -130,7 +130,7 @@ export function useExpenseListViewModel() {
       setIsSheetOpen(false);
 
       setEditedItem(null);
-      form.reset({ name: "", amount: "" });
+      form.reset({ name: "", amount: "", date: DEFAULT_DATE_STR });
 
       if (Keyboard.isVisible()) {
         Keyboard.dismiss();
