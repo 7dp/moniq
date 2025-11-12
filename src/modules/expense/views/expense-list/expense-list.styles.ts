@@ -86,6 +86,5 @@ export const styles = StyleSheet.create({
   listFooter: {
     ...commonStyles.colCenter,
     paddingVertical: spacing["2xl"],
-    backgroundColor: colors.brightGray,
   },
 });

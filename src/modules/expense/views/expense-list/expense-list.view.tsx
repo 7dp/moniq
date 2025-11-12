@@ -100,7 +100,7 @@ export function ExpenseListView() {
   const renderListFooter = useCallback(
     () => (
       <View style={styles.listFooter}>
-        <Text style={[typography.heading4, typography.lowEmphasize]}>
+        <Text style={[typography.heading5, typography.description]}>
           Sudah di akhir mutasi
         </Text>
       </View>
