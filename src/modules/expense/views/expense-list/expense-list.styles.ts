@@ -79,4 +79,8 @@ export const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.black05,
   },
+  listItemSeparator: {
+    height: 1,
+    backgroundColor: colors.brightGray,
+  },
 });

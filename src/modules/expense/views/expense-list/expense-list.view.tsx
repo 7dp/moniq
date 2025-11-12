@@ -92,6 +92,10 @@ export function ExpenseListView() {
     [vm.inset.bottom]
   );
 
+  const renderListItemSeparator = () => (
+    <View style={styles.listItemSeparator} />
+  );
+
   useEffect(() => {
     const unsubBackHandler = BackHandler.addEventListener(
       "hardwareBackPress",
@@ -120,6 +124,7 @@ export function ExpenseListView() {
           renderItem,
           data: vm.expense,
           keyExtractor: (item) => item.id.toString(),
+          ItemSeparatorComponent: renderListItemSeparator,
         }}
         refreshFn={vm.handleRefresh}
         setPage={vm.setPage}
