@@ -73,4 +73,8 @@ export const typography = StyleSheet.create({
   bold: {
     fontFamily: "WorkSans-Bold",
   },
+  
+  medium: {
+    fontFamily: "WorkSans-Medium",
+  },
 });

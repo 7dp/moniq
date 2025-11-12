@@ -30,10 +30,12 @@ export const Item = memo(function Item(props: Props) {
       delayLongPress={350}
     >
       <View style={commonStyles.flex}>
-        <Text style={typography.heading4}>{item.name}</Text>
+        <Text style={[typography.heading4, typography.medium]}>
+          {item.name}
+        </Text>
         <Text style={style.dateText}>{vm.getFormattedDate(item.date)}</Text>
       </View>
-      <Text style={typography.heading4}>
+      <Text style={[typography.heading5, typography.medium]}>
         {vm.getFormattedAmount(item.amount)}
       </Text>
     </TouchableOpacity>
