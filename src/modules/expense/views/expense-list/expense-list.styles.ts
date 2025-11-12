@@ -4,9 +4,9 @@ import { StyleSheet } from "react-native";
 export const styles = StyleSheet.create({
   createExpenseFab: {
     ...StyleSheet.absoluteFillObject,
-    ...commonStyles.radius,
     ...commonStyles.bg,
     ...commonStyles.overflowHidden,
+    borderRadius: 10,
     backgroundColor: "#8896cdff",
     height: 58,
     width: 58,
@@ -81,6 +81,11 @@ export const styles = StyleSheet.create({
   },
   listItemSeparator: {
     height: 1,
+    backgroundColor: colors.brightGray,
+  },
+  listFooter: {
+    ...commonStyles.colCenter,
+    paddingVertical: spacing["2xl"],
     backgroundColor: colors.brightGray,
   },
 });

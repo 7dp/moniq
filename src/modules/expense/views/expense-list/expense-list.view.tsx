@@ -92,8 +92,20 @@ export function ExpenseListView() {
     [vm.inset.bottom]
   );
 
-  const renderListItemSeparator = () => (
-    <View style={styles.listItemSeparator} />
+  const renderListItemSeparator = useCallback(
+    () => <View style={styles.listItemSeparator} />,
+    []
+  );
+
+  const renderListFooter = useCallback(
+    () => (
+      <View style={styles.listFooter}>
+        <Text style={[typography.heading4, typography.lowEmphasize]}>
+          Sudah di akhir mutasi
+        </Text>
+      </View>
+    ),
+    []
   );
 
   useEffect(() => {
@@ -125,11 +137,12 @@ export function ExpenseListView() {
           data: vm.expense,
           keyExtractor: (item) => item.id.toString(),
           ItemSeparatorComponent: renderListItemSeparator,
+          ListFooterComponent: renderListFooter,
         }}
         refreshFn={vm.handlePullRefresh}
         setPage={vm.setPage}
       />
-      <SquircleView cornerSmoothing={0.7} style={fabStyle}>
+      <SquircleView cornerSmoothing={0.8} style={fabStyle}>
         <TouchableOpacity
           style={[commonStyles.colCenter, commonStyles.flex]}
           onPress={vm.openSheet}
