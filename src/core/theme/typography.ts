@@ -15,37 +15,37 @@ export const typography = StyleSheet.create({
   },
 
   heading1: {
-    color: colors.black85,
+    color: colors.black,
     fontSize: 24,
     fontFamily: "WorkSans-SemiBold",
   } as TextStyle,
 
   heading2: {
-    color: colors.black85,
+    color: colors.black,
     fontSize: 21,
     fontFamily: "WorkSans-SemiBold",
   } as TextStyle,
 
   heading3: {
-    color: colors.black85,
+    color: colors.black,
     fontSize: 18,
     fontFamily: "WorkSans-SemiBold",
   } as TextStyle,
 
   heading4: {
-    color: colors.black85,
+    color: colors.black,
     fontSize: 16,
     fontFamily: "WorkSans-Regular",
   } as TextStyle,
 
   heading5: {
-    color: colors.black85,
+    color: colors.black,
     fontSize: 13,
     fontFamily: "WorkSans-Regular",
   } as TextStyle,
 
   heading6: {
-    color: colors.black85,
+    color: colors.black,
     fontSize: 10,
     fontFamily: "WorkSans-Regular",
   } as TextStyle,
