@@ -89,7 +89,7 @@ export function ExpenseListView() {
         </View>
       </BottomSheetFooter>
     ),
-    [vm.inset.bottom]
+    [vm.inset.bottom, vm.handleSaveExpense]
   );
 
   const renderListItemSeparator = useCallback(
