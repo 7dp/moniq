@@ -32,6 +32,20 @@ export const styles = StyleSheet.create({
     paddingHorizontal: spacing.m,
     fontSize: 17,
   },
+  datePickerInput: {
+    ...commonStyles.flex,
+    ...typography.heading4,
+    fontSize: 17,
+    height: 56,
+  },
+  datePickerInputContainer: {
+    ...commonStyles.radius,
+    ...commonStyles.flex,
+    ...commonStyles.gap,
+    ...commonStyles.rowCenterV,
+    backgroundColor: colors.brightGray,
+    paddingHorizontal: spacing.m,
+  },
   expenseAmountInputContainer: {
     ...commonStyles.flex,
     ...commonStyles.rowCenterV,

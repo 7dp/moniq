@@ -217,19 +217,23 @@ export function ExpenseListView() {
               name="date"
               render={({ field: { value } }) => (
                 <TouchableOpacity onPress={vm.openDatePicker}>
-                  <View pointerEvents="none">
+                  <View
+                    pointerEvents="none"
+                    style={styles.datePickerInputContainer}
+                  >
                     <BottomSheetTextInput
                       editable={false}
                       readOnly
                       placeholder="Kapan?"
                       placeholderTextColor={colors.black30}
-                      style={styles.expenseAmountInput}
+                      style={styles.datePickerInput}
                       value={vm.getFriendlyDateFormat(value)}
                       selectionHandleColor={"#a8b5eb"}
                       selectionColor={"#a8b5eb"}
                       cursorColor={"#a8b5eb"}
                       underlineColorAndroid={colors.transparent}
                     />
+                    <Feather name="calendar" size={20} color={colors.black65} />
                   </View>
                 </TouchableOpacity>
               )}
