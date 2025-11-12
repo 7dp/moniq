@@ -132,7 +132,6 @@ export function useExpenseListViewModel() {
       setEditedItem(null);
       form.reset({ name: "", amount: "" });
 
-      inputExpenseNameRef.current?.blur();
       if (Keyboard.isVisible()) {
         Keyboard.dismiss();
       }

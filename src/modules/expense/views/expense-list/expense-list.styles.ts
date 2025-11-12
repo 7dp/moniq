@@ -7,7 +7,7 @@ export const styles = StyleSheet.create({
     ...commonStyles.radius,
     ...commonStyles.bg,
     ...commonStyles.overflowHidden,
-    backgroundColor: '#8896cdff',
+    backgroundColor: "#8896cdff",
     height: 58,
     width: 58,
     bottom: spacing["xl"],
@@ -47,7 +47,7 @@ export const styles = StyleSheet.create({
     ...commonStyles.radius,
     ...commonStyles.overflowHidden,
     height: 56,
-    backgroundColor: colors.black85,
+    backgroundColor: colors.black,
   },
   confirmExpenseButton: {
     ...commonStyles.colCenter,
@@ -56,5 +56,13 @@ export const styles = StyleSheet.create({
   confirmExpenseButtonContent: {
     ...commonStyles.rowCenterV,
     gap: spacing.xs,
+  },
+  footerContainer: {
+    ...commonStyles.radius,
+    backgroundColor: colors.white,
+    paddingVertical: spacing.m,
+    paddingHorizontal: spacing.l,
+    borderTopWidth: 1,
+    borderTopColor: colors.black05,
   },
 });

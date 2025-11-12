@@ -5,6 +5,8 @@ import { Feather } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
   BottomSheetBackdropProps,
+  BottomSheetFooter,
+  BottomSheetFooterProps,
   BottomSheetModal,
   BottomSheetModalProvider,
   BottomSheetTextInput,
@@ -63,6 +65,32 @@ export function ExpenseListView() {
     []
   );
 
+  const renderFooter = useCallback(
+    (props: BottomSheetFooterProps) => (
+      <BottomSheetFooter {...props} bottomInset={vm.inset.bottom + spacing.s}>
+        <View style={styles.footerContainer}>
+          <SquircleView
+            cornerSmoothing={1}
+            style={styles.confirmExpenseButtonRounded}
+          >
+            <TouchableOpacity
+              style={styles.confirmExpenseButton}
+              onPress={vm.handleSaveExpense}
+            >
+              <View style={styles.confirmExpenseButtonContent}>
+                <Text style={[typography.heading3, typography.light]}>
+                  Simpan
+                </Text>
+                <Feather name="check" size={22} color={colors.cultured} />
+              </View>
+            </TouchableOpacity>
+          </SquircleView>
+        </View>
+      </BottomSheetFooter>
+    ),
+    [vm.inset.bottom]
+  );
+
   useEffect(() => {
     const unsubscribe = BackHandler.addEventListener(
       "hardwareBackPress",
@@ -103,6 +131,7 @@ export function ExpenseListView() {
           onChange={vm.handleSheetChanges}
           handleStyle={{ paddingVertical: spacing.m }}
           handleIndicatorStyle={{ backgroundColor: "gainsboro", width: 40 }}
+          footerComponent={renderFooter}
         >
           <BottomSheetView style={styles.sheetView}>
             <Text style={[typography.heading2]}>
@@ -177,7 +206,7 @@ export function ExpenseListView() {
             <Controller
               control={vm.form.control}
               name="date"
-              render={({ field: { value }, formState: { defaultValues } }) => (
+              render={({ field: { value } }) => (
                 <TouchableOpacity onPress={vm.openDatePicker}>
                   <View pointerEvents="none">
                     <BottomSheetTextInput
@@ -187,7 +216,6 @@ export function ExpenseListView() {
                       placeholder="Kapan?"
                       placeholderTextColor={colors.black30}
                       style={styles.expenseAmountInput}
-                      defaultValue={defaultValues?.date}
                       value={vm.getFriendlyDateFormat(value)}
                       selectionHandleColor={"#a8b5eb"}
                       selectionColor={"#a8b5eb"}
@@ -200,23 +228,8 @@ export function ExpenseListView() {
             />
 
             <View />
-
-            <SquircleView
-              cornerSmoothing={1}
-              style={styles.confirmExpenseButtonRounded}
-            >
-              <TouchableOpacity
-                style={styles.confirmExpenseButton}
-                onPress={vm.handleSaveExpense}
-              >
-                <View style={styles.confirmExpenseButtonContent}>
-                  <Text style={[typography.heading3, typography.light]}>
-                    Simpan
-                  </Text>
-                  <Feather name="check" size={22} color={colors.cultured} />
-                </View>
-              </TouchableOpacity>
-            </SquircleView>
+            <View />
+            <View />
           </BottomSheetView>
         </BottomSheetModal>
       </BottomSheetModalProvider>
