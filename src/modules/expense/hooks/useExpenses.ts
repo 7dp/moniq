@@ -14,7 +14,6 @@ export function useExpenses() {
       query: `SELECT * FROM expenses ORDER BY date DESC`,
       fireOn: [{ table: "expenses" }],
       callback: (result: QueryResult) => {
-        console.log("result:", JSON.stringify(result, null, 2));
         setExpenses(result.rows as Expense[]);
       },
       arguments: [],

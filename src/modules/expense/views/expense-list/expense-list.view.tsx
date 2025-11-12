@@ -13,9 +13,15 @@ import {
 import { LegendListRenderItemProps } from "@legendapp/list";
 import dayjs from "dayjs";
 import { StatusBar } from "expo-status-bar";
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import { Controller } from "react-hook-form";
-import { Text, TouchableOpacity, View, ViewStyle } from "react-native";
+import {
+  BackHandler,
+  Text,
+  TouchableOpacity,
+  View,
+  ViewStyle,
+} from "react-native";
 import DatePicker from "react-native-date-picker";
 import SquircleView from "react-native-fast-squircle";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -56,6 +62,15 @@ export function ExpenseListView() {
     ),
     []
   );
+
+  useEffect(() => {
+    const unsubscribe = BackHandler.addEventListener(
+      "hardwareBackPress",
+      vm.handleBackPress
+    );
+
+    return () => unsubscribe.remove();
+  }, [vm.isSheetOpen]);
 
   return (
     <SafeAreaView edges={["bottom"]} style={commonStyles.flex}>
@@ -98,6 +113,7 @@ export function ExpenseListView() {
                 formState: { defaultValues },
               }) => (
                 <BottomSheetTextInput
+                  autoFocus
                   ref={vm.inputExpenseNameRef}
                   placeholder="Beli apa?"
                   placeholderTextColor={colors.black30}
@@ -141,6 +157,7 @@ export function ExpenseListView() {
                     cursorColor={"#a8b5eb"}
                     underlineColorAndroid={colors.transparent}
                     onSubmitEditing={vm.handleAmountInputOnSubmitEditing}
+                    submitBehavior="blurAndSubmit"
                   />
                 )}
                 rules={{ required: true }}
@@ -155,21 +172,17 @@ export function ExpenseListView() {
             <Controller
               control={vm.form.control}
               name="date"
-              render={({
-                field: { onBlur, onChange, value },
-                formState: { defaultValues },
-              }) => (
+              render={({ field: { value }, formState: { defaultValues } }) => (
                 <TouchableOpacity onPress={vm.openDatePicker}>
                   <View pointerEvents="none">
                     <BottomSheetTextInput
                       ref={vm.inputExpenseNameRef}
                       editable={false}
+                      readOnly
                       placeholder="Kapan?"
                       placeholderTextColor={colors.black30}
                       style={styles.expenseAmountInput}
-                      defaultValue={defaultValues?.name}
-                      onChangeText={onChange}
-                      onBlur={onBlur}
+                      defaultValue={defaultValues?.date}
                       value={vm.getFriendlyDateFormat(value)}
                       selectionHandleColor={"#a8b5eb"}
                       selectionColor={"#a8b5eb"}
@@ -199,23 +212,24 @@ export function ExpenseListView() {
                 </View>
               </TouchableOpacity>
             </SquircleView>
-
-            <DatePicker
-              modal
-              open={vm.isDatePickerOpen}
-              date={dayjs(vm.form.getValues("date")).toDate()}
-              onConfirm={vm.confirmDateSelection}
-              onCancel={vm.closeDatePicker}
-              is24hourSource="locale"
-              locale="id"
-              title="Kapan?"
-              dividerColor="gray"
-              confirmText="Pilih"
-              cancelText="Batal"
-            />
           </BottomSheetView>
         </BottomSheetModal>
       </BottomSheetModalProvider>
+
+      <DatePicker
+        modal
+        open={vm.isDatePickerOpen}
+        date={dayjs(vm.form.getValues("date")).toDate()}
+        onConfirm={vm.confirmDateSelection}
+        onCancel={vm.closeDatePicker}
+        is24hourSource="locale"
+        locale="id"
+        title="Kapan?"
+        dividerColor="gray"
+        confirmText="Simpan"
+        cancelText="Batal"
+        theme="light"
+      />
     </SafeAreaView>
   );
 }

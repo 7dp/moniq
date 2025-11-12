@@ -23,6 +23,7 @@ export function useExpenseListViewModel() {
   const [isKUom, toggleIsKUom] = useReducer((prev) => !prev, true);
   const [editedItem, setEditedItem] = useState<Expense | null>(null);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   const form = useForm({
     defaultValues: {
@@ -49,7 +50,7 @@ export function useExpenseListViewModel() {
 
   function handleAmountInputOnSubmitEditing() {
     inputExpenseAmountRef.current?.blur();
-    handleSaveExpense();
+    bottomSheetRef.current?.collapse();
   }
 
   async function handleOnSaveExpenseValid() {
@@ -125,9 +126,9 @@ export function useExpenseListViewModel() {
   }
 
   function handleSheetChanges(index: number) {
-    if (index === 0) {
-      inputExpenseNameRef.current?.focus();
-    } else if (index === -1) {
+    if (index === -1) {
+      setIsSheetOpen(false);
+
       setEditedItem(null);
       form.reset({ name: "", amount: "" });
 
@@ -135,6 +136,8 @@ export function useExpenseListViewModel() {
       if (Keyboard.isVisible()) {
         Keyboard.dismiss();
       }
+    } else {
+      setIsSheetOpen(true);
     }
   }
 
@@ -149,6 +152,7 @@ export function useExpenseListViewModel() {
   function confirmDateSelection(date: Date) {
     form.setValue("date", dayjs(date).format());
     closeDatePicker();
+    bottomSheetRef.current?.collapse();
   }
 
   function getFriendlyDateFormat(dateStr: string) {
@@ -160,6 +164,15 @@ export function useExpenseListViewModel() {
       return `${label}, ${date.format("HH:mm")}`;
     }
     return date.format("dddd D MMM, HH:mm");
+  }
+
+  function handleBackPress(): boolean {
+    if (isSheetOpen) {
+      bottomSheetRef.current?.dismiss();
+      return true;
+    }
+
+    return false;
   }
 
   return {
@@ -187,5 +200,7 @@ export function useExpenseListViewModel() {
     closeDatePicker,
     confirmDateSelection,
     getFriendlyDateFormat,
+    handleBackPress,
+    isSheetOpen,
   };
 }
