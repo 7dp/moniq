@@ -219,7 +219,6 @@ export function ExpenseListView() {
                 <TouchableOpacity onPress={vm.openDatePicker}>
                   <View pointerEvents="none">
                     <BottomSheetTextInput
-                      ref={vm.inputExpenseNameRef}
                       editable={false}
                       readOnly
                       placeholder="Kapan?"
