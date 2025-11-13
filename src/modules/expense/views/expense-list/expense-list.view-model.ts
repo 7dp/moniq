@@ -2,7 +2,7 @@ import { Expense } from "@/app/db";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { LegendListRef } from "@legendapp/list";
 import dayjs from "dayjs";
-import { useReducer, useRef, useState } from "react";
+import { useMemo, useReducer, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Alert, Keyboard } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,6 +11,23 @@ import { getFriendlyDay } from "../../utils";
 
 const THOUSAND = 1000;
 const DEFAULT_DATE_STR = dayjs().toISOString();
+
+// New types for our grouped list
+type Item = {
+  type: "item";
+  data: Expense;
+  id: string;
+  isFirst: boolean;
+  isLast: boolean;
+};
+
+type Header = {
+  type: "header";
+  date: string;
+  id: string;
+};
+
+export type ListItem = Item | Header;
 
 export function useExpenseListViewModel() {
   const [page, setPage] = useState(1);
@@ -35,8 +52,71 @@ export function useExpenseListViewModel() {
   });
 
   const inset = useSafeAreaInsets();
-
   const expenses = useExpenses();
+
+  const { groupedExpenses, stickyIndices } = useMemo(() => {
+    if (!expenses.expenses || expenses.expenses.length === 0) {
+      return { groupedExpenses: [], stickyIndices: [] };
+    }
+
+    // Step 1: Group expenses by date (day level)
+    const grouped = expenses.expenses.reduce((acc, expense) => {
+      const dayKey = dayjs(expense.date).startOf("day").toISOString();
+      if (!acc[dayKey]) {
+        acc[dayKey] = [];
+      }
+      acc[dayKey].push(expense);
+      return acc;
+    }, {} as Record<string, Expense[]>);
+
+    // Step 2: Sort dates (newest first)
+    const sortedDates = Object.keys(grouped).sort(
+      (a, b) => dayjs(b).valueOf() - dayjs(a).valueOf()
+    );
+
+    // Step 3: Create flat list with headers
+    const result: ListItem[] = [];
+    const headerIndices: number[] = [];
+
+    for (let i = 0; i < sortedDates.length; i++) {
+      const dayKey = sortedDates[i];
+      const date = dayjs(dayKey);
+      const today = dayjs();
+      const diff = date.startOf("day").diff(today.startOf("day"), "day");
+
+      // Get friendly date label
+      const friendlyLabel = getFriendlyDay(diff);
+      const displayDate = friendlyLabel || date.format("dddd D MMM");
+
+      // Track header position for sticky functionality
+      headerIndices.push(result.length);
+
+      // Add header
+      result.push({
+        type: "header",
+        date: displayDate,
+        id: `header-${dayKey}`,
+      });
+
+      // Add expenses for this date (sorted by time, newest first)
+      const sortedExpenses = grouped[dayKey].sort(
+        (a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf()
+      );
+
+      for (let j = 0; j < sortedExpenses.length; j++) {
+        const expense = sortedExpenses[j];
+        result.push({
+          type: "item",
+          data: expense,
+          id: `expense-${expense.id}`,
+          isFirst: j === 0,
+          isLast: j === sortedExpenses.length - 1,
+        });
+      }
+    }
+
+    return { groupedExpenses: result, stickyIndices: headerIndices };
+  }, [expenses.expenses]);
 
   async function handlePullRefresh() {
     await expenses.refetch();
@@ -130,7 +210,6 @@ export function useExpenseListViewModel() {
   function handleSheetChanges(index: number) {
     if (index === -1) {
       setIsSheetOpen(false);
-
       setEditedItem(null);
       form.reset({ name: "", amount: "", date: DEFAULT_DATE_STR });
 
@@ -172,7 +251,6 @@ export function useExpenseListViewModel() {
       bottomSheetRef.current?.dismiss();
       return true;
     }
-
     return false;
   }
 
@@ -189,7 +267,8 @@ export function useExpenseListViewModel() {
     listRef,
     handleSaveExpense,
     inset,
-    expense: expenses.expenses,
+    groupedExpenses,
+    stickyIndices,
     handleItemPress,
     bottomSheetRef,
     openSheet,

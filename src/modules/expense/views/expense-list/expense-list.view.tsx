@@ -1,4 +1,3 @@
-import { Expense } from "@/app/db";
 import { List } from "@/core/components";
 import { colors, commonStyles, spacing, typography } from "@/core/theme";
 import { Feather } from "@expo/vector-icons";
@@ -12,7 +11,6 @@ import {
   BottomSheetTextInput,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
-import { LegendListRenderItemProps } from "@legendapp/list";
 import dayjs from "dayjs";
 import { StatusBar } from "expo-status-bar";
 import React, { useCallback, useEffect } from "react";
@@ -30,7 +28,15 @@ import SquircleView from "react-native-fast-squircle";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Item } from "./components";
 import { styles } from "./expense-list.styles";
-import { useExpenseListViewModel } from "./expense-list.view-model";
+import { ListItem, useExpenseListViewModel } from "./expense-list.view-model";
+
+function ListHeader({ dateStr }: { dateStr: string }) {
+  return (
+    <View style={styles.headerContainer}>
+      <Text style={[typography.heading4, typography.semibold]}>{dateStr}</Text>
+    </View>
+  );
+}
 
 export function ExpenseListView() {
   const vm = useExpenseListViewModel();
@@ -41,17 +47,25 @@ export function ExpenseListView() {
   };
 
   const renderItem = useCallback(
-    ({ item }: LegendListRenderItemProps<Expense>) => {
+    ({ item }: { item: ListItem }) => {
+      if (item.type === "header") {
+        return <ListHeader dateStr={item.date} />;
+      }
+
       return (
         <Item
-          item={item}
+          item={item.data}
           onPress={vm.handleItemPress}
           onLongPress={vm.handleItemLongPress}
+          isFirst={item.isFirst}
+          isLast={item.isLast}
         />
       );
     },
-    []
+    [vm.handleItemPress, vm.handleItemLongPress]
   );
+
+  const getItemType = useCallback((item: ListItem) => item.type, []);
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -93,7 +107,15 @@ export function ExpenseListView() {
   );
 
   const renderListItemSeparator = useCallback(
-    () => <View style={styles.listItemSeparator} />,
+    ({ leadingItem }: { leadingItem: ListItem }) => {
+      if (leadingItem.type === "header") {
+        return null;
+      }
+      if (leadingItem.type === "item" && leadingItem.isLast) {
+        return null;
+      }
+      return <View style={styles.listItemSeparator} />;
+    },
     []
   );
 
@@ -101,12 +123,14 @@ export function ExpenseListView() {
     () => (
       <View style={styles.listFooter}>
         <Text style={[typography.heading5, typography.description]}>
-          Sudah di akhir mutasi
+          Sudah sampai di akhir mutasi
         </Text>
       </View>
     ),
     []
   );
+
+  const keyExtractor = useCallback((item: ListItem) => item.id, []);
 
   useEffect(() => {
     const unsubBackHandler = BackHandler.addEventListener(
@@ -134,10 +158,13 @@ export function ExpenseListView() {
         isRefreshing={false}
         listProps={{
           renderItem,
-          data: vm.expense,
-          keyExtractor: (item) => item.id.toString(),
+          data: vm.groupedExpenses,
+          keyExtractor,
+          getItemType,
+          stickyIndices: vm.stickyIndices,
           ItemSeparatorComponent: renderListItemSeparator,
           ListFooterComponent: renderListFooter,
+          contentContainerStyle: styles.listContentContainer,
         }}
         refreshFn={vm.handlePullRefresh}
         setPage={vm.setPage}

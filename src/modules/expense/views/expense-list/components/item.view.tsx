@@ -1,5 +1,11 @@
 import { Expense } from "@/app/db";
-import { colors, commonStyles, spacing, typography } from "@/core/theme";
+import {
+  colors,
+  commonStyles,
+  radius,
+  spacing,
+  typography,
+} from "@/core/theme";
 import React, { memo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useItemViewModel } from "./item.view-model";
@@ -8,10 +14,12 @@ type Props = {
   item: Expense;
   onPress: (item: Expense) => void;
   onLongPress: (item: Expense) => void;
+  isFirst: boolean;
+  isLast: boolean;
 };
 
 export const Item = memo(function Item(props: Props) {
-  const { item, onLongPress, onPress } = props;
+  const { item, onLongPress, onPress, isFirst, isLast } = props;
   const vm = useItemViewModel();
 
   function handleOnPress() {
@@ -26,7 +34,11 @@ export const Item = memo(function Item(props: Props) {
     <TouchableOpacity
       onPress={handleOnPress}
       onLongPress={handleLongPress}
-      style={style.root}
+      style={[
+        style.root,
+        isFirst && style.firstItemStyle,
+        isLast && style.lastItemStyle,
+      ]}
       delayLongPress={350}
     >
       <View style={commonStyles.flex}>
@@ -44,11 +56,19 @@ export const Item = memo(function Item(props: Props) {
 
 const style = StyleSheet.create({
   root: {
-    ...commonStyles.bg,
     ...commonStyles.gap,
     ...commonStyles.rowCenterV,
+    backgroundColor: colors.cultured,
     paddingHorizontal: spacing.l,
     paddingVertical: spacing.m,
+  },
+  firstItemStyle: {
+    borderTopLeftRadius: radius.md,
+    borderTopRightRadius: radius.md,
+  },
+  lastItemStyle: {
+    borderBottomLeftRadius: radius.md,
+    borderBottomRightRadius: radius.md,
   },
   dateText: {
     ...typography.heading5,

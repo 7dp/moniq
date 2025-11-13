@@ -87,4 +87,15 @@ export const styles = StyleSheet.create({
     ...commonStyles.colCenter,
     paddingVertical: spacing["2xl"],
   },
+  headerContainer: {
+    backgroundColor: colors.brightGray,
+    paddingTop: spacing.l,
+    paddingBottom: 10,
+    paddingLeft: spacing.m,
+  },
+  listContentContainer: {
+    ...commonStyles.pad,
+    backgroundColor: colors.brightGray,
+    paddingTop: 0,
+  },
 });
