@@ -1,6 +1,7 @@
 import { db, initExpenses } from "@/app/db";
 import { Navigation } from "@/app/navigator";
 import dayjs from "dayjs";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useDrizzleStudio } from "expo-opsqlite-drizzle-studio-plugin";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
@@ -23,6 +24,22 @@ export default function App() {
         console.log(e);
       }
     })();
+  }, []);
+
+  useEffect(() => {
+    async function activate() {
+      if (__DEV__) await activateKeepAwakeAsync();
+    }
+
+    async function deactivate() {
+      if (__DEV__) await deactivateKeepAwake();
+    }
+
+    activate();
+
+    return () => {
+      deactivate();
+    };
   }, []);
 
   if (!ready) return null;
