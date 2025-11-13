@@ -1,8 +1,8 @@
 import { Dimensions, StyleSheet, TextStyle, ViewStyle } from "react-native";
 
+import { colors } from "./colors";
 import { radius } from "./radius";
 import { spacing } from "./spacing";
-import { colors } from "./colors";
 
 export const commonStyles = StyleSheet.create({
   selfCenter: { alignSelf: "center" },
@@ -10,7 +10,7 @@ export const commonStyles = StyleSheet.create({
   selfStart: { alignSelf: "flex-start" },
 
   bg: {
-    backgroundColor: colors.cultured,
+    backgroundColor: colors.brightGray,
   } as ViewStyle,
 
   border: {
@@ -69,12 +69,12 @@ export const commonStyles = StyleSheet.create({
   } as ViewStyle,
 
   root: {
-    backgroundColor: colors.cultured,
+    backgroundColor: colors.brightGray,
     flex: 1,
   } as ViewStyle,
 
   screen: {
-    backgroundColor: colors.cultured,
+    backgroundColor: colors.brightGray,
     flex: 1,
     padding: spacing.l,
   },

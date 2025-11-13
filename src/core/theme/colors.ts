@@ -8,7 +8,7 @@ export const colors = {
   black65: "rgba(0, 0, 0, 0.65)",
   black85: "rgba(0, 0, 0, 0.85)",
   black: "rgba(35, 35, 35, 1)",
-  brightGray: "#ebebeb",
+  brightGray: "#efeeee",
   lightGray: "#dcdcdc",
   cultured: "#f8f8f8",
   transparent: "rgba(255, 255, 255, 0)",
