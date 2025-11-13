@@ -6,6 +6,7 @@ import {
   spacing,
   typography,
 } from "@/core/theme";
+import { getFormattedAmount } from "@/modules/expense/utils";
 import React, { memo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useItemViewModel } from "./item.view-model";
@@ -48,7 +49,7 @@ export const Item = memo(function Item(props: Props) {
         <Text style={style.dateText}>{vm.getFormattedDate(item.date)}</Text>
       </View>
       <Text style={[typography.heading5, typography.medium]}>
-        {vm.getFormattedAmount(item.amount)}
+        {getFormattedAmount(item.amount)}
       </Text>
     </TouchableOpacity>
   );

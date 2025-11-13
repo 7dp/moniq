@@ -15,16 +15,7 @@ export function useItemViewModel() {
     return date.format("dddd D MMM, HH:mm");
   }
 
-  function getFormattedAmount(amount: number) {
-    return Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-    }).format(amount);
-  }
-
   return {
     getFormattedDate,
-    getFormattedAmount,
   };
 }

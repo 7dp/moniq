@@ -22,9 +22,10 @@ type Item = {
   isLast: boolean;
 };
 
-type Header = {
+export type Header = {
   type: "header";
   date: string;
+  totalAmount: number;
   id: string;
 };
 
@@ -96,6 +97,10 @@ export function useExpenseListViewModel() {
       result.push({
         type: "header",
         date: displayDate,
+        totalAmount: grouped[dayKey].reduce<number>(
+          (sum, item) => sum + item.amount,
+          0
+        ),
         id: `header-${dayKey}`,
       });
 

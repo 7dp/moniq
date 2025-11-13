@@ -7,3 +7,11 @@ export function getFriendlyDay(diff: number) {
   if (diff === 2) return "Lusa";
   return null;
 }
+
+export function getFormattedAmount(amount: number) {
+  return Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+  }).format(amount);
+}

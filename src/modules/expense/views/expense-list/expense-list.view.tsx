@@ -26,14 +26,22 @@ import {
 import DatePicker from "react-native-date-picker";
 import SquircleView from "react-native-fast-squircle";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { getFormattedAmount } from "../../utils";
 import { Item } from "./components";
 import { styles } from "./expense-list.styles";
-import { ListItem, useExpenseListViewModel } from "./expense-list.view-model";
+import {
+  Header,
+  ListItem,
+  useExpenseListViewModel,
+} from "./expense-list.view-model";
 
-function ListHeader({ dateStr }: { dateStr: string }) {
+function ListHeader({ data }: { data: Header }) {
   return (
     <View style={styles.headerContainer}>
-      <Text style={[typography.heading4, typography.semibold]}>{dateStr}</Text>
+      <Text style={styles.headerDateText}>{data.date}</Text>
+      <Text style={styles.headerTotalSpendText}>
+        {getFormattedAmount(data.totalAmount)} total
+      </Text>
     </View>
   );
 }
@@ -49,7 +57,7 @@ export function ExpenseListView() {
   const renderItem = useCallback(
     ({ item }: { item: ListItem }) => {
       if (item.type === "header") {
-        return <ListHeader dateStr={item.date} />;
+        return <ListHeader data={item} />;
       }
 
       return (

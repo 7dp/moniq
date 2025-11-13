@@ -88,14 +88,25 @@ export const styles = StyleSheet.create({
     paddingVertical: spacing["2xl"],
   },
   headerContainer: {
+    ...commonStyles.rowCenterV,
     backgroundColor: colors.brightGray,
     paddingTop: spacing.l,
     paddingBottom: 10,
-    paddingLeft: spacing.m,
+    paddingHorizontal: spacing.m,
   },
   listContentContainer: {
     ...commonStyles.pad,
     backgroundColor: colors.brightGray,
     paddingTop: 0,
+  },
+  headerTotalSpendText: {
+    ...typography.heading5,
+    ...typography.semibold,
+    ...typography.description,
+  },
+  headerDateText: {
+    ...commonStyles.flex,
+    ...typography.heading4,
+    ...typography.semibold,
   },
 });
