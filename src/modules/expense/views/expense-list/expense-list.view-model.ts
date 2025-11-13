@@ -2,6 +2,7 @@ import { Expense } from "@/app/db";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { LegendListRef } from "@legendapp/list";
 import dayjs from "dayjs";
+import * as Haptics from "expo-haptics";
 import { useMemo, useReducer, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Alert, Keyboard } from "react-native";
@@ -163,6 +164,7 @@ export function useExpenseListViewModel() {
     }
 
     bottomSheetRef.current?.dismiss();
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
   }
 
   async function handleSaveExpense() {
@@ -185,7 +187,7 @@ export function useExpenseListViewModel() {
     await expenses.remove(item);
   }
 
-  function handleItemLongPress(item: Expense) {
+  async function handleItemLongPress(item: Expense) {
     Alert.alert(
       "Hapus item ini?",
       "Btw, akan dihapus permanen ya",
@@ -205,6 +207,8 @@ export function useExpenseListViewModel() {
         userInterfaceStyle: "light",
       }
     );
+
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   }
 
   function handleSheetChanges(index: number) {
