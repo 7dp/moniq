@@ -208,6 +208,7 @@ export function ExpenseListView() {
                   style={styles.expenseAmountInput}
                   defaultValue={defaultValues?.name}
                   returnKeyType="next"
+                  submitBehavior="submit"
                   onChangeText={onChange}
                   onBlur={onBlur}
                   value={value}
@@ -245,7 +246,6 @@ export function ExpenseListView() {
                     cursorColor={"#a8b5eb"}
                     underlineColorAndroid={colors.transparent}
                     onSubmitEditing={vm.handleAmountInputOnSubmitEditing}
-                    submitBehavior="blurAndSubmit"
                   />
                 )}
                 rules={{ required: true }}
