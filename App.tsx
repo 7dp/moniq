@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 
 import "dayjs/locale/id";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 dayjs.locale("id");
 
 export default function App() {
@@ -45,11 +46,11 @@ export default function App() {
   if (!ready) return null;
 
   return (
-    <>
+    <SafeAreaProvider>
       <StatusBar style="auto" />
       <GestureHandlerRootView>
         <Navigation />
       </GestureHandlerRootView>
-    </>
+    </SafeAreaProvider>
   );
 }
