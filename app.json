@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#969BFF"
     },
     "ios": {
       "supportsTablet": true
@@ -43,7 +43,8 @@
             "./assets/fonts/WorkSans-Italic.ttf"
           ]
         }
-      ]
+      ],
+      "expo-system-ui"
     ]
   }
 }

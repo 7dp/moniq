@@ -9,12 +9,20 @@ import { useEffect, useState } from "react";
 import "dayjs/locale/id";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import * as SplashScreen from "expo-splash-screen";
+
 dayjs.locale("id");
+
+SplashScreen.preventAutoHideAsync();
 
 export default function App() {
   useDrizzleStudio(db);
 
   const [ready, setReady] = useState(false);
+
+  function hideSplashScreen() {
+    SplashScreen.hide();
+  }
 
   useEffect(() => {
     (async () => {
@@ -49,7 +57,7 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar style="auto" />
       <GestureHandlerRootView>
-        <Navigation />
+        <Navigation onReady={hideSplashScreen} />
       </GestureHandlerRootView>
     </SafeAreaProvider>
   );
