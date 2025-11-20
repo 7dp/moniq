@@ -37,7 +37,9 @@ async function scheduleDaily(
       android: {
         channelId: CHANNEL_ID,
         defaults: [AndroidDefaults.ALL],
-        pressAction: { id: "default" },
+        pressAction: { id: "default", launchActivity: "default" },
+        timestamp: dayjs().valueOf(),
+        showTimestamp: true,
       },
     },
     trigger
