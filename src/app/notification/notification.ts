@@ -1,4 +1,5 @@
 import notifee, {
+  AlarmType,
   AndroidDefaults,
   AndroidImportance,
   AuthorizationStatus,
@@ -10,6 +11,9 @@ import dayjs from "dayjs";
 import { ToastAndroid } from "react-native";
 import { storage } from "../db";
 
+import "dayjs/locale/id";
+dayjs.locale("id");
+
 const CHANNEL_ID = "expenses";
 const MORNING_ID = "expense-morning-reminder";
 const EVENING_ID = "expense-evening-reminder";
@@ -20,13 +24,16 @@ async function scheduleDaily(
   title: string,
   body: string
 ) {
-  let t = dayjs().hour(hour).minute(0).second(0).millisecond(0);
-  if (t.isBefore(dayjs())) t = t.add(1, "day");
+  let target = dayjs().hour(hour).minute(0).second(0).millisecond(0);
+  if (target.isBefore(dayjs())) target = target.add(1, "day");
 
   const trigger: TimestampTrigger = {
     type: TriggerType.TIMESTAMP,
-    timestamp: t.valueOf(),
+    timestamp: target.valueOf(),
     repeatFrequency: RepeatFrequency.DAILY,
+    alarmManager: {
+      type: AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE,
+    },
   };
 
   await notifee.createTriggerNotification(
@@ -38,7 +45,7 @@ async function scheduleDaily(
         channelId: CHANNEL_ID,
         defaults: [AndroidDefaults.ALL],
         pressAction: { id: "default", launchActivity: "default" },
-        timestamp: dayjs().valueOf(),
+        timestamp: target.valueOf(),
         showTimestamp: true,
       },
     },
@@ -60,16 +67,6 @@ async function scheduleAllDailyNotifications() {
     "Janlup mencatat pengeluaranmu hari ini ya",
     "Sekadar reminder malam 🤙"
   );
-}
-
-async function cancelTodayMorningIfNeeded() {
-  const now = dayjs();
-  const nine = dayjs().hour(9).minute(0).second(0).millisecond(0);
-
-  if (now.isBefore(nine)) {
-    // batalkan trigger pagi hari ini saja
-    await notifee.cancelTriggerNotification(MORNING_ID);
-  }
 }
 
 export async function initNotification() {
@@ -96,7 +93,4 @@ export async function initNotification() {
     await scheduleAllDailyNotifications();
     await storage.setItem("isNotificationScheduled", "true");
   }
-
-  // cancel pagi hari ini jika user buka app sebelum jam 9
-  cancelTodayMorningIfNeeded();
 }
