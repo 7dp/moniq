@@ -1,3 +1,4 @@
+import dayjs from "dayjs";
 import { ToastAndroid } from "react-native";
 import { db } from "../db";
 import { Expense } from "../types";
@@ -58,6 +59,17 @@ export const ExpenseRepository = {
   async getAll(): Promise<Expense[]> {
     const result = await db.execute(
       `SELECT * FROM expenses ORDER BY date DESC`
+    );
+    return result.rows as Expense[];
+  },
+
+  async getAllByDate(date: string): Promise<Expense[]> {
+    const start = dayjs(date).startOf("day").toISOString();
+    const end = dayjs(date).endOf("day").toISOString();
+
+    const result = await db.execute(
+      `SELECT * FROM expenses WHERE date >= ? AND date <= ? ORDER BY date DESC`,
+      [start, end]
     );
     return result.rows as Expense[];
   },

@@ -25,6 +25,7 @@ type Item = {
 export type Header = {
   type: "header";
   date: string;
+  displayDate: string;
   totalAmount: number;
   id: string;
 };
@@ -35,6 +36,7 @@ export function useExpenseListViewModel() {
   const [page, setPage] = useState(1);
   const listRef = useRef<LegendListRef>(null);
   const bottomSheetRef = useRef<BottomSheetModal>(null);
+  const dayDetailSheetRef = useRef<BottomSheetModal>(null);
   // @ts-ignore
   const inputExpenseNameRef = useRef<BottomSheetTextInput>(null);
   // @ts-ignore
@@ -42,7 +44,11 @@ export function useExpenseListViewModel() {
   const [isKUom, toggleIsKUom] = useReducer((prev) => !prev, true);
   const [editedItem, setEditedItem] = useState<Expense | null>(null);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [openedSheet, setOpenedSheet] = useState<{
+    main: boolean;
+    dayDetail: boolean;
+  }>({ dayDetail: false, main: false });
+  const [openedDayDetail, setOpenedDayDetail] = useState<Header | null>(null);
 
   const form = useForm({
     defaultValues: {
@@ -96,7 +102,8 @@ export function useExpenseListViewModel() {
       // Add header
       result.push({
         type: "header",
-        date: displayDate,
+        displayDate,
+        date: dayKey,
         totalAmount: grouped[dayKey].reduce<number>(
           (sum, item) => sum + item.amount,
           0
@@ -132,6 +139,10 @@ export function useExpenseListViewModel() {
     bottomSheetRef.current?.present();
   }
 
+  function openDayDetailSheet() {
+    dayDetailSheetRef.current?.present();
+  }
+
   function focusToAmountInput() {
     inputExpenseAmountRef.current?.focus();
   }
@@ -142,9 +153,14 @@ export function useExpenseListViewModel() {
   }
 
   async function handleOnSaveExpenseValid() {
-    const { amount: rawAmount, name: rawName, date } = form.getValues();
+    const {
+      amount: rawAmount,
+      name: rawName,
+      date: rawDate,
+    } = form.getValues();
     const amount = rawAmount.trim();
     const name = rawName.trim();
+    const isoDate = dayjs(rawDate).toISOString();
 
     const properAmount = isKUom
       ? parseFloat(amount) * THOUSAND
@@ -155,13 +171,13 @@ export function useExpenseListViewModel() {
         ...editedItem,
         name,
         amount: properAmount,
-        date,
+        date: isoDate,
       });
     } else {
       await expenses.create({
         name,
         amount: properAmount,
-        date,
+        date: isoDate,
         type: "expense",
         category: "Lainnya",
         paymentMethod: "Cash",
@@ -218,7 +234,7 @@ export function useExpenseListViewModel() {
 
   function handleSheetChanges(index: number) {
     if (index === -1) {
-      setIsSheetOpen(false);
+      setOpenedSheet((prev) => ({ ...prev, main: false }));
       setEditedItem(null);
       form.reset({ name: "", amount: "", date: DEFAULT_DATE_STR });
 
@@ -226,7 +242,15 @@ export function useExpenseListViewModel() {
         Keyboard.dismiss();
       }
     } else {
-      setIsSheetOpen(true);
+      setOpenedSheet((prev) => ({ ...prev, main: true }));
+    }
+  }
+
+  function handleDayDetailSheetChanges(index: number) {
+    if (index === -1) {
+      setOpenedSheet((prev) => ({ ...prev, dayDetail: false }));
+    } else {
+      setOpenedSheet((prev) => ({ ...prev, dayDetail: true }));
     }
   }
 
@@ -256,18 +280,53 @@ export function useExpenseListViewModel() {
   }
 
   function handleBackPress(): boolean {
-    if (isSheetOpen) {
+    if (openedSheet.main) {
       bottomSheetRef.current?.dismiss();
       return true;
     }
+    if (openedSheet.dayDetail) {
+      dayDetailSheetRef.current?.dismiss();
+      return true;
+    }
+
     return false;
   }
 
   function handleKeyboardDidHide() {
-    if (isSheetOpen) {
+    if (openedSheet.main) {
       bottomSheetRef.current?.collapse();
       return;
     }
+    if (openedSheet.dayDetail) {
+      dayDetailSheetRef.current?.collapse();
+      return;
+    }
+  }
+
+  async function handleSectionHeaderListPress(item: Header) {
+    openDayDetailSheet();
+    setOpenedDayDetail(item);
+    await expenses.getExpensesByDate(item.date);
+  }
+
+  function handleAddButtonPressOnDayDetailSheet() {
+    openSheet();
+
+    if (openedDayDetail?.date) {
+      const now = dayjs();
+      const anotherDayWithCurrentTime = dayjs(openedDayDetail.date)
+        .hour(now.hour())
+        .minute(now.minute())
+        .second(now.second())
+        .millisecond(now.millisecond())
+        .toISOString();
+
+      form.setValue("date", anotherDayWithCurrentTime);
+    }
+  }
+
+  function handleFilterExpenseByDatePress() {
+    // TODO: implement menu view
   }
 
   return {
@@ -297,7 +356,13 @@ export function useExpenseListViewModel() {
     confirmDateSelection,
     getFriendlyDateFormat,
     handleBackPress,
-    isSheetOpen,
     handleKeyboardDidHide,
+    handleSectionHeaderListPress,
+    dayDetailSheetRef,
+    openedDayDetail,
+    handleFilterExpenseByDatePress,
+    expensesByDate: expenses.expensesByDate,
+    handleAddButtonPressOnDayDetailSheet,
+    handleDayDetailSheetChanges,
   };
 }

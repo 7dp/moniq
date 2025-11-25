@@ -1,6 +1,6 @@
 import { List } from "@/core/components";
 import { colors, commonStyles, spacing, typography } from "@/core/theme";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Octicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
   BottomSheetBackdropProps,
@@ -8,6 +8,7 @@ import {
   BottomSheetFooterProps,
   BottomSheetModal,
   BottomSheetModalProvider,
+  BottomSheetScrollView,
   BottomSheetTextInput,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
@@ -35,13 +36,21 @@ import {
   useExpenseListViewModel,
 } from "./expense-list.view-model";
 
-function ListHeader({ data }: { data: Header }) {
+function ListHeader({ data, onPress }: { data: Header; onPress: () => void }) {
   return (
     <View style={styles.headerContainer}>
-      <Text style={styles.headerDateText}>{data.date}</Text>
-      <Text style={styles.headerTotalSpendText}>
-        {getFormattedAmount(data.totalAmount)} total
-      </Text>
+      <Text style={styles.headerDateText}>{data.displayDate}</Text>
+
+      <TouchableOpacity
+        onPress={onPress}
+        style={styles.headerTotalSpendContainer}
+        hitSlop={15}
+      >
+        <Text style={styles.headerTotalSpendText}>
+          {getFormattedAmount(data.totalAmount)} total
+        </Text>
+        <Feather name="chevron-right" size={20} color={colors.black50} />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -57,7 +66,12 @@ export function ExpenseListView() {
   const renderItem = useCallback(
     ({ item }: { item: ListItem }) => {
       if (item.type === "header") {
-        return <ListHeader data={item} />;
+        return (
+          <ListHeader
+            data={item}
+            onPress={() => vm.handleSectionHeaderListPress(item)}
+          />
+        );
       }
 
       return (
@@ -70,7 +84,11 @@ export function ExpenseListView() {
         />
       );
     },
-    [vm.handleItemPress, vm.handleItemLongPress]
+    [
+      vm.handleItemPress,
+      vm.handleItemLongPress,
+      vm.handleSectionHeaderListPress,
+    ]
   );
 
   const getItemType = useCallback((item: ListItem) => item.type, []);
@@ -112,6 +130,32 @@ export function ExpenseListView() {
       </BottomSheetFooter>
     ),
     [vm.inset.bottom, vm.handleSaveExpense]
+  );
+
+  const renderDayDetailSheetFooter = useCallback(
+    (props: BottomSheetFooterProps) => (
+      <BottomSheetFooter {...props} bottomInset={vm.inset.bottom + spacing.s}>
+        <View style={styles.footerContainer}>
+          <SquircleView
+            cornerSmoothing={1}
+            style={styles.confirmExpenseButtonRounded}
+          >
+            <TouchableOpacity
+              style={styles.confirmExpenseButton}
+              onPress={vm.handleAddButtonPressOnDayDetailSheet}
+            >
+              <View style={styles.confirmExpenseButtonContent}>
+                <Text style={[typography.heading3, typography.light]}>
+                  Tambah
+                </Text>
+                <Octicons name="plus" size={20} color={colors.cultured} />
+              </View>
+            </TouchableOpacity>
+          </SquircleView>
+        </View>
+      </BottomSheetFooter>
+    ),
+    [vm.inset.bottom, vm.openSheet]
   );
 
   const renderListItemSeparator = useCallback(
@@ -194,6 +238,7 @@ export function ExpenseListView() {
           handleStyle={{ paddingVertical: spacing.m }}
           handleIndicatorStyle={{ backgroundColor: "gainsboro", width: 40 }}
           footerComponent={renderFooter}
+          stackBehavior="push"
         >
           <BottomSheetView style={styles.sheetView}>
             <Text style={[typography.heading2]}>
@@ -296,6 +341,57 @@ export function ExpenseListView() {
             <View />
             <View />
           </BottomSheetView>
+        </BottomSheetModal>
+
+        <BottomSheetModal
+          ref={vm.dayDetailSheetRef}
+          backdropComponent={renderBackdrop}
+          onChange={vm.handleDayDetailSheetChanges}
+          handleStyle={{ paddingVertical: spacing.m }}
+          handleIndicatorStyle={{ backgroundColor: "gainsboro", width: 40 }}
+          footerComponent={renderDayDetailSheetFooter}
+          stackBehavior="push"
+        >
+          <BottomSheetScrollView contentContainerStyle={styles.sheetView}>
+            <View style={[commonStyles.row, commonStyles.gap]}>
+              <View style={commonStyles.flex}>
+                <Text style={[typography.heading2]}>
+                  {vm.openedDayDetail?.displayDate}
+                </Text>
+                <Text style={styles.headerTotalSpendText}>
+                  {getFormattedAmount(vm.openedDayDetail?.totalAmount ?? 0)}{" "}
+                  total
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                onPress={vm.handleFilterExpenseByDatePress}
+                style={styles.filterExpensesContainer}
+                hitSlop={15}
+              >
+                <Text style={styles.filterExpensesText}>Filter</Text>
+                <Octicons name="filter" size={16} color={colors.black} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.expenseListByDateContainer}>
+              {vm.expensesByDate.map((item, index, arr) => {
+                const isFirst = index === 0;
+                const isLast = index === arr.length - 1;
+
+                return (
+                  <Item
+                    key={item.id}
+                    item={item}
+                    onPress={vm.handleItemPress}
+                    onLongPress={vm.handleItemLongPress}
+                    isFirst={isFirst}
+                    isLast={isLast}
+                  />
+                );
+              })}
+            </View>
+          </BottomSheetScrollView>
         </BottomSheetModal>
       </BottomSheetModalProvider>
 

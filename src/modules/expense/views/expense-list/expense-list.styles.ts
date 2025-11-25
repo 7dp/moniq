@@ -1,4 +1,10 @@
-import { colors, commonStyles, spacing, typography } from "@/core/theme";
+import {
+  colors,
+  commonStyles,
+  radius,
+  spacing,
+  typography,
+} from "@/core/theme";
 import { StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
@@ -28,7 +34,7 @@ export const styles = StyleSheet.create({
     ...commonStyles.flex,
     ...typography.heading4,
     backgroundColor: colors.brightGray,
-    height: 56,
+    height: 48,
     paddingHorizontal: spacing.m,
     fontSize: 17,
   },
@@ -36,7 +42,7 @@ export const styles = StyleSheet.create({
     ...commonStyles.flex,
     ...typography.heading4,
     fontSize: 17,
-    height: 56,
+    height: 48,
   },
   datePickerInputContainer: {
     ...commonStyles.radius,
@@ -60,7 +66,7 @@ export const styles = StyleSheet.create({
   confirmExpenseButtonRounded: {
     ...commonStyles.radius,
     ...commonStyles.overflowHidden,
-    height: 56,
+    height: 48,
     backgroundColor: colors.black,
   },
   confirmExpenseButton: {
@@ -103,6 +109,24 @@ export const styles = StyleSheet.create({
     ...typography.heading5,
     ...typography.semibold,
     ...typography.description,
+  },
+  filterExpensesText: {
+    ...typography.heading4,
+    ...typography.semibold,
+  },
+  headerTotalSpendContainer: {
+    ...commonStyles.rowCenterV,
+    gap: spacing["2xs"],
+  },
+  filterExpensesContainer: {
+    ...commonStyles.rowCenterV,
+    ...commonStyles.selfStart,
+    gap: spacing.xs,
+  },
+  expenseListByDateContainer: {
+    backgroundColor: colors.brightGray,
+    borderRadius: radius.md,
+    gap: 1,
   },
   headerDateText: {
     ...commonStyles.flex,
