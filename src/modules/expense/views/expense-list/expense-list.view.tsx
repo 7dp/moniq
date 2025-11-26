@@ -352,7 +352,10 @@ export function ExpenseListView() {
           footerComponent={renderDayDetailSheetFooter}
           stackBehavior="push"
         >
-          <BottomSheetScrollView contentContainerStyle={styles.sheetView}>
+          <BottomSheetScrollView
+            enableFooterMarginAdjustment
+            contentContainerStyle={styles.dayDetailSheetView}
+          >
             <View style={[commonStyles.row, commonStyles.gap]}>
               <View style={commonStyles.flex}>
                 <Text style={[typography.heading2]}>

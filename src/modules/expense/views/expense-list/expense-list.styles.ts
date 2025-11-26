@@ -63,6 +63,12 @@ export const styles = StyleSheet.create({
     paddingBottom: 56,
     paddingTop: 0,
   },
+  dayDetailSheetView: {
+    ...commonStyles.gap,
+    ...commonStyles.pad,
+    paddingBottom: 72,
+    paddingTop: 0,
+  },
   confirmExpenseButtonRounded: {
     ...commonStyles.radius,
     ...commonStyles.overflowHidden,
