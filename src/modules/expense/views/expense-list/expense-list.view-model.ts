@@ -243,6 +243,10 @@ export function useExpenseListViewModel() {
       }
     } else {
       setOpenedSheet((prev) => ({ ...prev, main: true }));
+      // make sure date-time match current time
+      if (!editedItem) {
+        form.setValue("date", dayjs().toISOString());
+      }
     }
   }
 
