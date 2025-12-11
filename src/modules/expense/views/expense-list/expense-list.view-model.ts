@@ -244,7 +244,7 @@ export function useExpenseListViewModel() {
     } else {
       setOpenedSheet((prev) => ({ ...prev, main: true }));
       // make sure date-time match current time
-      if (!editedItem) {
+      if (!editedItem && !openedDayDetail) {
         form.setValue("date", dayjs().toISOString());
       }
     }
