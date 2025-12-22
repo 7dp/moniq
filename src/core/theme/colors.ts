@@ -14,4 +14,5 @@ export const colors = {
   transparent: "rgba(255, 255, 255, 0)",
   white: "#ffffff",
   red: "#ff0000",
+  purple: "#a8b5eb",
 };

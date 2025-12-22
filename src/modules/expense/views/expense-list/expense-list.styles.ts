@@ -139,4 +139,13 @@ export const styles = StyleSheet.create({
     ...typography.heading4,
     ...typography.semibold,
   },
+  containerInfo: {
+    ...commonStyles.pad,
+    ...commonStyles.radius,
+    ...commonStyles.rowCenterV,
+    backgroundColor: colors.cultured,
+    gap: spacing.m,
+    marginTop: spacing.l,
+    paddingTop: spacing.m,
+  },
 });

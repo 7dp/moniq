@@ -1,18 +1,20 @@
 import { db, initExpenses } from "@/app/db";
 import { Navigation } from "@/app/navigator";
 import dayjs from "dayjs";
+import "dayjs/locale/id";
+import isoWeek from "dayjs/plugin/isoWeek";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useDrizzleStudio } from "expo-opsqlite-drizzle-studio-plugin";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 
 import { initNotification } from "@/app/notification";
-import "dayjs/locale/id";
 import * as SplashScreen from "expo-splash-screen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 dayjs.locale("id");
+dayjs.extend(isoWeek);
 
 SplashScreen.preventAutoHideAsync();
 

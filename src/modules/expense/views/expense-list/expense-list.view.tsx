@@ -182,6 +182,20 @@ export function ExpenseListView() {
     []
   );
 
+  const renderListHeader = () => (
+    <View style={styles.containerInfo}>
+      <View>
+        <Feather name="bar-chart-2" size={28} color={colors.purple} />
+      </View>
+      <View>
+        <Text style={typography.heading2}>
+          {getFormattedAmount(vm.totalAmountByDateRange)}
+        </Text>
+        <Text style={typography.heading5}>sudah terpakai di minggu ini</Text>
+      </View>
+    </View>
+  );
+
   const keyExtractor = useCallback((item: ListItem) => item.id, []);
 
   useEffect(() => {
@@ -217,6 +231,7 @@ export function ExpenseListView() {
           ItemSeparatorComponent: renderListItemSeparator,
           ListFooterComponent: renderListFooter,
           contentContainerStyle: styles.listContentContainer,
+          ListHeaderComponent: renderListHeader,
         }}
         refreshFn={vm.handlePullRefresh}
         setPage={vm.setPage}
@@ -362,8 +377,7 @@ export function ExpenseListView() {
                   {vm.openedDayDetail?.displayDate}
                 </Text>
                 <Text style={styles.headerTotalSpendText}>
-                  {getFormattedAmount(vm.openedDayDetail?.totalAmount ?? 0)}{" "}
-                  total
+                  {vm.getTotalExpensesByDate()} total
                 </Text>
               </View>
 

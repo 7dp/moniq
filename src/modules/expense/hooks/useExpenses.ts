@@ -7,6 +7,8 @@ export function useExpenses() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [expensesByDate, setExpensesByDate] = useState<Expense[]>([]);
   const [expensesDate, setExpensesDate] = useState<string | null>(null);
+  const [totalAmountByDateRange, setTotalAmountByDateRange] =
+    useState<number>(0);
 
   useEffect(() => {
     ExpenseRepository.getAll().then(setExpenses);
@@ -43,6 +45,34 @@ export function useExpenses() {
     return () => unsubscribeExpensesByDate();
   }, [expensesDate]);
 
+  /**
+   * Get total amount spent this week
+   */
+  useEffect(() => {
+    const start = dayjs().startOf("isoWeek").toISOString();
+    const end = dayjs().endOf("isoWeek").toISOString();
+
+    ExpenseRepository.getTotalAmountByDateRange(start, end).then(
+      setTotalAmountByDateRange
+    );
+
+    const unsubscribe = db.reactiveExecute({
+      query: `
+      SELECT COALESCE(SUM(amount), 0) as total 
+      FROM expenses 
+      WHERE date >= ? AND date <= ?
+      `,
+      fireOn: [{ table: "expenses" }],
+      callback: (result: QueryResult) => {
+        const value = parseInt(result.rows[0]?.total?.toString() ?? "0");
+        setTotalAmountByDateRange(value);
+      },
+      arguments: [start, end],
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   async function create(expense: Omit<Expense, "id">) {
     await ExpenseRepository.create(expense);
   }
@@ -72,5 +102,6 @@ export function useExpenses() {
     refetch,
     getExpensesByDate,
     expensesByDate,
+    totalAmountByDateRange,
   };
 }

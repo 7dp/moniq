@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import { Alert, Keyboard } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useExpenses } from "../../hooks";
-import { getFriendlyDay } from "../../utils";
+import { getFormattedAmount, getFriendlyDay } from "../../utils";
 
 const THOUSAND = 1000;
 const DEFAULT_DATE_STR = dayjs().toISOString();
@@ -333,6 +333,15 @@ export function useExpenseListViewModel() {
     // TODO: implement menu view
   }
 
+  function getTotalExpensesByDate(): string {
+    return getFormattedAmount(
+      expenses.expensesByDate.reduce<number>(
+        (sum, item) => sum + item.amount,
+        0
+      )
+    );
+  }
+
   return {
     handlePullRefresh,
     setPage,
@@ -366,6 +375,8 @@ export function useExpenseListViewModel() {
     openedDayDetail,
     handleFilterExpenseByDatePress,
     expensesByDate: expenses.expensesByDate,
+    getTotalExpensesByDate,
+    totalAmountByDateRange: expenses.totalAmountByDateRange,
     handleAddButtonPressOnDayDetailSheet,
     handleDayDetailSheetChanges,
   };
