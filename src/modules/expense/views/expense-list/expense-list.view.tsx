@@ -11,6 +11,7 @@ import {
   BottomSheetScrollView,
   BottomSheetTextInput,
   BottomSheetView,
+  useBottomSheetSpringConfigs,
 } from "@gorhom/bottom-sheet";
 import dayjs from "dayjs";
 import { StatusBar } from "expo-status-bar";
@@ -26,8 +27,9 @@ import {
 } from "react-native";
 import DatePicker from "react-native-date-picker";
 import SquircleView from "react-native-fast-squircle";
+import { BarChart, yAxisSides } from "react-native-gifted-charts";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getFormattedAmount } from "../../utils";
+import { getFormatShortID, getFormattedAmount } from "../../utils";
 import { Item } from "./components";
 import { styles } from "./expense-list.styles";
 import {
@@ -57,6 +59,11 @@ function ListHeader({ data, onPress }: { data: Header; onPress: () => void }) {
 
 export function ExpenseListView() {
   const vm = useExpenseListViewModel();
+
+  const animationConfigs = useBottomSheetSpringConfigs({
+    damping: 115,
+    stiffness: 1200,
+  });
 
   const fabStyle: ViewStyle = {
     ...styles.createExpenseFab,
@@ -182,18 +189,90 @@ export function ExpenseListView() {
     []
   );
 
-  const renderListHeader = () => (
-    <View style={styles.containerInfo}>
-      <View>
-        <Feather name="bar-chart-2" size={28} color={colors.purple} />
-      </View>
-      <View>
-        <Text style={typography.heading2}>
-          {getFormattedAmount(vm.totalAmountByDateRange)}
-        </Text>
-        <Text style={typography.heading5}>sudah terpakai di minggu ini</Text>
-      </View>
-    </View>
+  const renderChartTooltip = useCallback(
+    (item: { label: string; value: number }, index: number) => {
+      const startDate = parseInt(item.label.split("-")[0]);
+      const endDate = parseInt(
+        item.label.split("-").at(-1) ?? startDate.toString()
+      );
+      const avgSpendPerDay = item.value / (endDate - startDate + 1);
+
+      return (
+        <SquircleView cornerSmoothing={1} style={styles.chartTooltip}>
+          <Text style={[typography.heading5, typography.light]}>
+            {getFormattedAmount(item.value)} total
+          </Text>
+          <Text style={[typography.heading5, { color: colors.lightGray }]}>
+            Avg. {getFormatShortID(avgSpendPerDay)}/hari
+          </Text>
+        </SquircleView>
+      );
+    },
+    []
+  );
+
+  const renderListHeader = useCallback(
+    () => (
+      <SquircleView style={styles.containerInfo}>
+        <View>
+          <Text style={typography.heading3}>Pengeluaran mingguan</Text>
+          <Text style={[typography.heading5, typography.description]}>
+            {dayjs().format("MMM YYYY")}, minggu ke-{vm.getWeekOfMonth()}
+          </Text>
+        </View>
+
+        <SquircleView style={styles.chartContainer}>
+          <BarChart
+            data={vm.chartData}
+            adjustToWidth
+            barStyle={styles.bar}
+            barWidth={30}
+            endSpacing={6}
+            formatYLabel={(label) => getFormatShortID(parseInt(label))}
+            frontColor={"#6878b8ff"}
+            gradientColor={colors.purple}
+            height={170}
+            initialSpacing={spacing.s}
+            noOfSections={5}
+            renderTooltip={renderChartTooltip}
+            rulesColor={colors.black05}
+            rulesType="solid" // todo: ganti jadi dashed? agar variatif n tidak monoton
+            showGradient
+            spacing={20}
+            xAxisColor={colors.black05}
+            xAxisLabelTextStyle={styles.xAxisText}
+            xAxisTextNumberOfLines={1}
+            yAxisColor={"transparent"}
+            yAxisSide={yAxisSides.RIGHT}
+            yAxisTextNumberOfLines={1}
+            yAxisTextStyle={styles.yAxisText}
+            isAnimated
+            // yAxisLabelTexts={[
+            //   // "100k",
+            //   "0k",
+            //   "500k",
+            //   "1jt",
+            //   "1.5jt",
+            //   "2jt",
+            //   "2.5jt",
+            //   "3jt",
+            //   "3.5jt",
+            //   "4jt",
+            //   "4.5jt",
+            //   "5jt",
+            // ]}
+          />
+        </SquircleView>
+
+        <View style={styles.totalSpendMonthContainer}>
+          <Text style={typography.heading4}>Total pengeluaran</Text>
+          <Text style={typography.heading4}>
+            {getFormattedAmount(vm.currentMonthTotalSpend)}
+          </Text>
+        </View>
+      </SquircleView>
+    ),
+    [vm.chartData, vm.currentMonthTotalSpend, renderChartTooltip]
   );
 
   const keyExtractor = useCallback((item: ListItem) => item.id, []);
@@ -248,6 +327,7 @@ export function ExpenseListView() {
       <BottomSheetModalProvider>
         <BottomSheetModal
           ref={vm.bottomSheetRef}
+          animationConfigs={animationConfigs}
           backdropComponent={renderBackdrop}
           onChange={vm.handleSheetChanges}
           handleStyle={{ paddingVertical: spacing.m }}
@@ -360,6 +440,7 @@ export function ExpenseListView() {
 
         <BottomSheetModal
           ref={vm.dayDetailSheetRef}
+          animationConfigs={animationConfigs}
           backdropComponent={renderBackdrop}
           onChange={vm.handleDayDetailSheetChanges}
           handleStyle={{ paddingVertical: spacing.m }}

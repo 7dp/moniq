@@ -79,6 +79,7 @@ export const ExpenseRepository = {
       `SELECT COALESCE(SUM(amount), 0) as total 
       FROM expenses 
       WHERE date >= ? AND date <= ?
+      ORDER BY date ASC
       `,
       [start, end]
     );

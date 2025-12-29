@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import { Alert, Keyboard } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useExpenses } from "../../hooks";
-import { getFormattedAmount, getFriendlyDay } from "../../utils";
+import { DAY_IN_A_WEEK, getFormattedAmount, getFriendlyDay } from "../../utils";
 
 const THOUSAND = 1000;
 const DEFAULT_DATE_STR = dayjs().toISOString();
@@ -342,6 +342,11 @@ export function useExpenseListViewModel() {
     );
   }
 
+  function getWeekOfMonth(date = dayjs()): number {
+    const dayOfMonth = date.date();
+    return Math.ceil(dayOfMonth / DAY_IN_A_WEEK);
+  }
+
   return {
     handlePullRefresh,
     setPage,
@@ -379,5 +384,8 @@ export function useExpenseListViewModel() {
     totalAmountByDateRange: expenses.totalAmountByDateRange,
     handleAddButtonPressOnDayDetailSheet,
     handleDayDetailSheetChanges,
+    getWeekOfMonth,
+    chartData: expenses.chartData,
+    currentMonthTotalSpend: expenses.currentMonthTotalSpend,
   };
 }
