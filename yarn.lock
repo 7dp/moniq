@@ -1550,10 +1550,10 @@
     "@jridgewell/resolve-uri" "^3.1.0"
     "@jridgewell/sourcemap-codec" "^1.4.14"
 
-"@legendapp/list@^2.0.15":
-  version "2.0.15"
-  resolved "https://registry.yarnpkg.com/@legendapp/list/-/list-2.0.15.tgz#54488d97ecee1eb0fb7f0883ad726533882cbddc"
-  integrity sha512-t39c6TGWOzV8Ec7SxyKKT15+FQTyBgjvbKFnRzT2CUQP8o43Zets6qt1gVULImE7VXTTqNhRe+3FzHmF3EVB5g==
+"@legendapp/list@^2.0.19":
+  version "2.0.19"
+  resolved "https://registry.yarnpkg.com/@legendapp/list/-/list-2.0.19.tgz#86fcef3c07f2fa62e3faec002be82f177070b7ee"
+  integrity sha512-zDWg8yg0smKxxk+M7gwAbZAnf5uczohPA+IjqLSkImz7+e9ytxeT0Mq35RBO9RTKODOXfV/aIgm1uqUHLBEdmg==
   dependencies:
     use-sync-external-store "^1.5.0"
 
@@ -1562,10 +1562,10 @@
   resolved "https://registry.yarnpkg.com/@notifee/react-native/-/react-native-9.1.8.tgz#3d55cb3fbcc21f9e35931e366afdf64b294da891"
   integrity sha512-Az/dueoPerJsbbjRxu8a558wKY+gONUrfoy3Hs++5OqbeMsR0dYe6P+4oN6twrLFyzAhEA1tEoZRvQTFDRmvQg==
 
-"@op-engineering/op-sqlite@^15.0.7":
-  version "15.0.7"
-  resolved "https://registry.yarnpkg.com/@op-engineering/op-sqlite/-/op-sqlite-15.0.7.tgz#70c4f9b2654d1e481e130f4b08c32330d5e68ace"
-  integrity sha512-EExQtz7QPxPWXQ00QjFiHvbohMOrpEzFbWbWZ1BXvZeDafbYJxS6DYRO08w5Q44WnaNbxBfmRc/1/seZuHMI/g==
+"@op-engineering/op-sqlite@^15.1.16":
+  version "15.1.16"
+  resolved "https://registry.yarnpkg.com/@op-engineering/op-sqlite/-/op-sqlite-15.1.16.tgz#8df2e1c5d862342eba45ccbba92fe44df0bf2556"
+  integrity sha512-nyywOk95+AtHOkvEPnq+OgyKxaPQ59Yp+AEAoyLxc5a0xHLCDu/EZDADg7k4UbstzORvQXLDwkGMzjkb1btaNw==
 
 "@pkgjs/parseargs@^0.11.0":
   version "0.11.0"
@@ -5416,10 +5416,10 @@ react-native-date-picker@^5.0.13:
   resolved "https://registry.yarnpkg.com/react-native-date-picker/-/react-native-date-picker-5.0.13.tgz#fe05f58652aaeee9e67f73cf7436c32a623ff3a4"
   integrity sha512-qCLUODZVsJetO5zuoXjw1D39K527XWqBG8sOfhWdHyPzf13h8RXR1/RSKd1N0fdRDi5GdyizYmB0lPAK12/hbw==
 
-react-native-fast-squircle@^1.0.11:
-  version "1.0.11"
-  resolved "https://registry.yarnpkg.com/react-native-fast-squircle/-/react-native-fast-squircle-1.0.11.tgz#8c5594dd1444bdc8d285a65f18e5b803a3bb4c67"
-  integrity sha512-dzzSwNuOqCckgTnE8JEwYP+YVdrNxDcVKBkaNoLAj5z4G2ZVlfQdwkP5YwuqYXQWK9F3McE5gjAvV2G/V6yacA==
+react-native-fast-squircle@^1.0.14:
+  version "1.0.14"
+  resolved "https://registry.yarnpkg.com/react-native-fast-squircle/-/react-native-fast-squircle-1.0.14.tgz#31c76d4cc65b3a29ee4ec7f88735a1e7f516f89b"
+  integrity sha512-EsYrTlumQJQ+rOi4r//uJzE7NHYK/tIn/PDXoY/RyYTqSBycLrx0naYEYyPVdIeWs/twRuZFgPnbIq4Ige96ow==
 
 react-native-gesture-handler@~2.28.0:
   version "2.28.0"
