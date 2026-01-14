@@ -394,6 +394,9 @@ export function ExpenseListView() {
                     cursorColor={"#a8b5eb"}
                     underlineColorAndroid={colors.transparent}
                     onSubmitEditing={vm.handleAmountInputOnSubmitEditing}
+                    onKeyPress={
+                      vm.handleOnBackspacePressWhenExpenseInputAmountEmpty
+                    }
                   />
                 )}
                 rules={{ required: true }}

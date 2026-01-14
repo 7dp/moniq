@@ -5,7 +5,7 @@ import dayjs from "dayjs";
 import * as Haptics from "expo-haptics";
 import { useMemo, useReducer, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Alert, Keyboard } from "react-native";
+import { Alert, Keyboard, TextInputKeyPressEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useExpenses } from "../../hooks";
 import { DAY_IN_A_WEEK, getFormattedAmount, getFriendlyDay } from "../../utils";
@@ -150,6 +150,17 @@ export function useExpenseListViewModel() {
   function handleAmountInputOnSubmitEditing() {
     inputExpenseAmountRef.current?.blur();
     bottomSheetRef.current?.collapse();
+  }
+
+  function handleOnBackspacePressWhenExpenseInputAmountEmpty(
+    event: TextInputKeyPressEvent
+  ) {
+    if (
+      form.getValues("amount").length === 0 &&
+      event.nativeEvent.key === "Backspace"
+    ) {
+      inputExpenseNameRef.current?.focus();
+    }
   }
 
   async function handleOnSaveExpenseValid() {
@@ -387,5 +398,6 @@ export function useExpenseListViewModel() {
     getWeekOfMonth,
     chartData: expenses.chartData,
     currentMonthTotalSpend: expenses.currentMonthTotalSpend,
+    handleOnBackspacePressWhenExpenseInputAmountEmpty,
   };
 }
