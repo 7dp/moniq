@@ -1,10 +1,10 @@
 export function getFriendlyDay(diff: number) {
-  if (diff === 0) return "Hari ini";
-  if (diff === -1) return "Kemarin";
-  if (diff === -2) return "Kemarin lusa";
-  if (diff === -7) return "Seminggu lalu";
-  if (diff === 1) return "Besok";
-  if (diff === 2) return "Lusa";
+  if (diff === 0) return "hari ini";
+  if (diff === -1) return "kemarin";
+  if (diff === -2) return "kemarin lusa";
+  if (diff === -7) return "seminggu lalu";
+  if (diff === 1) return "besok";
+  if (diff === 2) return "lusa";
   return null;
 }
 

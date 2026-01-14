@@ -127,7 +127,7 @@ export function ExpenseListView() {
             >
               <View style={styles.confirmExpenseButtonContent}>
                 <Text style={[typography.heading3, typography.light]}>
-                  Simpan
+                  simpan
                 </Text>
                 <Feather name="check" size={22} color={colors.cultured} />
               </View>
@@ -153,7 +153,7 @@ export function ExpenseListView() {
             >
               <View style={styles.confirmExpenseButtonContent}>
                 <Text style={[typography.heading3, typography.light]}>
-                  Tambah
+                  tambah
                 </Text>
                 <Octicons name="plus" size={20} color={colors.cultured} />
               </View>
@@ -215,9 +215,9 @@ export function ExpenseListView() {
     () => (
       <SquircleView style={styles.containerInfo}>
         <View>
-          <Text style={typography.heading3}>Pengeluaran mingguan</Text>
+          <Text style={typography.heading3}>expense mingguan</Text>
           <Text style={[typography.heading5, typography.description]}>
-            {dayjs().format("MMM YYYY")}, minggu ke-{vm.getWeekOfMonth()}
+            minggu ke-{vm.getWeekOfMonth()}
           </Text>
         </View>
 
@@ -265,7 +265,7 @@ export function ExpenseListView() {
         </SquircleView>
 
         <View style={styles.totalSpendMonthContainer}>
-          <Text style={typography.heading4}>Total pengeluaran</Text>
+          <Text style={typography.heading4}>total expense</Text>
           <Text style={typography.heading4}>
             {getFormattedAmount(vm.currentMonthTotalSpend)}
           </Text>
@@ -337,7 +337,7 @@ export function ExpenseListView() {
         >
           <BottomSheetView style={styles.sheetView}>
             <Text style={[typography.heading2]}>
-              {vm.editedItem ? "Edit Pengeluaran" : "Pengeluaran Baru"}
+              {vm.editedItem ? "edit expense" : "expense baru"}
             </Text>
             <View />
 
@@ -504,10 +504,10 @@ export function ExpenseListView() {
         onCancel={vm.closeDatePicker}
         is24hourSource="locale"
         locale="id"
-        title="Kapan?"
+        title="kapan?"
         dividerColor="gray"
-        confirmText="Simpan"
-        cancelText="Batal"
+        confirmText="simpan"
+        cancelText="batal"
         theme="light"
       />
     </SafeAreaView>
