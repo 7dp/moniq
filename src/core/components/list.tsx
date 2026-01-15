@@ -52,7 +52,7 @@ function List<T>(props: Props<T>) {
       ListEmptyComponent={
         <View style={[commonStyles.colCenter, commonStyles.flex]}>
           <Text style={[typography.heading3, typography.description]}>
-            Data kamu masih kosong
+            data kamu masih kosong
           </Text>
         </View>
       }

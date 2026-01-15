@@ -11,7 +11,7 @@ const StackNavigator = createNativeStackNavigator({
   screens: {
     ExpenseList: {
       screen: ExpenseListView,
-      options: { headerTitle: "Moniq" },
+      options: { headerTitle: "moniq" },
     },
   },
 });

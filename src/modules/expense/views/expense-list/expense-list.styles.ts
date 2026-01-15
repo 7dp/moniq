@@ -146,6 +146,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.cultured,
     marginTop: spacing.l,
     paddingTop: spacing.m,
+    paddingBottom: 14,
   },
   yAxisText: {
     ...typography.heading5,
@@ -182,5 +183,15 @@ export const styles = StyleSheet.create({
     ...commonStyles.rowCenterV,
     ...commonStyles.gap,
     justifyContent: "space-between",
+    marginTop: spacing.s,
+  },
+  buttonPrevNextMonth: {
+    ...commonStyles.rowCenterV,
+    gap: 2,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.s,
+    borderWidth: 1,
+    borderColor: colors.black10,
+    borderRadius: radius.s,
   },
 });

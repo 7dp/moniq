@@ -321,7 +321,7 @@ export function useExpenseListViewModel() {
   async function handleSectionHeaderListPress(item: Header) {
     openDayDetailSheet();
     setOpenedDayDetail(item);
-    await expenses.getExpensesByDate(item.date);
+    await expenses.getExpensesByASingleDay(item.date);
   }
 
   function handleAddButtonPressOnDayDetailSheet() {
@@ -346,7 +346,7 @@ export function useExpenseListViewModel() {
 
   function getTotalExpensesByDate(): string {
     return getFormattedAmount(
-      expenses.expensesByDate.reduce<number>(
+      expenses.expensesByASingleDay.reduce<number>(
         (sum, item) => sum + item.amount,
         0
       )
@@ -356,6 +356,45 @@ export function useExpenseListViewModel() {
   function getWeekOfMonth(date = dayjs()): number {
     const dayOfMonth = date.date();
     return Math.ceil(dayOfMonth / DAY_IN_A_WEEK);
+  }
+
+  function handleChangeMonth(direction: "prev" | "next") {
+    if (direction === "prev") {
+      expenses.setDateRange((prev) => ({
+        start: dayjs(prev.start)
+          .subtract(1, "month")
+          .startOf("month")
+          .toISOString(),
+        end: dayjs(prev.end).subtract(1, "month").endOf("month").toISOString(),
+      }));
+      return;
+    }
+
+    if (direction === "next") {
+      expenses.setDateRange((prev) => ({
+        start: dayjs(prev.start).add(1, "month").startOf("month").toISOString(),
+        end: dayjs(prev.end).add(1, "month").endOf("month").toISOString(),
+      }));
+      return;
+    }
+  }
+
+  function getMonthTitle(): string {
+    const isInTheSameYearAsCurrentYear = dayjs(expenses.dateRange.start).isSame(
+      dayjs(),
+      "year"
+    );
+    return dayjs(expenses.dateRange.start).format(
+      isInTheSameYearAsCurrentYear ? "MMMM" : "MMMM YYYY"
+    );
+  }
+
+  function shouldShowWeekNumber(): boolean {
+    const isCurrentMonth = dayjs(expenses.dateRange.start).isSame(
+      dayjs(),
+      "month"
+    );
+    return isCurrentMonth;
   }
 
   return {
@@ -390,14 +429,17 @@ export function useExpenseListViewModel() {
     dayDetailSheetRef,
     openedDayDetail,
     handleFilterExpenseByDatePress,
-    expensesByDate: expenses.expensesByDate,
+    expensesByASingleDay: expenses.expensesByASingleDay,
     getTotalExpensesByDate,
-    totalAmountByDateRange: expenses.totalAmountByDateRange,
     handleAddButtonPressOnDayDetailSheet,
     handleDayDetailSheetChanges,
     getWeekOfMonth,
     chartData: expenses.chartData,
-    currentMonthTotalSpend: expenses.currentMonthTotalSpend,
+    totalSpending: expenses.totalSpending,
     handleOnBackspacePressWhenExpenseInputAmountEmpty,
+    handleChangeMonth,
+    dateRange: expenses.dateRange,
+    getMonthTitle,
+    shouldShowWeekNumber,
   };
 }

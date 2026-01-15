@@ -182,7 +182,7 @@ export function ExpenseListView() {
     () => (
       <View style={styles.listFooter}>
         <Text style={[typography.heading5, typography.description]}>
-          Sudah sampai di akhir mutasi
+          sudah di akhir mutasi
         </Text>
       </View>
     ),
@@ -215,64 +215,114 @@ export function ExpenseListView() {
     () => (
       <SquircleView style={styles.containerInfo}>
         <View>
-          <Text style={typography.heading3}>expense mingguan</Text>
-          <Text style={[typography.heading5, typography.description]}>
-            minggu ke-{vm.getWeekOfMonth()}
-          </Text>
+          <Text style={typography.heading3}>expense bulanan</Text>
+          {vm.shouldShowWeekNumber() && (
+            <Text style={[typography.heading4, typography.description]}>
+              minggu ke-{vm.getWeekOfMonth()}
+            </Text>
+          )}
         </View>
 
-        <SquircleView style={styles.chartContainer}>
-          <BarChart
-            data={vm.chartData}
-            adjustToWidth
-            barStyle={styles.bar}
-            barWidth={30}
-            endSpacing={6}
-            formatYLabel={(label) => getFormatShortID(parseInt(label))}
-            frontColor={"#6878b8ff"}
-            gradientColor={colors.purple}
-            height={170}
-            initialSpacing={spacing.s}
-            noOfSections={5}
-            renderTooltip={renderChartTooltip}
-            rulesColor={colors.black05}
-            rulesType="solid" // todo: ganti jadi dashed? agar variatif n tidak monoton
-            showGradient
-            spacing={20}
-            xAxisColor={colors.black05}
-            xAxisLabelTextStyle={styles.xAxisText}
-            xAxisTextNumberOfLines={1}
-            yAxisColor={"transparent"}
-            yAxisSide={yAxisSides.RIGHT}
-            yAxisTextNumberOfLines={1}
-            yAxisTextStyle={styles.yAxisText}
-            isAnimated
-            // yAxisLabelTexts={[
-            //   // "100k",
-            //   "0k",
-            //   "500k",
-            //   "1jt",
-            //   "1.5jt",
-            //   "2jt",
-            //   "2.5jt",
-            //   "3jt",
-            //   "3.5jt",
-            //   "4jt",
-            //   "4.5jt",
-            //   "5jt",
-            // ]}
-          />
-        </SquircleView>
+        <View>
+          <SquircleView style={styles.chartContainer}>
+            <BarChart
+              data={vm.chartData}
+              adjustToWidth
+              barStyle={styles.bar}
+              barWidth={30}
+              endSpacing={6}
+              formatYLabel={(label) => getFormatShortID(parseInt(label))}
+              frontColor={"#6878b8ff"}
+              gradientColor={colors.purple}
+              height={170}
+              initialSpacing={spacing.s}
+              noOfSections={5}
+              renderTooltip={renderChartTooltip}
+              rulesColor={colors.black05}
+              rulesType="solid" // todo: ganti jadi dashed? agar variatif n tidak monoton
+              showGradient
+              spacing={20}
+              xAxisColor={colors.black05}
+              xAxisLabelTextStyle={styles.xAxisText}
+              xAxisTextNumberOfLines={1}
+              yAxisColor={"transparent"}
+              yAxisSide={yAxisSides.RIGHT}
+              yAxisTextNumberOfLines={1}
+              yAxisTextStyle={styles.yAxisText}
+              isAnimated
+              // yAxisLabelTexts={[
+              //   // "100k",
+              //   "0k",
+              //   "500k",
+              //   "1jt",
+              //   "1.5jt",
+              //   "2jt",
+              //   "2.5jt",
+              //   "3jt",
+              //   "3.5jt",
+              //   "4jt",
+              //   "4.5jt",
+              //   "5jt",
+              // ]}
+            />
+          </SquircleView>
 
-        <View style={styles.totalSpendMonthContainer}>
-          <Text style={typography.heading4}>total expense</Text>
-          <Text style={typography.heading4}>
-            {getFormattedAmount(vm.currentMonthTotalSpend)}
-          </Text>
+          <View style={styles.totalSpendMonthContainer}>
+            <Text style={[typography.heading5, typography.semibold]}>
+              total expense
+            </Text>
+            <Text style={[typography.heading5, typography.semibold]}>
+              {getFormattedAmount(vm.totalSpending)}
+            </Text>
+          </View>
+        </View>
+
+        <View style={[commonStyles.gap, commonStyles.rowCenterV]}>
+          <TouchableOpacity
+            onPress={() => vm.handleChangeMonth("prev")}
+            style={styles.buttonPrevNextMonth}
+          >
+            <Feather name="chevron-left" size={20} color={colors.black} />
+            <Text
+              style={[
+                typography.heading5,
+                typography.semibold,
+                { includeFontPadding: false },
+              ]}
+            >
+              {dayjs(vm.dateRange.start)
+                .subtract(1, "month")
+                .format("MMM")
+                .toLowerCase()}
+            </Text>
+          </TouchableOpacity>
+          <View style={[commonStyles.colCenter, commonStyles.flex]}>
+            <Text numberOfLines={1} style={typography.heading4}>
+              {vm.getMonthTitle().toLowerCase()}
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => vm.handleChangeMonth("next")}
+            style={styles.buttonPrevNextMonth}
+          >
+            <Text
+              style={[
+                typography.heading5,
+                typography.semibold,
+                { includeFontPadding: false },
+              ]}
+            >
+              {dayjs(vm.dateRange.start)
+                .add(1, "month")
+                .format("MMM")
+                .toLowerCase()}
+            </Text>
+            <Feather name="chevron-right" size={20} color={colors.black} />
+          </TouchableOpacity>
         </View>
       </SquircleView>
     ),
-    [vm.chartData, vm.currentMonthTotalSpend, renderChartTooltip]
+    [vm.chartData, vm.totalSpending, renderChartTooltip]
   );
 
   const keyExtractor = useCallback((item: ListItem) => item.id, []);
@@ -308,7 +358,8 @@ export function ExpenseListView() {
           getItemType,
           stickyIndices: vm.stickyIndices,
           ItemSeparatorComponent: renderListItemSeparator,
-          ListFooterComponent: renderListFooter,
+          ListFooterComponent:
+            vm.groupedExpenses.length > 0 ? renderListFooter : null,
           contentContainerStyle: styles.listContentContainer,
           ListHeaderComponent: renderListHeader,
         }}
@@ -476,7 +527,7 @@ export function ExpenseListView() {
             </View>
 
             <View style={styles.expenseListByDateContainer}>
-              {vm.expensesByDate.map((item, index, arr) => {
+              {vm.expensesByASingleDay.map((item, index, arr) => {
                 const isFirst = index === 0;
                 const isLast = index === arr.length - 1;
 

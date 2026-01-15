@@ -74,7 +74,13 @@ export const ExpenseRepository = {
     return result.rows as Expense[];
   },
 
-  async getTotalAmountByDateRange(start: string, end: string): Promise<number> {
+  async getTotalSpendingByDateRange({
+    start,
+    end,
+  }: {
+    start: string;
+    end: string;
+  }): Promise<number> {
     const result = await db.execute(
       `SELECT COALESCE(SUM(amount), 0) as total 
       FROM expenses 
@@ -85,5 +91,19 @@ export const ExpenseRepository = {
     );
 
     return parseInt(result.rows[0]?.total?.toString() ?? "0");
+  },
+
+  async getExpensesByDateRange({
+    start,
+    end,
+  }: {
+    start: string;
+    end: string;
+  }): Promise<Expense[]> {
+    const result = await db.execute(
+      `SELECT * FROM expenses WHERE date >= ? AND date <= ? ORDER BY date DESC`,
+      [start, end]
+    );
+    return result.rows as Expense[];
   },
 };

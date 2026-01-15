@@ -9,97 +9,66 @@ import { DAY_IN_A_WEEK } from "../utils";
 
 export function useExpenses() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [expensesByDate, setExpensesByDate] = useState<Expense[]>([]);
-  const [expensesDate, setExpensesDate] = useState<string | null>(null);
-  const [totalAmountByDateRange, setTotalAmountByDateRange] =
-    useState<number>(0);
+  const [expensesByASingleDay, setExpensesByASingleDay] = useState<Expense[]>(
+    []
+  );
+  const [dateRange, setDateRange] = useState<{ start: string; end: string }>(
+    () => ({
+      // Default to current month
+      start: dayjs().startOf("month").toISOString(),
+      end: dayjs().endOf("month").toISOString(),
+    })
+  );
+  const [singleDayDateRange, setSingleDayDateRange] = useState<{
+    start: string;
+    end: string;
+  } | null>(null);
+
   const [chartData, setChartData] = useState<barDataItem[]>([]);
-  const [currentMonthTotalSpend, setCurrentMonthTotalSpend] =
-    useState<number>(0);
+  const [totalSpending, setTotalSpending] = useState<number>(0);
 
   /**
-   * Get all expenses on mount
+   * Listen on clicked day expenses change
    */
   useEffect(() => {
-    async function initChart() {
-      getChartData().then(setChartData);
-      getCurrentMonthTotalSpend().then(setCurrentMonthTotalSpend);
-    }
+    if (!singleDayDateRange) return;
 
-    ExpenseRepository.getAll().then(setExpenses);
-    initChart();
-  }, []);
-
-  /**
-   * Listen expenses db changes and update expense state
-   */
-  useEffect(() => {
     const unsubscribe = db.reactiveExecute({
-      query: `SELECT * FROM expenses ORDER BY date DESC`,
-      fireOn: [{ table: "expenses" }],
-      callback: (result: QueryResult) => {
-        setExpenses(result.rows as Expense[]);
-      },
-      arguments: [],
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  /**
-   * Listen today expenses change
-   */
-  useEffect(() => {
-    if (!expensesDate) return;
-
-    const start = dayjs(expensesDate).startOf("day").toISOString();
-    const end = dayjs(expensesDate).endOf("day").toISOString();
-
-    const unsubscribeExpensesByDate = db.reactiveExecute({
       query: `SELECT * FROM expenses WHERE date >= ? AND date <= ? ORDER BY date DESC`,
       fireOn: [{ table: "expenses" }],
       callback: (result: QueryResult) => {
-        setExpensesByDate(result.rows as Expense[]);
+        setExpensesByASingleDay(result.rows as Expense[]);
       },
-      arguments: [start, end],
+      arguments: [singleDayDateRange.start, singleDayDateRange.end],
     });
 
-    return () => unsubscribeExpensesByDate();
-  }, [expensesDate]);
+    return () => unsubscribe();
+  }, [singleDayDateRange]);
 
-  /**
-   * Listen this month expenses change
-   */
   useEffect(() => {
-    const startOfMonth = dayjs().startOf("month").toISOString();
-    const endOfMonth = dayjs().endOf("month").toISOString();
+    // Populate chart data
+    getChartData().then(setChartData);
+    // Populate expense data
+    ExpenseRepository.getExpensesByDateRange(dateRange).then(setExpenses);
 
-    const unsubscribe = db.reactiveExecute({
+    // Reactively update expense list and chart when expense change
+    const unsubscribe1 = db.reactiveExecute({
       query: `SELECT * FROM expenses WHERE date >= ? AND date <= ? ORDER BY date ASC`,
       fireOn: [{ table: "expenses" }],
       callback: async (result: QueryResult) => {
         getChartData().then(setChartData);
-        getCurrentMonthTotalSpend().then(setCurrentMonthTotalSpend);
+        setExpenses(result.rows as Expense[]);
       },
-      arguments: [startOfMonth, endOfMonth],
+      arguments: [dateRange.start, dateRange.end],
     });
 
-    return () => unsubscribe();
-  }, []);
-
-  /**
-   * Listen this week expenses change.
-   * Then get the total amount spent of it.
-   */
-  useEffect(() => {
-    const start = dayjs().startOf("isoWeek").toISOString();
-    const end = dayjs().endOf("isoWeek").toISOString();
-
-    ExpenseRepository.getTotalAmountByDateRange(start, end).then(
-      setTotalAmountByDateRange
+    // Populate total spending
+    ExpenseRepository.getTotalSpendingByDateRange(dateRange).then(
+      setTotalSpending
     );
 
-    const unsubscribe = db.reactiveExecute({
+    // Reactively update total spending when expense change
+    const unsubscribe2 = db.reactiveExecute({
       query: `
       SELECT COALESCE(SUM(amount), 0) as total 
       FROM expenses 
@@ -107,14 +76,19 @@ export function useExpenses() {
       `,
       fireOn: [{ table: "expenses" }],
       callback: (result: QueryResult) => {
-        const value = parseInt(result.rows[0]?.total?.toString() ?? "0");
-        setTotalAmountByDateRange(value);
+        const value: number = parseInt(
+          result.rows[0]?.total?.toString() ?? "0"
+        );
+        setTotalSpending(value);
       },
-      arguments: [start, end],
+      arguments: [dateRange.start, dateRange.end],
     });
 
-    return () => unsubscribe();
-  }, []);
+    return () => {
+      unsubscribe1();
+      unsubscribe2();
+    };
+  }, [dateRange]);
 
   async function create(expense: Omit<Expense, "id">) {
     await ExpenseRepository.create(expense);
@@ -129,16 +103,22 @@ export function useExpenses() {
   }
 
   async function refetch() {
-    ExpenseRepository.getAll().then(setExpenses);
+    ExpenseRepository.getExpensesByDateRange(dateRange).then(setExpenses);
   }
 
-  async function getExpensesByDate(date: string) {
-    setExpensesDate(date);
-    ExpenseRepository.getAllByDate(date).then(setExpensesByDate);
+  async function getExpensesByASingleDay(date: string) {
+    const startOfDay = dayjs(date).startOf("day").toISOString();
+    const endOfDay = dayjs(date).endOf("day").toISOString();
+
+    setSingleDayDateRange({ start: startOfDay, end: endOfDay });
+    ExpenseRepository.getExpensesByDateRange({
+      start: startOfDay,
+      end: endOfDay,
+    }).then(setExpensesByASingleDay);
   }
 
-  function getWeeksRangeOfMonthStr(date = dayjs()): string[] {
-    const dayOfMonth = date.endOf("month").date();
+  function getWeeksRangeOfMonthStr(): string[] {
+    const dayOfMonth: number = dayjs(dateRange.end).endOf("month").date();
     const value: string[] = [];
 
     for (let start = 1; start <= dayOfMonth; start += DAY_IN_A_WEEK) {
@@ -148,8 +128,6 @@ export function useExpenses() {
 
     return value;
   }
-
-  const currentDay = dayjs().date();
 
   const currentWeekLabelStyle: TextStyle = {
     ...typography.heading5,
@@ -167,32 +145,33 @@ export function useExpenses() {
       const start = Number(startStr);
       const end = Number(endStr ?? startStr);
 
-      const isCurrentWeek = currentDay >= start && currentDay <= end;
+      const firstDayOfWeek = dayjs(dateRange.start)
+        .date(start)
+        .startOf("day")
+        .toISOString();
+      const lastDayOfWeek = dayjs(dateRange.start)
+        .date(end)
+        .endOf("day")
+        .toISOString();
 
-      const startDate = dayjs().date(start).startOf("day").toISOString();
-      const endDate = dayjs().date(end).endOf("day").toISOString();
+      const totalSpendingOfWeek =
+        await ExpenseRepository.getTotalSpendingByDateRange({
+          start: firstDayOfWeek,
+          end: lastDayOfWeek,
+        });
 
-      const totalAmountOfWeek =
-        await ExpenseRepository.getTotalAmountByDateRange(startDate, endDate);
+      const todayDate = dayjs().date();
+      const isCurrentWeek =
+        dayjs(dateRange.start).isSame(dayjs(), "month") &&
+        todayDate >= start &&
+        todayDate <= end;
 
       value.push({
         label: wr,
-        value: totalAmountOfWeek,
+        value: totalSpendingOfWeek,
         labelTextStyle: isCurrentWeek ? currentWeekLabelStyle : undefined,
       });
     }
-
-    return value;
-  }
-
-  async function getCurrentMonthTotalSpend(): Promise<number> {
-    const startDate = dayjs().startOf("month").toISOString();
-    const endDate = dayjs().endOf("month").toISOString();
-
-    const value = await ExpenseRepository.getTotalAmountByDateRange(
-      startDate,
-      endDate
-    );
 
     return value;
   }
@@ -203,10 +182,11 @@ export function useExpenses() {
     update,
     remove,
     refetch,
-    getExpensesByDate,
-    expensesByDate,
-    totalAmountByDateRange,
+    getExpensesByASingleDay,
+    expensesByASingleDay,
     chartData,
-    currentMonthTotalSpend,
+    totalSpending,
+    dateRange,
+    setDateRange,
   };
 }
