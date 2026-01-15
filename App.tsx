@@ -9,12 +9,14 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 
 import { initNotification } from "@/app/notification";
+import relativeTime from "dayjs/plugin/relativeTime";
 import * as SplashScreen from "expo-splash-screen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 dayjs.locale("id");
 dayjs.extend(isoWeek);
+dayjs.extend(relativeTime);
 
 SplashScreen.preventAutoHideAsync();
 

@@ -1,5 +1,11 @@
 import { List } from "@/core/components";
-import { colors, commonStyles, spacing, typography } from "@/core/theme";
+import {
+  colors,
+  commonStyles,
+  spacing,
+  typography,
+  windowWidth,
+} from "@/core/theme";
 import { Feather, Octicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
@@ -215,12 +221,15 @@ export function ExpenseListView() {
     () => (
       <SquircleView style={styles.containerInfo}>
         <View>
-          <Text style={typography.heading3}>expense bulanan</Text>
-          {vm.shouldShowWeekNumber() && (
-            <Text style={[typography.heading4, typography.description]}>
-              minggu ke-{vm.getWeekOfMonth()}
-            </Text>
-          )}
+          <Text style={typography.heading3}>
+            expense bulan
+            {dayjs(vm.dateRange.start).isSame(dayjs(), "month") ? " ini" : "an"}
+          </Text>
+          <Text style={[typography.heading4, typography.description]}>
+            {vm.shouldShowWeekNumber()
+              ? `minggu ke-${vm.getWeekOfMonth()}`
+              : dayjs(vm.dateRange.start).fromNow()}
+          </Text>
         </View>
 
         <View>
@@ -228,42 +237,32 @@ export function ExpenseListView() {
             <BarChart
               data={vm.chartData}
               adjustToWidth
+              animationDuration={300}
               barStyle={styles.bar}
-              barWidth={30}
-              endSpacing={6}
+              endSpacing={spacing.s}
               formatYLabel={(label) => getFormatShortID(parseInt(label))}
               frontColor={"#6878b8ff"}
               gradientColor={colors.purple}
               height={170}
-              initialSpacing={spacing.s}
+              isAnimated
+              leftShiftForLastIndexTooltip={75}
+              leftShiftForTooltip={20}
               noOfSections={5}
+              parentWidth={windowWidth - 70}
               renderTooltip={renderChartTooltip}
               rulesColor={colors.black05}
-              rulesType="solid" // todo: ganti jadi dashed? agar variatif n tidak monoton
+              rulesType="solid"
               showGradient
-              spacing={20}
+              trimYAxisAtTop
               xAxisColor={colors.black05}
               xAxisLabelTextStyle={styles.xAxisText}
               xAxisTextNumberOfLines={1}
               yAxisColor={"transparent"}
+              yAxisExtraHeight={56}
+              yAxisLabelSuffix={vm.totalSpending > 0 ? undefined : "k"}
               yAxisSide={yAxisSides.RIGHT}
               yAxisTextNumberOfLines={1}
               yAxisTextStyle={styles.yAxisText}
-              isAnimated
-              // yAxisLabelTexts={[
-              //   // "100k",
-              //   "0k",
-              //   "500k",
-              //   "1jt",
-              //   "1.5jt",
-              //   "2jt",
-              //   "2.5jt",
-              //   "3jt",
-              //   "3.5jt",
-              //   "4jt",
-              //   "4.5jt",
-              //   "5jt",
-              // ]}
             />
           </SquircleView>
 

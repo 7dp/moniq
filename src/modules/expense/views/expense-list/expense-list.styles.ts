@@ -157,8 +157,8 @@ export const styles = StyleSheet.create({
     ...typography.description,
   },
   bar: {
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
     borderWidth: 1,
     borderColor: colors.lightGray,
   },
