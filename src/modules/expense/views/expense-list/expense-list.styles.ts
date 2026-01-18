@@ -113,7 +113,7 @@ export const styles = StyleSheet.create({
   },
   headerTotalSpendText: {
     ...typography.heading5,
-    ...typography.semibold,
+    ...typography.medium,
     ...typography.description,
   },
   filterExpensesText: {
@@ -137,7 +137,7 @@ export const styles = StyleSheet.create({
   headerDateText: {
     ...commonStyles.flex,
     ...typography.heading4,
-    ...typography.semibold,
+    ...typography.medium,
   },
   containerInfo: {
     ...commonStyles.gap,
