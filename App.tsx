@@ -1,4 +1,4 @@
-import { db, initExpenses } from "@/app/db";
+import { db } from "@/app/db";
 import { Navigation } from "@/app/navigator";
 import dayjs from "dayjs";
 import "dayjs/locale/id";
@@ -13,6 +13,7 @@ import relativeTime from "dayjs/plugin/relativeTime";
 import * as SplashScreen from "expo-splash-screen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { initExpenses } from "@/modules/expense/db";
 
 dayjs.locale("id");
 dayjs.extend(isoWeek);

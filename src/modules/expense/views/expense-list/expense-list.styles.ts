@@ -136,8 +136,8 @@ export const styles = StyleSheet.create({
   },
   headerDateText: {
     ...commonStyles.flex,
-    ...typography.heading4,
-    ...typography.medium,
+    ...typography.heading5,
+    ...typography.semibold,
   },
   containerInfo: {
     ...commonStyles.gap,
@@ -193,5 +193,22 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.black10,
     borderRadius: radius.s,
+  },
+  searchInput: {
+    ...typography.heading4,
+    backgroundColor: colors.brightGray,
+    borderRadius: spacing.s,
+    marginVertical: spacing.l,
+    paddingHorizontal: spacing.l,
+    paddingVertical: 10,
+  },
+  searchSheet: {
+    ...commonStyles.bg,
+    backgroundColor: colors.cultured,
+    borderColor: colors.black05,
+    borderTopLeftRadius: radius.l,
+    borderTopRightRadius: radius.l,
+    borderWidth: 1,
+    paddingHorizontal: spacing.l,
   },
 });

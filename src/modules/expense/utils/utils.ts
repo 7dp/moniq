@@ -1,11 +1,18 @@
-export function getFriendlyDay(diff: number) {
-  if (diff === 0) return "hari ini";
-  if (diff === -1) return "kemarin";
-  if (diff === -2) return "kemarin lusa";
-  if (diff === -7) return "seminggu lalu";
-  if (diff === 1) return "besok";
-  if (diff === 2) return "lusa";
-  return null;
+import dayjs from "dayjs";
+
+export function getFriendlyDay(date: dayjs.Dayjs): string {
+  const today = dayjs();
+  const diff = date.startOf("day").diff(today.startOf("day"), "day");
+
+  if (diff === 0) return `hari ini, ${date.format("D MMM")}`.toLowerCase();
+  if (diff === -1) return `kemarin, ${date.format("D MMM")}`.toLowerCase();
+  if (diff === -2) return `2 hari lalu, ${date.format("D MMM")}`.toLowerCase();
+  if (diff === -7)
+    return `seminggu lalu, ${date.format("D MMM")}`.toLowerCase();
+  if (diff === 1) return `besok, ${date.format("D MMM")}`.toLowerCase();
+  if (diff === 2) return `lusa, ${date.format("D MMM")}`.toLowerCase();
+
+  return date.format("dddd D MMM").toLowerCase();
 }
 
 export function getFormattedAmount(amount: number) {

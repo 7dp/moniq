@@ -53,5 +53,8 @@
   "jest": {
     "preset": "jest-expo"
   },
-  "private": true
+  "private": true,
+  "op-sqlite": {
+    "fts5": true
+  }
 }

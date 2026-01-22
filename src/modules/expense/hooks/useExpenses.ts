@@ -1,10 +1,12 @@
-import { db, Expense, ExpenseRepository } from "@/app/db";
+import { db } from "@/app/db";
 import { colors, typography } from "@/core/theme";
 import { QueryResult } from "@op-engineering/op-sqlite";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { TextStyle } from "react-native";
 import { barDataItem } from "react-native-gifted-charts";
+import { Expense } from "../db";
+import { ExpenseRepository } from "../repositories";
 import { DAY_IN_A_WEEK } from "../utils";
 
 export function useExpenses() {
@@ -176,6 +178,10 @@ export function useExpenses() {
     return value;
   }
 
+  async function search(query: string) {
+    await ExpenseRepository.search(dateRange, query).then(setExpenses);
+  }
+
   return {
     expenses,
     create,
@@ -188,5 +194,6 @@ export function useExpenses() {
     totalSpending,
     dateRange,
     setDateRange,
+    search,
   };
 }

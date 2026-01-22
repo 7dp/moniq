@@ -1,7 +1,7 @@
+import { db } from "@/app/db";
 import dayjs from "dayjs";
 import { ToastAndroid } from "react-native";
-import { db } from "../db";
-import { Expense } from "../types";
+import { Expense } from "../db";
 
 export const ExpenseRepository = {
   async create(expense: Omit<Expense, "id">) {
@@ -104,6 +104,37 @@ export const ExpenseRepository = {
       `SELECT * FROM expenses WHERE date >= ? AND date <= ? ORDER BY date DESC`,
       [start, end]
     );
+    return result.rows as Expense[];
+  },
+
+  toFtsQuery(q: string) {
+    return q
+      .trim()
+      .split(/\s+/)
+      .map((w) => `${w.replace(/'/g, "''")}*`)
+      .join(" AND ");
+  },
+
+  async search(
+    { start, end }: { start: string; end: string },
+    query: string
+  ): Promise<Expense[]> {
+    const q = query.trim();
+    if (!q) return [];
+
+    const ftsQuery = this.toFtsQuery(query);
+
+    const sql = `
+    SELECT e.*
+    FROM expenses_fts
+    JOIN expenses e ON e.id = expenses_fts.rowid
+    WHERE expenses_fts MATCH '${ftsQuery}'
+      AND e.date >= ?
+      AND e.date <= ?
+    ORDER BY bm25(expenses_fts), e.date DESC
+    `;
+
+    const result = await db.execute(sql, [start, end]);
     return result.rows as Expense[];
   },
 };

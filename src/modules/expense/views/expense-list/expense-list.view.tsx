@@ -7,7 +7,7 @@ import {
   windowWidth,
 } from "@/core/theme";
 import { Feather, Octicons } from "@expo/vector-icons";
-import {
+import BottomSheet, {
   BottomSheetBackdrop,
   BottomSheetBackdropProps,
   BottomSheetFooter,
@@ -17,6 +17,7 @@ import {
   BottomSheetScrollView,
   BottomSheetTextInput,
   BottomSheetView,
+  SCREEN_HEIGHT,
   useBottomSheetSpringConfigs,
 } from "@gorhom/bottom-sheet";
 import dayjs from "dayjs";
@@ -34,9 +35,11 @@ import {
 import DatePicker from "react-native-date-picker";
 import SquircleView from "react-native-fast-squircle";
 import { BarChart, yAxisSides } from "react-native-gifted-charts";
+import { useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getFormatShortID, getFormattedAmount } from "../../utils";
-import { Item } from "./components";
+import { AddButton, Item } from "./components";
+import { SearchButton } from "./components/search-button";
 import { styles } from "./expense-list.styles";
 import {
   Header,
@@ -227,7 +230,7 @@ export function ExpenseListView() {
           </Text>
           <Text style={[typography.heading4, typography.description]}>
             {vm.shouldShowWeekNumber()
-              ? `minggu ke-${vm.getWeekOfMonth()}`
+              ? `minggu ke-${vm.getWeekOfMonth()}, hari ke-${vm.getDayOfMonth()}`
               : dayjs(vm.dateRange.start).fromNow()}
           </Text>
         </View>
@@ -343,6 +346,9 @@ export function ExpenseListView() {
     };
   }, [vm.handleBackPress, vm.handleKeyboardDidHide]);
 
+  const animatedSearchSheetIndex = useSharedValue<number>(0);
+  const animatedSearchSheetPos = useSharedValue<number>(SCREEN_HEIGHT);
+
   return (
     <SafeAreaView edges={["bottom"]} style={commonStyles.flex}>
       <StatusBar animated style="dark" />
@@ -365,14 +371,43 @@ export function ExpenseListView() {
         refreshFn={vm.handlePullRefresh}
         setPage={vm.setPage}
       />
-      <SquircleView cornerSmoothing={0.8} style={fabStyle}>
-        <TouchableOpacity
-          style={[commonStyles.colCenter, commonStyles.flex]}
-          onPress={vm.openSheet}
-        >
-          <Feather name="plus" size={30} color={colors.white} />
-        </TouchableOpacity>
-      </SquircleView>
+
+      <AddButton
+        animatedIndex={animatedSearchSheetIndex}
+        animatedPosition={animatedSearchSheetPos}
+        onPress={vm.openSheet}
+      />
+
+      <BottomSheet
+        ref={vm.searchSheetRef}
+        animatedIndex={animatedSearchSheetIndex}
+        animatedPosition={animatedSearchSheetPos}
+        backgroundComponent={null}
+        enableBlurKeyboardOnGesture
+        handleComponent={() => (
+          <SearchButton onPress={vm.handleSearchButtonPress} />
+        )}
+        keyboardBlurBehavior="restore"
+        onChange={vm.handleSearchSheetOnChange}
+        snapPoints={vm.searchSheetSnapPoints}
+      >
+        <BottomSheetView style={styles.searchSheet}>
+          <SafeAreaView edges={["bottom"]}>
+            <BottomSheetTextInput
+              ref={vm.searchInputRef}
+              cursorColor={colors.purple}
+              onChangeText={vm.setSearchQuery}
+              placeholder="Search item"
+              placeholderTextColor={colors.black30}
+              returnKeyType="search"
+              selectionColor={colors.purple}
+              selectTextOnFocus
+              style={styles.searchInput}
+              value={vm.searchQuery}
+            />
+          </SafeAreaView>
+        </BottomSheetView>
+      </BottomSheet>
 
       <BottomSheetModalProvider>
         <BottomSheetModal
@@ -383,7 +418,8 @@ export function ExpenseListView() {
           handleStyle={{ paddingVertical: spacing.m }}
           handleIndicatorStyle={{ backgroundColor: "gainsboro", width: 40 }}
           footerComponent={renderFooter}
-          stackBehavior="push"
+          stackBehavior="switch"
+          topInset={spacing.l}
         >
           <BottomSheetView style={styles.sheetView}>
             <Text style={[typography.heading2]}>
@@ -499,7 +535,7 @@ export function ExpenseListView() {
           handleStyle={{ paddingVertical: spacing.m }}
           handleIndicatorStyle={{ backgroundColor: "gainsboro", width: 40 }}
           footerComponent={renderDayDetailSheetFooter}
-          stackBehavior="push"
+          topInset={spacing.l}
         >
           <BottomSheetScrollView
             enableFooterMarginAdjustment

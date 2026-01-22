@@ -1,12 +1,15 @@
-import { Expense } from "@/app/db";
-import { BottomSheetModal } from "@gorhom/bottom-sheet";
+import BottomSheet, {
+  BottomSheetModal,
+  SNAP_POINT_TYPE,
+} from "@gorhom/bottom-sheet";
 import { LegendListRef } from "@legendapp/list";
 import dayjs from "dayjs";
 import * as Haptics from "expo-haptics";
-import { useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Alert, Keyboard, TextInputKeyPressEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Expense } from "../../db";
 import { useExpenses } from "../../hooks";
 import { DAY_IN_A_WEEK, getFormattedAmount, getFriendlyDay } from "../../utils";
 
@@ -35,6 +38,13 @@ export type ListItem = Item | Header;
 export function useExpenseListViewModel() {
   const [page, setPage] = useState(1);
   const listRef = useRef<LegendListRef>(null);
+
+  const searchSheetRef = useRef<BottomSheet>(null);
+  // @ts-ignore
+  const searchInputRef = useRef<BottomSheetTextInput>(null);
+  const [searchSheetIndex, setSearchSheetIndex] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
+
   const bottomSheetRef = useRef<BottomSheetModal>(null);
   const dayDetailSheetRef = useRef<BottomSheetModal>(null);
   // @ts-ignore
@@ -89,12 +99,8 @@ export function useExpenseListViewModel() {
     for (let i = 0; i < sortedDates.length; i++) {
       const dayKey = sortedDates[i];
       const date = dayjs(dayKey);
-      const today = dayjs();
-      const diff = date.startOf("day").diff(today.startOf("day"), "day");
-
       // Get friendly date label
-      const friendlyLabel = getFriendlyDay(diff);
-      const displayDate = friendlyLabel || date.format("dddd D MMM");
+      const displayDate = getFriendlyDay(date);
 
       // Track header position for sticky functionality
       headerIndices.push(result.length);
@@ -131,8 +137,50 @@ export function useExpenseListViewModel() {
     return { groupedExpenses: result, stickyIndices: headerIndices };
   }, [expenses.expenses]);
 
+  const searchSheetSnapPoints = useMemo(
+    () => [inset.bottom + 40],
+    [inset.bottom]
+  );
+
   async function handlePullRefresh() {
     await expenses.refetch();
+  }
+
+  function openSearchSheet() {
+    searchSheetRef.current?.expand();
+    setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 200);
+  }
+
+  function closeSearchSheet() {
+    if (Keyboard.isVisible()) {
+      Keyboard.dismiss();
+    }
+    searchInputRef.current?.blur();
+    searchSheetRef.current?.collapse();
+  }
+
+  function handleSearchButtonPress() {
+    if (searchSheetIndex === 0) {
+      openSearchSheet();
+    } else {
+      closeSearchSheet();
+    }
+  }
+
+  function handleSearchSheetOnChange(
+    index: number,
+    pos: number,
+    t: SNAP_POINT_TYPE
+  ) {
+    setSearchSheetIndex(index);
+    if (index === 0) {
+      if (Keyboard.isVisible()) {
+        Keyboard.dismiss();
+      }
+      searchInputRef.current?.blur();
+    }
   }
 
   function openSheet() {
@@ -285,13 +333,9 @@ export function useExpenseListViewModel() {
 
   function getFriendlyDateFormat(dateStr: string) {
     const date = dayjs(dateStr);
-    const today = dayjs();
-    const diff = date.startOf("day").diff(today.startOf("day"), "day");
-    const label = getFriendlyDay(diff);
-    if (label) {
-      return `${label}, ${date.format("HH:mm")}`;
-    }
-    return date.format("dddd D MMM, HH:mm");
+    return `${getFriendlyDay(date).split(",").at(0)?.trim()}, ${date.format(
+      "HH:mm"
+    )}`;
   }
 
   function handleBackPress(): boolean {
@@ -358,6 +402,10 @@ export function useExpenseListViewModel() {
     return Math.ceil(dayOfMonth / DAY_IN_A_WEEK);
   }
 
+  function getDayOfMonth(date = dayjs()): number {
+    return date.date();
+  }
+
   function handleChangeMonth(direction: "prev" | "next") {
     if (direction === "prev") {
       expenses.setDateRange((prev) => ({
@@ -397,6 +445,21 @@ export function useExpenseListViewModel() {
     return isCurrentMonth;
   }
 
+  useEffect(() => {
+    const q = searchQuery.trim();
+
+    if (!q) {
+      expenses.refetch();
+      return;
+    }
+
+    const handler = setTimeout(() => {
+      expenses.search(q);
+    }, 300);
+
+    return () => clearTimeout(handler);
+  }, [searchQuery]);
+
   return {
     handlePullRefresh,
     setPage,
@@ -434,6 +497,7 @@ export function useExpenseListViewModel() {
     handleAddButtonPressOnDayDetailSheet,
     handleDayDetailSheetChanges,
     getWeekOfMonth,
+    getDayOfMonth,
     chartData: expenses.chartData,
     totalSpending: expenses.totalSpending,
     handleOnBackspacePressWhenExpenseInputAmountEmpty,
@@ -441,5 +505,12 @@ export function useExpenseListViewModel() {
     dateRange: expenses.dateRange,
     getMonthTitle,
     shouldShowWeekNumber,
+    searchSheetRef,
+    searchInputRef,
+    searchSheetSnapPoints,
+    handleSearchSheetOnChange,
+    handleSearchButtonPress,
+    setSearchQuery,
+    searchQuery,
   };
 }

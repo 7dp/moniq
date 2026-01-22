@@ -1,7 +1,7 @@
 import { ToastAndroid } from "react-native";
-import { Expense } from "../types";
-import { db } from "../db";
-import { ExpenseRepository } from "../repositories";
+import { Expense } from "../../db/types";
+import { ExpenseRepository } from "../expense.repository";
+import { db } from "@/app/db";
 
 jest.mock("../db", () => ({
   db: {
