@@ -114,16 +114,25 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.black30,
   },
 
+  stickyView: {
+    bottom: 0,
+    left: 0,
+    position: "absolute",
+    right: 0,
+  },
+
   composerActions: {
     ...commonStyles.row,
     alignItems: "flex-end",
     backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.brightGray,
     borderRadius: 24,
     gap: spacing.s,
     marginBottom: spacing.m,
     marginHorizontal: spacing.m,
     paddingLeft: spacing.s,
-    paddingRight: spacing.xs,
+    paddingRight: 3,
     paddingVertical: spacing["2xs"],
   },
 

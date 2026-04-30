@@ -420,7 +420,10 @@ export function ChatExpenseView() {
         <KeyboardChatScrollView
           // @ts-ignore
           ref={scrollViewRef}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: bottomInset * 1.5 },
+          ]}
           extraContentPadding={extraContentPadding}
           keyboardLiftBehavior="never"
           keyboardShouldPersistTaps="handled"
@@ -460,6 +463,7 @@ export function ChatExpenseView() {
         <KeyboardStickyView
           offset={{ opened: bottomInset }}
           enabled={inputFocusTo !== "name" && inputFocusTo !== "amount"}
+          style={styles.stickyView}
         >
           <View style={styles.composerActions}>
             <TextInput
