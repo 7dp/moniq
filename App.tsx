@@ -12,6 +12,7 @@ import { initNotification } from "@/app/notification";
 import relativeTime from "dayjs/plugin/relativeTime";
 import * as SplashScreen from "expo-splash-screen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { initExpenses } from "@/modules/expense/db";
 
@@ -62,10 +63,12 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="auto" />
-      <GestureHandlerRootView>
-        <Navigation onReady={handleOnNavigationReady} />
-      </GestureHandlerRootView>
+      <KeyboardProvider>
+        <StatusBar style="auto" />
+        <GestureHandlerRootView>
+          <Navigation onReady={handleOnNavigationReady} />
+        </GestureHandlerRootView>
+      </KeyboardProvider>
     </SafeAreaProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { useNavigation } from "@/app/navigator";
 import { List } from "@/core/components";
 import {
   colors,
@@ -28,6 +29,7 @@ import {
   BackHandler,
   Keyboard,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
   ViewStyle,
@@ -38,7 +40,12 @@ import { BarChart, yAxisSides } from "react-native-gifted-charts";
 import { useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getFormatShortID, getFormattedAmount } from "../../utils";
-import { AddButton, Item } from "./components";
+import {
+  AddButton,
+  ExpenseDraftFields,
+  ExpenseDraftInput,
+  Item,
+} from "./components";
 import { SearchButton } from "./components/search-button";
 import { styles } from "./expense-list.styles";
 import {
@@ -68,6 +75,7 @@ function ListHeader({ data, onPress }: { data: Header; onPress: () => void }) {
 
 export function ExpenseListView() {
   const vm = useExpenseListViewModel();
+  const navigation = useNavigation();
 
   const animationConfigs = useBottomSheetSpringConfigs({
     damping: 115,
@@ -104,7 +112,7 @@ export function ExpenseListView() {
       vm.handleItemPress,
       vm.handleItemLongPress,
       vm.handleSectionHeaderListPress,
-    ]
+    ],
   );
 
   const getItemType = useCallback((item: ListItem) => item.type, []);
@@ -119,7 +127,7 @@ export function ExpenseListView() {
         style={{ backgroundColor: "#1e2542ff" }}
       />
     ),
-    []
+    [],
   );
 
   const renderFooter = useCallback(
@@ -145,7 +153,7 @@ export function ExpenseListView() {
         </View>
       </BottomSheetFooter>
     ),
-    [vm.inset.bottom, vm.handleSaveExpense]
+    [vm.inset.bottom, vm.handleSaveExpense],
   );
 
   const renderDayDetailSheetFooter = useCallback(
@@ -171,7 +179,7 @@ export function ExpenseListView() {
         </View>
       </BottomSheetFooter>
     ),
-    [vm.inset.bottom, vm.openSheet]
+    [vm.inset.bottom, vm.openSheet],
   );
 
   const renderListItemSeparator = useCallback(
@@ -184,7 +192,7 @@ export function ExpenseListView() {
       }
       return <View style={styles.listItemSeparator} />;
     },
-    []
+    [],
   );
 
   const renderListFooter = useCallback(
@@ -195,14 +203,14 @@ export function ExpenseListView() {
         </Text>
       </View>
     ),
-    []
+    [],
   );
 
   const renderChartTooltip = useCallback(
     (item: { label: string; value: number }, index: number) => {
       const startDate = parseInt(item.label.split("-")[0]);
       const endDate = parseInt(
-        item.label.split("-").at(-1) ?? startDate.toString()
+        item.label.split("-").at(-1) ?? startDate.toString(),
       );
       const avgSpendPerDay = item.value / (endDate - startDate + 1);
 
@@ -217,7 +225,7 @@ export function ExpenseListView() {
         </SquircleView>
       );
     },
-    []
+    [],
   );
 
   const renderListHeader = useCallback(
@@ -324,20 +332,33 @@ export function ExpenseListView() {
         </View>
       </SquircleView>
     ),
-    [vm.chartData, vm.totalSpending, renderChartTooltip]
+    [vm.chartData, vm.totalSpending, renderChartTooltip],
   );
 
   const keyExtractor = useCallback((item: ListItem) => item.id, []);
 
   useEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <TouchableOpacity
+          onPress={() => navigation.navigate("ChatExpense")}
+          hitSlop={12}
+        >
+          <Octicons name="comment-discussion" size={20} color={colors.black} />
+        </TouchableOpacity>
+      ),
+    });
+  }, [navigation]);
+
+  useEffect(() => {
     const unsubBackHandler = BackHandler.addEventListener(
       "hardwareBackPress",
-      vm.handleBackPress
+      vm.handleBackPress,
     );
 
     const unsubKeyboard = Keyboard.addListener(
       "keyboardDidHide",
-      vm.handleKeyboardDidHide
+      vm.handleKeyboardDidHide,
     );
 
     return () => {
@@ -427,98 +448,78 @@ export function ExpenseListView() {
             </Text>
             <View />
 
-            <Controller
-              control={vm.form.control}
-              name="name"
-              render={({
-                field: { onBlur, onChange, value },
-                formState: { defaultValues },
-              }) => (
-                <BottomSheetTextInput
-                  autoFocus
-                  ref={vm.inputExpenseNameRef}
-                  placeholder="Beli apa?"
-                  placeholderTextColor={colors.black30}
-                  style={styles.expenseAmountInput}
-                  defaultValue={defaultValues?.name}
-                  returnKeyType="next"
-                  submitBehavior="submit"
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  value={value}
-                  selectionHandleColor={"#a8b5eb"}
-                  selectionColor={"#a8b5eb"}
-                  cursorColor={"#a8b5eb"}
-                  underlineColorAndroid={colors.transparent}
-                  onSubmitEditing={vm.focusToAmountInput}
+            <ExpenseDraftFields
+              amountUnitLabel={vm.isKUom ? "K" : "Rp"}
+              onAmountUnitPress={vm.toggleIsKUom}
+              onDatePress={vm.openDatePicker}
+              nameInput={
+                <Controller
+                  control={vm.form.control}
+                  name="name"
+                  render={({
+                    field: { onBlur, onChange, value },
+                    formState: { defaultValues },
+                  }) => (
+                    <ExpenseDraftInput
+                      ref={vm.inputExpenseNameRef}
+                      inputComponent={TextInput}
+                      defaultValue={defaultValues?.name}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      onSubmitEditing={vm.focusToAmountInput}
+                      placeholder="Beli apa?"
+                      returnKeyType="next"
+                      submitBehavior="submit"
+                      value={value}
+                    />
+                  )}
+                  rules={{ required: true }}
                 />
-              )}
-              rules={{ required: true }}
-            />
-
-            <View style={styles.expenseAmountInputContainer}>
-              <Controller
-                control={vm.form.control}
-                name="amount"
-                render={({
-                  field: { onBlur, onChange, value },
-                  formState: { defaultValues },
-                }) => (
-                  <BottomSheetTextInput
-                    ref={vm.inputExpenseAmountRef}
-                    placeholder="Bayar berapa?"
-                    placeholderTextColor={colors.black30}
-                    style={styles.expenseAmountInput}
-                    defaultValue={defaultValues?.amount}
-                    returnKeyType="done"
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    keyboardType="number-pad"
-                    value={value}
-                    selectionHandleColor={"#a8b5eb"}
-                    selectionColor={"#a8b5eb"}
-                    cursorColor={"#a8b5eb"}
-                    underlineColorAndroid={colors.transparent}
-                    onSubmitEditing={vm.handleAmountInputOnSubmitEditing}
-                    onKeyPress={
-                      vm.handleOnBackspacePressWhenExpenseInputAmountEmpty
-                    }
-                  />
-                )}
-                rules={{ required: true }}
-              />
-              <TouchableOpacity onPress={vm.toggleIsKUom}>
-                <Text style={[typography.heading2, { color: colors.black50 }]}>
-                  {vm.isKUom ? "K" : "Rp"}
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <Controller
-              control={vm.form.control}
-              name="date"
-              render={({ field: { value } }) => (
-                <TouchableOpacity onPress={vm.openDatePicker}>
-                  <View
-                    pointerEvents="none"
-                    style={styles.datePickerInputContainer}
-                  >
-                    <BottomSheetTextInput
+              }
+              amountInput={
+                <Controller
+                  control={vm.form.control}
+                  name="amount"
+                  render={({
+                    field: { onBlur, onChange, value },
+                    formState: { defaultValues },
+                  }) => (
+                    <ExpenseDraftInput
+                      ref={vm.inputExpenseAmountRef}
+                      inputComponent={BottomSheetTextInput}
+                      defaultValue={defaultValues?.amount}
+                      keyboardType="decimal-pad"
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      onKeyPress={
+                        vm.handleOnBackspacePressWhenExpenseInputAmountEmpty
+                      }
+                      onSubmitEditing={vm.handleAmountInputOnSubmitEditing}
+                      placeholder="Bayar berapa?"
+                      returnKeyType="done"
+                      value={value}
+                    />
+                  )}
+                  rules={{ required: true }}
+                />
+              }
+              dateInput={
+                <Controller
+                  control={vm.form.control}
+                  name="date"
+                  render={({ field: { value } }) => (
+                    <ExpenseDraftInput
                       editable={false}
+                      inputComponent={BottomSheetTextInput}
                       readOnly
                       placeholder="Kapan?"
-                      placeholderTextColor={colors.black30}
-                      style={styles.datePickerInput}
                       value={vm.getFriendlyDateFormat(value)}
-                      selectionHandleColor={"#a8b5eb"}
-                      selectionColor={"#a8b5eb"}
-                      cursorColor={"#a8b5eb"}
-                      underlineColorAndroid={colors.transparent}
+                      variant="date"
                     />
-                    <Feather name="calendar" size={20} color={colors.black65} />
-                  </View>
-                </TouchableOpacity>
-              )}
+                  )}
+                  rules={{ required: true }}
+                />
+              }
             />
 
             <View />
