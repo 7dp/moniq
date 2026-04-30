@@ -1,4 +1,3 @@
-import { StyleSheet } from "react-native";
 import {
   colors,
   commonStyles,
@@ -6,6 +5,7 @@ import {
   spacing,
   typography,
 } from "@/core/theme";
+import { StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
   screen: {
@@ -127,13 +127,13 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.brightGray,
-    borderRadius: 24,
+    borderRadius: 26,
     gap: spacing.s,
     marginBottom: spacing.m,
     marginHorizontal: spacing.m,
     paddingLeft: spacing.s,
     paddingRight: 3,
-    paddingVertical: spacing["2xs"],
+    paddingVertical: 3,
   },
 
   composerInput: {
@@ -143,13 +143,18 @@ export const styles = StyleSheet.create({
     maxHeight: 135,
   },
 
+  squircleContainer: {
+    ...commonStyles.overflowHidden,
+    backgroundColor: colors.purple,
+    borderRadius: 21,
+    bottom: 1,
+    height: 42,
+    width: 56,
+  },
+
   sendButton: {
     ...commonStyles.colCenter,
-    backgroundColor: colors.purple,
-    borderRadius: 20,
-    height: 40,
-    marginBottom: spacing["2xs"],
-    paddingLeft: spacing["2xs"],
-    width: 40,
+    ...commonStyles.flex,
+    paddingLeft: spacing.xs,
   },
 });

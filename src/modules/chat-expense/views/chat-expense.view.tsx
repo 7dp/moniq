@@ -18,10 +18,12 @@ import {
   View,
 } from "react-native";
 import DatePicker from "react-native-date-picker";
+import SquircleView from "react-native-fast-squircle";
 import {
   KeyboardChatScrollView,
   KeyboardStickyView,
 } from "react-native-keyboard-controller";
+import { useSharedValue, withTiming } from "react-native-reanimated";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -33,7 +35,6 @@ import {
 } from "../parser";
 import type { ChatExpenseDraft, ChatExpenseValidation } from "../types";
 import { styles } from "./chat-expense.styles";
-import { useSharedValue, withTiming } from "react-native-reanimated";
 
 const EXAMPLE_PROMPTS = [
   "kopi susu 25rb tadi pagi",
@@ -422,7 +423,7 @@ export function ChatExpenseView() {
           ref={scrollViewRef}
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: bottomInset * 1.5 },
+            { paddingBottom: bottomInset < 40 ? 80 : bottomInset * 1.5 },
           ]}
           extraContentPadding={extraContentPadding}
           keyboardLiftBehavior="never"
@@ -465,7 +466,7 @@ export function ChatExpenseView() {
           enabled={inputFocusTo !== "name" && inputFocusTo !== "amount"}
           style={styles.stickyView}
         >
-          <View style={styles.composerActions}>
+          <SquircleView cornerSmoothing={1} style={styles.composerActions}>
             <TextInput
               autoFocus
               cursorColor={colors.purple}
@@ -482,19 +483,21 @@ export function ChatExpenseView() {
               underlineColorAndroid={colors.transparent}
               value={composerValue}
             />
-            <TouchableOpacity
-              disabled={!composerValue.trim()}
-              onPress={() => handleSend()}
-              style={styles.sendButton}
-              testID="chat-expense-send-button"
-            >
-              <Ionicons
-                color={!composerValue.trim() ? colors.black20 : colors.white}
-                name="send"
-                size={20}
-              />
-            </TouchableOpacity>
-          </View>
+            <SquircleView cornerSmoothing={1} style={styles.squircleContainer}>
+              <TouchableOpacity
+                disabled={!composerValue.trim()}
+                onPress={() => handleSend()}
+                style={styles.sendButton}
+                testID="chat-expense-send-button"
+              >
+                <Ionicons
+                  color={!composerValue.trim() ? colors.black20 : colors.white}
+                  name="send"
+                  size={22}
+                />
+              </TouchableOpacity>
+            </SquircleView>
+          </SquircleView>
         </KeyboardStickyView>
       </View>
 
