@@ -462,6 +462,7 @@ export function ExpenseListView() {
                     <ExpenseDraftInput
                       ref={vm.inputExpenseNameRef}
                       inputComponent={BottomSheetTextInput}
+                      autoFocus
                       defaultValue={defaultValues?.name}
                       onBlur={onBlur}
                       onChangeText={onChange}
