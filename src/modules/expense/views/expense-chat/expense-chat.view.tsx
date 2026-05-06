@@ -32,9 +32,9 @@ import {
   DEFAULT_DATE_NOTE,
   parseExpenseMessage,
   validateDraft,
-} from "../parser";
-import type { ChatExpenseDraft, ChatExpenseValidation } from "../types";
-import { styles } from "./chat-expense.styles";
+} from "./parser";
+import type { ExpenseChatDraft, ExpenseChatValidation } from "./types";
+import { styles } from "./expense-chat.styles";
 
 const EXAMPLE_PROMPTS = [
   "kopi susu 25rb tadi pagi",
@@ -51,7 +51,7 @@ type ChatMessage = {
   text: string;
 };
 
-type ChatExpenseFormValues = {
+type ExpenseChatFormValues = {
   name: string;
   amount: string;
   date: string;
@@ -61,7 +61,7 @@ type ChatScrollRef = {
   scrollToEnd: (options?: { animated?: boolean }) => void;
 };
 
-function buildAssistantMessage(draft: ChatExpenseDraft) {
+function buildAssistantMessage(draft: ExpenseChatDraft) {
   if (draft.missingFields.length > 0) {
     return "Aku sudah isi sebagian draft-nya. Lengkapi dulu sebelum disimpan ya.";
   }
@@ -119,9 +119,9 @@ function formatAmountForInput(amount: number, isKUom: boolean) {
 }
 
 function buildFormValuesFromDraft(
-  draft: ChatExpenseDraft,
+  draft: ExpenseChatDraft,
   isKUom: boolean,
-): ChatExpenseFormValues {
+): ExpenseChatFormValues {
   return {
     name: draft.name,
     amount: draft.amount
@@ -131,11 +131,11 @@ function buildFormValuesFromDraft(
   };
 }
 
-export function ChatExpenseView() {
+export function ExpenseChatView() {
   const scrollViewRef = useRef<ChatScrollRef | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [composerValue, setComposerValue] = useState("");
-  const [parsedDraft, setParsedDraft] = useState<ChatExpenseDraft | null>(null);
+  const [parsedDraft, setParsedDraft] = useState<ExpenseChatDraft | null>(null);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isKUom, setIsKUom] = useState(true);
@@ -145,7 +145,7 @@ export function ChatExpenseView() {
     "name" | "amount" | "chat" | null
   >(null);
 
-  const form = useForm<ChatExpenseFormValues>({
+  const form = useForm<ExpenseChatFormValues>({
     defaultValues: {
       name: "",
       amount: "",
@@ -160,7 +160,7 @@ export function ChatExpenseView() {
   const watchedDate = watch("date");
   const normalizedAmount = normalizeFormAmount(watchedAmount, isKUom);
 
-  const validation: ChatExpenseValidation | null = parsedDraft
+  const validation: ExpenseChatValidation | null = parsedDraft
     ? validateDraft({
         ...parsedDraft,
         name: watchedName,
@@ -405,7 +405,7 @@ export function ChatExpenseView() {
             styles.saveButton,
             isSaveDisabled && styles.saveButtonDisabled,
           ]}
-          testID="chat-expense-save-button"
+          testID="expense-chat-save-button"
         >
           <Text style={[typography.heading3, { color: colors.white }]}>
             {isSaving ? "menyimpan..." : "simpan"}
@@ -479,7 +479,7 @@ export function ChatExpenseView() {
               selectionColor={colors.purple}
               selectionHandleColor={colors.purple}
               style={styles.composerInput}
-              testID="chat-expense-composer-input"
+              testID="expense-chat-composer-input"
               underlineColorAndroid={colors.transparent}
               value={composerValue}
             />
@@ -488,7 +488,7 @@ export function ChatExpenseView() {
                 disabled={!composerValue.trim()}
                 onPress={() => handleSend()}
                 style={styles.sendButton}
-                testID="chat-expense-send-button"
+                testID="expense-chat-send-button"
               >
                 <Ionicons
                   color={!composerValue.trim() ? colors.black20 : colors.white}

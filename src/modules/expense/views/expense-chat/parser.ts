@@ -1,7 +1,7 @@
 import dayjs, { Dayjs } from "dayjs";
 import type {
-  ChatExpenseDraft,
-  ChatExpenseValidation,
+  ExpenseChatDraft,
+  ExpenseChatValidation,
 } from "./types";
 
 type AmountInfo = {
@@ -177,7 +177,7 @@ export function parseDate(message: string, now = dayjs()): string {
   return extractDateInfo(normalizeWhitespace(message), now).value;
 }
 
-export function buildDraft(message: string, now = dayjs()): ChatExpenseDraft {
+export function buildDraft(message: string, now = dayjs()): ExpenseChatDraft {
   const rawMessage = normalizeWhitespace(message);
   const dateInfo = extractDateInfo(rawMessage, now);
   let amountTarget = rawMessage;
@@ -192,7 +192,7 @@ export function buildDraft(message: string, now = dayjs()): ChatExpenseDraft {
   const amountInfo = extractAmountInfo(normalizeWhitespace(amountTarget));
   const name = inferName(rawMessage, amountInfo, dateInfo);
   const amount = amountInfo.value?.toString() ?? "";
-  const missingFields: ChatExpenseDraft["missingFields"] = [];
+  const missingFields: ExpenseChatDraft["missingFields"] = [];
   const parseNotes: string[] = [];
 
   if (!name) {
@@ -222,18 +222,18 @@ export function buildDraft(message: string, now = dayjs()): ChatExpenseDraft {
 export function parseExpenseMessage(
   message: string,
   now = dayjs()
-): ChatExpenseDraft {
+): ExpenseChatDraft {
   return buildDraft(message, now);
 }
 
 export function validateDraft(
-  draft: ChatExpenseDraft,
+  draft: ExpenseChatDraft,
   now = dayjs()
-): ChatExpenseValidation {
+): ExpenseChatValidation {
   const name = normalizeWhitespace(draft.name);
   const amountValue = parseAmount(draft.amount);
   const parseNotes: string[] = [];
-  const missingFields: ChatExpenseDraft["missingFields"] = [];
+  const missingFields: ExpenseChatDraft["missingFields"] = [];
   const parsedDate = dayjs(draft.date);
 
   if (!name) {

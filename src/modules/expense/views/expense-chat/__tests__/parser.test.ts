@@ -5,7 +5,7 @@ import {
   validateDraft,
 } from "../parser";
 
-describe("chat-expense parser", () => {
+describe("expense-chat parser", () => {
   const now = dayjs("2026-04-23T10:15:00.000Z");
 
   it("parses a compact thousand amount", () => {

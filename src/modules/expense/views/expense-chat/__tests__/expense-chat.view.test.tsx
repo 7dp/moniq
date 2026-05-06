@@ -1,7 +1,7 @@
 import React from "react";
 import { Alert } from "react-native";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
-import { ChatExpenseView } from "../chat-expense.view";
+import { ExpenseChatView } from "../expense-chat.view";
 
 const mockCreate = jest.fn();
 
@@ -28,7 +28,7 @@ jest.mock("@/modules/expense/hooks", () => ({
   }),
 }));
 
-describe("ChatExpenseView", () => {
+describe("ExpenseChatView", () => {
   const navigation = {
     setOptions: jest.fn(),
   } as any;
@@ -45,14 +45,14 @@ describe("ChatExpenseView", () => {
 
   it("shows a parsed preview after sending a message", async () => {
     const { getByPlaceholderText, getByTestId, getByText } = render(
-      <ChatExpenseView navigation={navigation} route={{} as any} />
+      <ExpenseChatView navigation={navigation} route={{} as any} />
     );
 
     fireEvent.changeText(
-      getByTestId("chat-expense-composer-input"),
+      getByTestId("expense-chat-composer-input"),
       "kopi 25rb"
     );
-    fireEvent.press(getByTestId("chat-expense-send-button"));
+    fireEvent.press(getByTestId("expense-chat-send-button"));
 
     await waitFor(() => {
       expect(getByPlaceholderText("Beli apa?")).toBeTruthy();
@@ -64,17 +64,17 @@ describe("ChatExpenseView", () => {
 
   it("updates draft fields and saves through the existing create flow", async () => {
     const { getByPlaceholderText, getByTestId } = render(
-      <ChatExpenseView navigation={navigation} route={{} as any} />
+      <ExpenseChatView navigation={navigation} route={{} as any} />
     );
 
     fireEvent.changeText(
-      getByTestId("chat-expense-composer-input"),
+      getByTestId("expense-chat-composer-input"),
       "kopi"
     );
-    fireEvent.press(getByTestId("chat-expense-send-button"));
+    fireEvent.press(getByTestId("expense-chat-send-button"));
 
     fireEvent.changeText(getByPlaceholderText("Bayar berapa?"), "25");
-    fireEvent.press(getByTestId("chat-expense-save-button"));
+    fireEvent.press(getByTestId("expense-chat-save-button"));
 
     await waitFor(() => {
       expect(mockCreate).toHaveBeenCalledWith(
@@ -91,15 +91,15 @@ describe("ChatExpenseView", () => {
 
   it("keeps the save action disabled for invalid drafts", async () => {
     const { getByTestId } = render(
-      <ChatExpenseView navigation={navigation} route={{} as any} />
+      <ExpenseChatView navigation={navigation} route={{} as any} />
     );
 
-    fireEvent.changeText(getByTestId("chat-expense-composer-input"), "25rb");
-    fireEvent.press(getByTestId("chat-expense-send-button"));
+    fireEvent.changeText(getByTestId("expense-chat-composer-input"), "25rb");
+    fireEvent.press(getByTestId("expense-chat-send-button"));
 
     await waitFor(() => {
       expect(
-        getByTestId("chat-expense-save-button").props.accessibilityState.disabled
+        getByTestId("expense-chat-save-button").props.accessibilityState.disabled
       ).toBe(true);
     });
   });

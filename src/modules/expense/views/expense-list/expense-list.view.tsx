@@ -341,7 +341,7 @@ export function ExpenseListView() {
     navigation.setOptions({
       headerRight: () => (
         <TouchableOpacity
-          onPress={() => navigation.navigate("ChatExpense")}
+          onPress={() => navigation.navigate("ExpenseChat")}
           hitSlop={12}
         >
           <Octicons name="comment-discussion" size={20} color={colors.black} />
@@ -446,7 +446,6 @@ export function ExpenseListView() {
             <Text style={[typography.heading2]}>
               {vm.editedItem ? "edit expense" : "expense baru"}
             </Text>
-            <View />
 
             <ExpenseDraftFields
               amountUnitLabel={vm.isKUom ? "K" : "Rp"}
@@ -462,7 +461,7 @@ export function ExpenseListView() {
                   }) => (
                     <ExpenseDraftInput
                       ref={vm.inputExpenseNameRef}
-                      inputComponent={TextInput}
+                      inputComponent={BottomSheetTextInput}
                       defaultValue={defaultValues?.name}
                       onBlur={onBlur}
                       onChangeText={onChange}

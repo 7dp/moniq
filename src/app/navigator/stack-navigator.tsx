@@ -1,6 +1,5 @@
 import { colors } from "@/core/theme";
-import { ChatExpenseView } from "@/modules/chat-expense";
-import { ExpenseListView } from "@/modules/expense";
+import { ExpenseChatView, ExpenseListView } from "@/modules/expense";
 import { createStaticNavigation } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
@@ -14,8 +13,8 @@ const StackNavigator = createNativeStackNavigator({
       screen: ExpenseListView,
       options: { headerTitle: "moniq" },
     },
-    ChatExpense: {
-      screen: ChatExpenseView,
+    ExpenseChat: {
+      screen: ExpenseChatView,
       options: { headerTitle: "chat" },
     },
   },

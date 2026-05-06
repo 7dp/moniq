@@ -3,7 +3,7 @@ import { FC } from "react";
 
 export type StackParams = {
   ExpenseList: undefined;
-  ChatExpense: undefined;
+  ExpenseChat: undefined;
   ExpenseDetail: undefined;
 };
 
