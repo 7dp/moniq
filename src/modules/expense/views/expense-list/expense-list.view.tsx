@@ -447,80 +447,82 @@ export function ExpenseListView() {
               {vm.editedItem ? "edit expense" : "expense baru"}
             </Text>
 
-            <ExpenseDraftFields
-              amountUnitLabel={vm.isKUom ? "K" : "Rp"}
-              onAmountUnitPress={vm.toggleIsKUom}
-              onDatePress={vm.openDatePicker}
-              nameInput={
-                <Controller
-                  control={vm.form.control}
-                  name="name"
-                  render={({
-                    field: { onBlur, onChange, value },
-                    formState: { defaultValues },
-                  }) => (
-                    <ExpenseDraftInput
-                      ref={vm.inputExpenseNameRef}
-                      inputComponent={BottomSheetTextInput}
-                      autoFocus
-                      defaultValue={defaultValues?.name}
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      onSubmitEditing={vm.focusToAmountInput}
-                      placeholder="Beli apa?"
-                      returnKeyType="next"
-                      submitBehavior="submit"
-                      value={value}
-                    />
-                  )}
-                  rules={{ required: true }}
-                />
-              }
-              amountInput={
-                <Controller
-                  control={vm.form.control}
-                  name="amount"
-                  render={({
-                    field: { onBlur, onChange, value },
-                    formState: { defaultValues },
-                  }) => (
-                    <ExpenseDraftInput
-                      ref={vm.inputExpenseAmountRef}
-                      inputComponent={BottomSheetTextInput}
-                      defaultValue={defaultValues?.amount}
-                      keyboardType="decimal-pad"
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      onKeyPress={
-                        vm.handleOnBackspacePressWhenExpenseInputAmountEmpty
-                      }
-                      onSubmitEditing={vm.handleAmountInputOnSubmitEditing}
-                      placeholder="Bayar berapa?"
-                      returnKeyType="done"
-                      value={value}
-                    />
-                  )}
-                  rules={{ required: true }}
-                />
-              }
-              dateInput={
-                <Controller
-                  control={vm.form.control}
-                  name="date"
-                  render={({ field: { value } }) => (
-                    <ExpenseDraftInput
-                      editable={false}
-                      inputComponent={BottomSheetTextInput}
-                      readOnly
-                      placeholder="Kapan?"
-                      value={vm.getFriendlyDateFormat(value)}
-                      variant="date"
-                    />
-                  )}
-                  rules={{ required: true }}
-                />
-              }
-            />
+            <View style={styles.containerFields}>
+              <ExpenseDraftFields
+                amountUnitLabel={vm.isKUom ? "K" : "Rp"}
+                onAmountUnitPress={vm.toggleIsKUom}
+                onDatePress={vm.openDatePicker}
+                nameInput={
+                  <Controller
+                    control={vm.form.control}
+                    name="name"
+                    render={({
+                      field: { onBlur, onChange, value },
+                      formState: { defaultValues },
+                    }) => (
+                      <ExpenseDraftInput
+                        ref={vm.inputExpenseNameRef}
+                        inputComponent={BottomSheetTextInput}
+                        autoFocus
+                        defaultValue={defaultValues?.name}
+                        onBlur={onBlur}
+                        onChangeText={onChange}
+                        onSubmitEditing={vm.focusToAmountInput}
+                        placeholder="Beli apa?"
+                        returnKeyType="next"
+                        submitBehavior="submit"
+                        value={value}
+                      />
+                    )}
+                    rules={{ required: true }}
+                  />
+                }
+                amountInput={
+                  <Controller
+                    control={vm.form.control}
+                    name="amount"
+                    render={({
+                      field: { onBlur, onChange, value },
+                      formState: { defaultValues },
+                    }) => (
+                      <ExpenseDraftInput
+                        ref={vm.inputExpenseAmountRef}
+                        inputComponent={BottomSheetTextInput}
+                        defaultValue={defaultValues?.amount}
+                        keyboardType="decimal-pad"
+                        onBlur={onBlur}
+                        onChangeText={onChange}
+                        onKeyPress={
+                          vm.handleOnBackspacePressWhenExpenseInputAmountEmpty
+                        }
+                        onSubmitEditing={vm.handleAmountInputOnSubmitEditing}
+                        placeholder="Bayar berapa?"
+                        returnKeyType="done"
+                        value={value}
+                      />
+                    )}
+                    rules={{ required: true }}
+                  />
+                }
+                dateInput={
+                  <Controller
+                    control={vm.form.control}
+                    name="date"
+                    render={({ field: { value } }) => (
+                      <ExpenseDraftInput
+                        editable={false}
+                        inputComponent={BottomSheetTextInput}
+                        readOnly
+                        placeholder="Kapan?"
+                        value={vm.getFriendlyDateFormat(value)}
+                        variant="date"
+                      />
+                    )}
+                    rules={{ required: true }}
+                  />
+                }
+              />
+            </View>
 
             <View />
             <View />

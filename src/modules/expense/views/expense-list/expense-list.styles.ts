@@ -8,6 +8,12 @@ import {
 import { StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
+  containerFields: {
+    backgroundColor: colors.lightGray,
+    borderRadius: 10,
+    gap: 1,
+    overflow: "hidden",
+  },
   createExpenseFab: {
     ...StyleSheet.absoluteFillObject,
     ...commonStyles.bg,
@@ -30,10 +36,9 @@ export const styles = StyleSheet.create({
     elevation: 5,
   },
   expenseAmountInput: {
-    ...commonStyles.radius,
+    ...commonStyles.bg,
     ...commonStyles.flex,
     ...typography.heading4,
-    backgroundColor: colors.brightGray,
     height: 48,
     paddingHorizontal: spacing.m,
     fontSize: 17,
@@ -45,17 +50,23 @@ export const styles = StyleSheet.create({
     height: 48,
   },
   datePickerInputContainer: {
-    ...commonStyles.radius,
+    ...commonStyles.bg,
     ...commonStyles.flex,
     ...commonStyles.gap,
     ...commonStyles.rowCenterV,
-    backgroundColor: colors.brightGray,
     paddingHorizontal: spacing.m,
   },
   expenseAmountInputContainer: {
+    ...commonStyles.bg,
     ...commonStyles.flex,
     ...commonStyles.rowCenterV,
     gap: spacing.m,
+  },
+  amountUnitButton: {
+    alignItems: "center",
+    height: "100%",
+    justifyContent: "center",
+    minWidth: 40,
   },
   sheetView: {
     ...commonStyles.gap,

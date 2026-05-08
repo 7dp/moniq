@@ -1,7 +1,7 @@
+import { colors, typography } from "@/core/theme";
 import { Feather } from "@expo/vector-icons";
 import React, { ReactNode } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
-import { colors, typography } from "@/core/theme";
 import { styles } from "../expense-list.styles";
 
 type ExpenseDraftFieldsProps = {
@@ -13,6 +13,7 @@ type ExpenseDraftFieldsProps = {
   onAmountUnitPress?: () => void;
 };
 
+// TODO: remove this abstraction and just use Compound Component concept
 export function ExpenseDraftFields({
   nameInput,
   amountInput,
@@ -29,13 +30,22 @@ export function ExpenseDraftFields({
         {amountInput}
         {amountUnitLabel ? (
           onAmountUnitPress ? (
-            <TouchableOpacity onPress={onAmountUnitPress}>
+            <TouchableOpacity
+              onPress={onAmountUnitPress}
+              style={styles.amountUnitButton}
+            >
               <Text style={[typography.heading2, { color: colors.black50 }]}>
                 {amountUnitLabel}
               </Text>
             </TouchableOpacity>
           ) : (
-            <Text style={[typography.heading2, { color: colors.black50 }]}>
+            <Text
+              style={[
+                styles.amountUnitButton,
+                typography.heading2,
+                { color: colors.black50 },
+              ]}
+            >
               {amountUnitLabel}
             </Text>
           )
@@ -45,7 +55,7 @@ export function ExpenseDraftFields({
       <TouchableOpacity onPress={onDatePress}>
         <View pointerEvents="none" style={styles.datePickerInputContainer}>
           {dateInput}
-          <Feather name="calendar" size={20} color={colors.black65} />
+          <Feather name="clock" size={18} color={colors.black50} />
         </View>
       </TouchableOpacity>
     </>
