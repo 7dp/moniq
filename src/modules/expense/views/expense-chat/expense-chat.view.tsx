@@ -1,292 +1,28 @@
-import { colors, typography } from "@/core/theme";
-import { useExpenses } from "@/modules/expense/hooks";
-import { getFormattedAmount, getFriendlyDay } from "@/modules/expense/utils";
+import { colors, commonStyles, typography } from "@/core/theme";
 import {
   ExpenseDraftFields,
   ExpenseDraftInput,
 } from "@/modules/expense/views/expense-list/components";
 import { Ionicons } from "@expo/vector-icons";
 import dayjs from "dayjs";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import {
-  Alert,
-  LayoutChangeEvent,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import React from "react";
+import { Controller } from "react-hook-form";
+import { Text, TextInput, TouchableOpacity, View } from "react-native";
 import DatePicker from "react-native-date-picker";
 import SquircleView from "react-native-fast-squircle";
 import {
   KeyboardChatScrollView,
   KeyboardStickyView,
 } from "react-native-keyboard-controller";
-import { useSharedValue, withTiming } from "react-native-reanimated";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
-import {
-  DEFAULT_DATE_NOTE,
-  parseExpenseMessage,
-  validateDraft,
-} from "./parser";
-import type { ExpenseChatDraft, ExpenseChatValidation } from "./types";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { styles } from "./expense-chat.styles";
-
-const EXAMPLE_PROMPTS = [
-  "kopi susu 25rb tadi pagi",
-  "makan siang 45 ribu kemarin",
-  "grab 18k tadi malam",
-];
-
-const THOUSAND = 1000;
-const COMPOSER_PLACEHOLDER = "contoh: kopi 25rb tadi pagi";
-
-type ChatMessage = {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-};
-
-type ExpenseChatFormValues = {
-  name: string;
-  amount: string;
-  date: string;
-};
-
-type ChatScrollRef = {
-  scrollToEnd: (options?: { animated?: boolean }) => void;
-};
-
-function buildAssistantMessage(draft: ExpenseChatDraft) {
-  if (draft.missingFields.length > 0) {
-    return "Aku sudah isi sebagian draft-nya. Lengkapi dulu sebelum disimpan ya.";
-  }
-
-  if (draft.parseNotes.length > 0) {
-    return "Draft expense sudah siap. Cek sekali lagi sebelum simpan ya.";
-  }
-
-  return "Siap, draft expense-nya sudah kebaca. Tinggal cek lalu simpan.";
-}
-
-function getDefaultDateString() {
-  return dayjs().toISOString();
-}
-
-function getFriendlyDateLabel(dateStr: string) {
-  const date = dayjs(dateStr);
-  return `${getFriendlyDay(date).split(",").at(0)?.trim()}, ${date.format(
-    "HH:mm",
-  )}`;
-}
-
-function formatThousandsInput(value: number) {
-  const amountInThousands = value / THOUSAND;
-
-  if (Number.isInteger(amountInThousands)) {
-    return amountInThousands.toString();
-  }
-
-  return amountInThousands.toString().replace(/(\.\d*?)0+$/, "$1");
-}
-
-function normalizeRpInput(rawValue: string) {
-  const digitsOnly = rawValue.trim().replace(/[.,]/g, "");
-  if (!digitsOnly) return null;
-
-  const parsed = parseInt(digitsOnly, 10);
-  return Number.isNaN(parsed) ? null : parsed;
-}
-
-function normalizeKInput(rawValue: string) {
-  const normalized = rawValue.trim().replace(",", ".");
-  if (!normalized) return null;
-
-  const parsed = parseFloat(normalized);
-  return Number.isNaN(parsed) ? null : Math.round(parsed * THOUSAND);
-}
-
-function normalizeFormAmount(rawValue: string, isKUom: boolean) {
-  return isKUom ? normalizeKInput(rawValue) : normalizeRpInput(rawValue);
-}
-
-function formatAmountForInput(amount: number, isKUom: boolean) {
-  return isKUom ? formatThousandsInput(amount) : amount.toString();
-}
-
-function buildFormValuesFromDraft(
-  draft: ExpenseChatDraft,
-  isKUom: boolean,
-): ExpenseChatFormValues {
-  return {
-    name: draft.name,
-    amount: draft.amount
-      ? formatAmountForInput(Number(draft.amount), isKUom)
-      : "",
-    date: draft.date,
-  };
-}
+import { useExpenseChatViewModel } from "./expense-chat.view-model";
 
 export function ExpenseChatView() {
-  const scrollViewRef = useRef<ChatScrollRef | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [composerValue, setComposerValue] = useState("");
-  const [parsedDraft, setParsedDraft] = useState<ExpenseChatDraft | null>(null);
-  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isKUom, setIsKUom] = useState(true);
-  const expenses = useExpenses();
-  const { bottom: bottomInset } = useSafeAreaInsets();
-  const [inputFocusTo, setInputFocusTo] = useState<
-    "name" | "amount" | "chat" | null
-  >(null);
-
-  const form = useForm<ExpenseChatFormValues>({
-    defaultValues: {
-      name: "",
-      amount: "",
-      date: getDefaultDateString(),
-    },
-    mode: "onTouched",
-  });
-
-  const { control, getValues, reset, setValue, watch } = form;
-  const watchedName = watch("name");
-  const watchedAmount = watch("amount");
-  const watchedDate = watch("date");
-  const normalizedAmount = normalizeFormAmount(watchedAmount, isKUom);
-
-  const validation: ExpenseChatValidation | null = parsedDraft
-    ? validateDraft({
-        ...parsedDraft,
-        name: watchedName,
-        amount: normalizedAmount?.toString() ?? watchedAmount,
-        date: watchedDate,
-      })
-    : null;
-  const isSaveDisabled = !validation?.isValid || isSaving;
-  const previewNotes = validation
-    ? [
-        ...(parsedDraft?.parseNotes.includes(DEFAULT_DATE_NOTE) &&
-        watchedDate === parsedDraft.date
-          ? [DEFAULT_DATE_NOTE]
-          : []),
-        ...validation.parseNotes,
-      ]
-    : [];
-  const pickerDate = dayjs(watchedDate).isValid()
-    ? dayjs(watchedDate).toDate()
-    : new Date();
-
-  const extraContentPadding = useSharedValue(0);
-
-  const onInputLayout = useCallback(
-    (e: LayoutChangeEvent) => {
-      const height = e.nativeEvent.layout.height;
-
-      extraContentPadding.value = withTiming(Math.max(height - 50, 0), {
-        duration: 250,
-      });
-    },
-    [extraContentPadding],
-  );
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      scrollViewRef.current?.scrollToEnd({ animated: true });
-    }, 50);
-
-    return () => clearTimeout(timer);
-  }, [messages, parsedDraft, watchedAmount, watchedDate, watchedName]);
-
-  function clearDraft() {
-    setParsedDraft(null);
-    setIsDatePickerOpen(false);
-    setIsKUom(true);
-    reset({ name: "", amount: "", date: getDefaultDateString() });
-  }
-
-  function handleSend(message = composerValue) {
-    const value = message.trim();
-    if (!value) return;
-
-    const nextDraft = parseExpenseMessage(value);
-    const createdAt = Date.now();
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `${createdAt}-user`,
-        role: "user",
-        text: value,
-      },
-      {
-        id: `${createdAt}-assistant`,
-        role: "assistant",
-        text: buildAssistantMessage(nextDraft),
-      },
-    ]);
-    setParsedDraft(nextDraft);
-    reset(buildFormValuesFromDraft(nextDraft, isKUom));
-    setComposerValue("");
-  }
-
-  function handleToggleAmountUnit() {
-    const nextIsKUom = !isKUom;
-    const currentAmount = getValues("amount");
-    const currentAmountValue = normalizeFormAmount(currentAmount, isKUom);
-
-    setIsKUom(nextIsKUom);
-
-    if (currentAmountValue !== null) {
-      setValue("amount", formatAmountForInput(currentAmountValue, nextIsKUom));
-    }
-  }
-
-  async function handleSave() {
-    if (!parsedDraft || !validation) return;
-
-    if (!validation.isValid) {
-      Alert.alert("Draft belum siap", validation.parseNotes.join("\n"));
-      return;
-    }
-
-    if (isSaving) return;
-
-    setIsSaving(true);
-
-    try {
-      await expenses.create({
-        name: validation.normalizedDraft.name,
-        amount: Number(validation.normalizedDraft.amount),
-        date: validation.normalizedDraft.date,
-        type: "expense",
-        category: "Lainnya",
-        paymentMethod: "Cash",
-      });
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `${Date.now()}-assistant-saved`,
-          role: "assistant",
-          text: `Tersimpan: ${validation.normalizedDraft.name} ${getFormattedAmount(
-            Number(validation.normalizedDraft.amount),
-          )}.`,
-        },
-      ]);
-      clearDraft();
-    } finally {
-      setIsSaving(false);
-    }
-  }
+  const vm = useExpenseChatViewModel();
 
   function renderEmptyState() {
-    if (messages.length > 0) return null;
+    if (vm.messages.length > 0) return null;
 
     return (
       <View style={styles.emptyState}>
@@ -298,10 +34,10 @@ export function ExpenseChatView() {
           disimpan.
         </Text>
         <View style={styles.examplesContainer}>
-          {EXAMPLE_PROMPTS.map((example) => (
+          {vm.EXAMPLE_PROMPTS.map((example) => (
             <TouchableOpacity
               key={example}
-              onPress={() => setComposerValue(example)}
+              onPress={() => vm.setComposerValue(example)}
               style={styles.exampleChip}
             >
               <Text style={typography.heading5}>{example}</Text>
@@ -313,70 +49,74 @@ export function ExpenseChatView() {
   }
 
   function renderDraftCard() {
-    if (!parsedDraft || !validation) return null;
+    if (!vm.parsedDraft || !vm.validation) return null;
 
     return (
       <View style={styles.previewCard}>
-        <ExpenseDraftFields
-          amountUnitLabel={isKUom ? "K" : "Rp"}
-          onAmountUnitPress={handleToggleAmountUnit}
-          onDatePress={() => setIsDatePickerOpen(true)}
-          nameInput={
-            <Controller
-              control={control}
-              name="name"
-              render={({ field: { onBlur, onChange, value } }) => (
-                <ExpenseDraftInput
-                  inputComponent={TextInput}
-                  onBlur={onBlur}
-                  onFocus={(e) => setInputFocusTo("name")}
-                  onChangeText={onChange}
-                  placeholder="Beli apa?"
-                  value={value}
-                />
-              )}
-              rules={{ required: true }}
-            />
-          }
-          amountInput={
-            <Controller
-              control={control}
-              name="amount"
-              render={({ field: { onBlur, onChange, value } }) => (
-                <ExpenseDraftInput
-                  inputComponent={TextInput}
-                  keyboardType="decimal-pad"
-                  onBlur={onBlur}
-                  onFocus={(e) => setInputFocusTo("amount")}
-                  onChangeText={onChange}
-                  placeholder="Bayar berapa?"
-                  value={value}
-                />
-              )}
-              rules={{ required: true }}
-            />
-          }
-          dateInput={
-            <Controller
-              control={control}
-              name="date"
-              render={({ field: { value } }) => (
-                <ExpenseDraftInput
-                  editable={false}
-                  inputComponent={TextInput}
-                  placeholder="Kapan?"
-                  value={getFriendlyDateLabel(value)}
-                  variant="date"
-                />
-              )}
-              rules={{ required: true }}
-            />
-          }
-        />
+        <Text style={[typography.heading3]}>{"expense baru"}</Text>
 
-        {validation.missingFields.length ? (
+        <View style={styles.containerFields}>
+          <ExpenseDraftFields
+            amountUnitLabel={vm.isKUom ? "K" : "Rp"}
+            onAmountUnitPress={vm.handleToggleAmountUnit}
+            onDatePress={() => vm.setIsDatePickerOpen(true)}
+            nameInput={
+              <Controller
+                control={vm.form.control}
+                name="name"
+                render={({ field: { onBlur, onChange, value } }) => (
+                  <ExpenseDraftInput
+                    inputComponent={TextInput}
+                    onBlur={onBlur}
+                    onFocus={(e) => vm.setInputFocusTo("name")}
+                    onChangeText={onChange}
+                    placeholder="Beli apa?"
+                    value={value}
+                  />
+                )}
+                rules={{ required: true }}
+              />
+            }
+            amountInput={
+              <Controller
+                control={vm.form.control}
+                name="amount"
+                render={({ field: { onBlur, onChange, value } }) => (
+                  <ExpenseDraftInput
+                    inputComponent={TextInput}
+                    keyboardType="decimal-pad"
+                    onBlur={onBlur}
+                    onFocus={(e) => vm.setInputFocusTo("amount")}
+                    onChangeText={onChange}
+                    placeholder="Bayar berapa?"
+                    value={value}
+                  />
+                )}
+                rules={{ required: true }}
+              />
+            }
+            dateInput={
+              <Controller
+                control={vm.form.control}
+                name="date"
+                render={({ field: { value } }) => (
+                  <ExpenseDraftInput
+                    editable={false}
+                    inputComponent={TextInput}
+                    placeholder="Kapan?"
+                    value={vm.getFriendlyDateLabel(value)}
+                    variant="date"
+                  />
+                )}
+                rules={{ required: true }}
+              />
+            }
+          />
+        </View>
+
+        {vm.validation.missingFields.length ? (
           <View style={styles.statusRow}>
-            {validation.missingFields.map((field) => (
+            {vm.validation.missingFields.map((field) => (
               <View key={field} style={[styles.badge, styles.badgeDanger]}>
                 <Text style={typography.heading5}>butuh {field}</Text>
               </View>
@@ -384,9 +124,9 @@ export function ExpenseChatView() {
           </View>
         ) : null}
 
-        {previewNotes.length ? (
+        {vm.previewNotes.length ? (
           <View style={styles.notesList}>
-            {previewNotes.map((note) => (
+            {vm.previewNotes.map((note) => (
               <Text
                 key={note}
                 style={[typography.heading5, typography.description]}
@@ -397,18 +137,19 @@ export function ExpenseChatView() {
           </View>
         ) : null}
 
+        <View />
         <TouchableOpacity
-          accessibilityState={{ disabled: isSaveDisabled }}
-          disabled={isSaveDisabled}
-          onPress={handleSave}
+          accessibilityState={{ disabled: vm.isSaveDisabled }}
+          disabled={vm.isSaveDisabled}
+          onPress={vm.handleSave}
           style={[
             styles.saveButton,
-            isSaveDisabled && styles.saveButtonDisabled,
+            vm.isSaveDisabled && styles.saveButtonDisabled,
           ]}
           testID="expense-chat-save-button"
         >
           <Text style={[typography.heading3, { color: colors.white }]}>
-            {isSaving ? "menyimpan..." : "simpan"}
+            {vm.isSaving ? "menyimpan..." : "simpan"}
           </Text>
         </TouchableOpacity>
       </View>
@@ -417,22 +158,25 @@ export function ExpenseChatView() {
 
   return (
     <SafeAreaView edges={["bottom"]} style={styles.screen}>
-      <View style={styles.keyboardContainer}>
+      <View style={commonStyles.flex}>
         <KeyboardChatScrollView
           // @ts-ignore
-          ref={scrollViewRef}
+          ref={vm.scrollViewRef}
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: bottomInset < 40 ? 80 : bottomInset * 1.5 },
+            {
+              paddingBottom:
+                vm.insets.bottom < 40 ? 80 : vm.insets.bottom * 1.5,
+            },
           ]}
-          extraContentPadding={extraContentPadding}
+          extraContentPadding={vm.extraContentPadding}
           keyboardLiftBehavior="never"
           keyboardShouldPersistTaps="handled"
-          offset={bottomInset}
+          offset={vm.insets.bottom}
         >
           {renderEmptyState()}
 
-          {messages.map((message) => {
+          {vm.messages.map((message) => {
             const isUser = message.role === "user";
 
             return (
@@ -462,8 +206,8 @@ export function ExpenseChatView() {
         </KeyboardChatScrollView>
 
         <KeyboardStickyView
-          offset={{ opened: bottomInset }}
-          enabled={inputFocusTo !== "name" && inputFocusTo !== "amount"}
+          offset={{ opened: vm.insets.bottom }}
+          enabled={vm.inputFocusTo !== "name" && vm.inputFocusTo !== "amount"}
           style={styles.stickyView}
         >
           <SquircleView cornerSmoothing={1} style={styles.composerActions}>
@@ -471,27 +215,29 @@ export function ExpenseChatView() {
               autoFocus
               cursorColor={colors.purple}
               multiline
-              onChangeText={setComposerValue}
-              onFocus={(e) => setInputFocusTo("chat")}
-              onLayout={onInputLayout}
-              placeholder={COMPOSER_PLACEHOLDER}
+              onChangeText={vm.setComposerValue}
+              onFocus={(e) => vm.setInputFocusTo("chat")}
+              onLayout={vm.onInputLayout}
+              placeholder={vm.COMPOSER_PLACEHOLDER}
               placeholderTextColor={colors.black30}
               selectionColor={colors.purple}
               selectionHandleColor={colors.purple}
               style={styles.composerInput}
               testID="expense-chat-composer-input"
               underlineColorAndroid={colors.transparent}
-              value={composerValue}
+              value={vm.composerValue}
             />
             <SquircleView cornerSmoothing={1} style={styles.squircleContainer}>
               <TouchableOpacity
-                disabled={!composerValue.trim()}
-                onPress={() => handleSend()}
+                disabled={!vm.composerValue.trim()}
+                onPress={() => vm.handleSend()}
                 style={styles.sendButton}
                 testID="expense-chat-send-button"
               >
                 <Ionicons
-                  color={!composerValue.trim() ? colors.black20 : colors.white}
+                  color={
+                    !vm.composerValue.trim() ? colors.black20 : colors.white
+                  }
                   name="send"
                   size={22}
                 />
@@ -504,17 +250,17 @@ export function ExpenseChatView() {
       <DatePicker
         cancelText="batal"
         confirmText="simpan"
-        date={pickerDate}
+        date={vm.pickerDate}
         dividerColor="gray"
         is24hourSource="locale"
         locale="id"
         modal
-        onCancel={() => setIsDatePickerOpen(false)}
+        onCancel={() => vm.setIsDatePickerOpen(false)}
         onConfirm={(value) => {
-          setIsDatePickerOpen(false);
-          setValue("date", dayjs(value).format());
+          vm.setIsDatePickerOpen(false);
+          vm.form.setValue("date", dayjs(value).format());
         }}
-        open={isDatePickerOpen}
+        open={vm.isDatePickerOpen}
         theme="light"
         title="kapan?"
       />

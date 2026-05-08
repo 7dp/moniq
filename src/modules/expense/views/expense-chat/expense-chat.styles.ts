@@ -8,6 +8,13 @@ import {
 import { StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
+  containerFields: {
+    backgroundColor: colors.lightGray,
+    borderRadius: 10,
+    gap: 1,
+    overflow: "hidden",
+  },
+
   screen: {
     flex: 1,
     backgroundColor: colors.brightGray,
