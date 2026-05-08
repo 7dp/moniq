@@ -1,7 +1,7 @@
 import React, { Dispatch, Ref, SetStateAction, useCallback } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { LegendList, LegendListProps, LegendListRef } from "@legendapp/list";
+import { LegendList, LegendListProps, LegendListRef } from "@legendapp/list/react-native";
 import { RefreshControl, Text, View, ViewStyle } from "react-native";
 import { colors, commonStyles, spacing, typography } from "../theme";
 

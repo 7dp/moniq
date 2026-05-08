@@ -2,7 +2,7 @@ import BottomSheet, {
   BottomSheetModal,
   SNAP_POINT_TYPE,
 } from "@gorhom/bottom-sheet";
-import { LegendListRef } from "@legendapp/list";
+import { LegendListRef } from "@legendapp/list/react-native";
 import dayjs from "dayjs";
 import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";

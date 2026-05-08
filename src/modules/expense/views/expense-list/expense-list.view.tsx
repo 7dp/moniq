@@ -5,6 +5,7 @@ import {
   commonStyles,
   spacing,
   typography,
+  windowHeight,
   windowWidth,
 } from "@/core/theme";
 import { Feather, Octicons } from "@expo/vector-icons";
@@ -18,7 +19,6 @@ import BottomSheet, {
   BottomSheetScrollView,
   BottomSheetTextInput,
   BottomSheetView,
-  SCREEN_HEIGHT,
   useBottomSheetSpringConfigs,
 } from "@gorhom/bottom-sheet";
 import dayjs from "dayjs";
@@ -29,7 +29,6 @@ import {
   BackHandler,
   Keyboard,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
   ViewStyle,
@@ -368,7 +367,7 @@ export function ExpenseListView() {
   }, [vm.handleBackPress, vm.handleKeyboardDidHide]);
 
   const animatedSearchSheetIndex = useSharedValue<number>(0);
-  const animatedSearchSheetPos = useSharedValue<number>(SCREEN_HEIGHT);
+  const animatedSearchSheetPos = useSharedValue<number>(windowHeight);
 
   return (
     <SafeAreaView edges={["bottom"]} style={commonStyles.flex}>
@@ -382,7 +381,7 @@ export function ExpenseListView() {
           data: vm.groupedExpenses,
           keyExtractor,
           getItemType,
-          stickyIndices: vm.stickyIndices,
+          stickyHeaderIndices: vm.stickyIndices,
           ItemSeparatorComponent: renderListItemSeparator,
           ListFooterComponent:
             vm.groupedExpenses.length > 0 ? renderListFooter : null,
