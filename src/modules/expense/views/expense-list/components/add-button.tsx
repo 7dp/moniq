@@ -1,13 +1,17 @@
 import { colors, commonStyles, spacing } from "@/core/theme";
 import { Feather } from "@expo/vector-icons";
 import React, { useCallback, useMemo, useState } from "react";
-import { LayoutChangeEvent, StyleSheet, TouchableOpacity } from "react-native";
+import {
+  LayoutChangeEvent,
+  StyleSheet,
+  TouchableOpacity,
+  useWindowDimensions,
+} from "react-native";
 import SquircleView from "react-native-fast-squircle";
 import Animated, {
   SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
-import { useSafeAreaFrame } from "react-native-safe-area-context";
 
 interface WeatherProps {
   animatedPosition: SharedValue<number>;
@@ -28,7 +32,7 @@ export function AddButton({
   //#endregion
 
   //#region hooks
-  const { height: screenHeight } = useSafeAreaFrame();
+  const { height: screenHeight } = useWindowDimensions();
   //#endregion
 
   //#region callbacks
@@ -53,7 +57,7 @@ export function AddButton({
         },
       ],
     };
-  }, [animatedIndex.value, animatedPosition.value, height, screenHeight]);
+  }, [height, screenHeight]);
 
   const containerStyle = useMemo(
     () => [styles.container, containerAnimatedStyle],
