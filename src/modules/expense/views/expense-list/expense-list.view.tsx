@@ -430,6 +430,7 @@ export function ExpenseListView() {
             vm.groupedExpenses.length > 0 ? renderListFooter : null,
           contentContainerStyle: styles.listContentContainer,
           ListHeaderComponent: renderListHeader,
+          style: styles.list,
         }}
         refreshFn={vm.handlePullRefresh}
         setPage={vm.setPage}

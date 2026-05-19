@@ -1,12 +1,10 @@
-import {
-  commonStyles,
-  radius,
-  spacing,
-  typography,
-} from "@/core/theme";
+import { commonStyles, radius, spacing, typography } from "@/core/theme";
 import { StyleSheet } from "react-native-unistyles";
 
 export const styles = StyleSheet.create((theme) => ({
+  list: {
+    backgroundColor: theme.colors.background,
+  },
   containerFields: {
     backgroundColor: theme.colors.dimmed,
     borderRadius: 10,
