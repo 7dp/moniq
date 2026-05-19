@@ -1,7 +1,8 @@
-import { colors, typography } from "@/core/theme";
+import { typography } from "@/core/theme";
 import { Feather } from "@expo/vector-icons";
 import React, { ReactNode } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
+import { useUnistyles } from "react-native-unistyles";
 import { styles } from "../expense-list.styles";
 
 type ExpenseDraftFieldsProps = {
@@ -22,6 +23,8 @@ export function ExpenseDraftFields({
   amountUnitLabel,
   onAmountUnitPress,
 }: ExpenseDraftFieldsProps) {
+  const { theme } = useUnistyles();
+
   return (
     <>
       {nameInput}
@@ -34,7 +37,7 @@ export function ExpenseDraftFields({
               onPress={onAmountUnitPress}
               style={styles.amountUnitButton}
             >
-              <Text style={[typography.heading2, { color: colors.black50 }]}>
+              <Text style={[typography.heading2, { color: theme.colors.tint }]}>
                 {amountUnitLabel}
               </Text>
             </TouchableOpacity>
@@ -43,7 +46,7 @@ export function ExpenseDraftFields({
               style={[
                 styles.amountUnitButton,
                 typography.heading2,
-                { color: colors.black50 },
+                { color: theme.colors.tint },
               ]}
             >
               {amountUnitLabel}
@@ -55,7 +58,7 @@ export function ExpenseDraftFields({
       <TouchableOpacity onPress={onDatePress}>
         <View pointerEvents="none" style={styles.datePickerInputContainer}>
           {dateInput}
-          <Feather name="clock" size={18} color={colors.black50} />
+          <Feather name="clock" size={18} color={theme.colors.tint} />
         </View>
       </TouchableOpacity>
     </>

@@ -1,15 +1,14 @@
 import {
-  colors,
   commonStyles,
   radius,
   spacing,
   typography,
 } from "@/core/theme";
-import { StyleSheet } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
 
-export const styles = StyleSheet.create({
+export const styles = StyleSheet.create((theme) => ({
   containerFields: {
-    backgroundColor: colors.lightGray,
+    backgroundColor: theme.colors.dimmed,
     borderRadius: 10,
     gap: 1,
     overflow: "hidden",
@@ -17,7 +16,7 @@ export const styles = StyleSheet.create({
 
   screen: {
     flex: 1,
-    backgroundColor: colors.brightGray,
+    backgroundColor: theme.colors.background,
   },
 
   keyboardContainer: {
@@ -30,7 +29,7 @@ export const styles = StyleSheet.create({
   },
 
   emptyState: {
-    backgroundColor: colors.white,
+    backgroundColor: theme.colors.foreground,
     borderRadius: radius.md,
     padding: spacing.l,
     gap: spacing.s,
@@ -44,10 +43,10 @@ export const styles = StyleSheet.create({
   },
 
   exampleChip: {
-    backgroundColor: colors.cultured,
+    backgroundColor: theme.colors.background,
     borderRadius: radius.l,
     borderWidth: 1,
-    borderColor: colors.black10,
+    borderColor: theme.colors.dimmed,
     paddingHorizontal: spacing.m,
     paddingVertical: 6,
   },
@@ -61,7 +60,7 @@ export const styles = StyleSheet.create({
   },
 
   bubbleUser: {
-    backgroundColor: colors.black,
+    backgroundColor: theme.colors.activeTint,
     borderRadius: radius.l,
     borderBottomRightRadius: radius.s,
     maxWidth: "90%",
@@ -70,21 +69,21 @@ export const styles = StyleSheet.create({
   },
 
   bubbleAssistant: {
-    backgroundColor: colors.white,
+    backgroundColor: theme.colors.foreground,
     borderRadius: radius.l,
     borderBottomLeftRadius: radius.s,
     borderWidth: 1,
-    borderColor: colors.black10,
+    borderColor: theme.colors.dimmed,
     maxWidth: "95%",
     paddingHorizontal: spacing.m,
     paddingVertical: spacing.s,
   },
 
   previewCard: {
-    backgroundColor: colors.white,
+    backgroundColor: theme.colors.foreground,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.black10,
+    borderColor: theme.colors.dimmed,
     padding: spacing.l,
     gap: spacing.m,
   },
@@ -100,25 +99,25 @@ export const styles = StyleSheet.create({
   },
 
   badge: {
-    backgroundColor: colors.cultured,
+    backgroundColor: theme.colors.background,
     borderRadius: radius.l,
     paddingHorizontal: spacing.m,
     paddingVertical: spacing.xs,
   },
 
   badgeDanger: {
-    backgroundColor: "#ffe6e3",
+    backgroundColor: theme.colors.accents.apple,
   },
 
   saveButton: {
     alignItems: "center",
-    backgroundColor: colors.black,
+    backgroundColor: theme.colors.activeTint,
     borderRadius: radius.md,
     paddingVertical: spacing.m,
   },
 
   saveButtonDisabled: {
-    backgroundColor: colors.black30,
+    backgroundColor: theme.colors.dimmed,
   },
 
   stickyView: {
@@ -131,9 +130,9 @@ export const styles = StyleSheet.create({
   composerActions: {
     ...commonStyles.row,
     alignItems: "flex-end",
-    backgroundColor: colors.white,
+    backgroundColor: theme.colors.foreground,
     borderWidth: 1,
-    borderColor: colors.brightGray,
+    borderColor: theme.colors.dimmed,
     borderRadius: 26,
     gap: spacing.s,
     marginBottom: spacing.m,
@@ -152,7 +151,7 @@ export const styles = StyleSheet.create({
 
   squircleContainer: {
     ...commonStyles.overflowHidden,
-    backgroundColor: colors.purple,
+    backgroundColor: theme.colors.accents.storm,
     borderRadius: 21,
     bottom: 1,
     height: 42,
@@ -164,4 +163,4 @@ export const styles = StyleSheet.create({
     ...commonStyles.flex,
     paddingLeft: spacing.xs,
   },
-});
+}));

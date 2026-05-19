@@ -1,15 +1,17 @@
 import { db } from "@/app/db";
-import { colors, typography } from "@/core/theme";
+import { typography } from "@/core/theme";
 import { QueryResult } from "@op-engineering/op-sqlite";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { TextStyle } from "react-native";
 import { barDataItem } from "react-native-gifted-charts";
+import { useUnistyles } from "react-native-unistyles";
 import { Expense } from "../db";
 import { ExpenseRepository } from "../repositories";
 import { DAY_IN_A_WEEK } from "../utils";
 
 export function useExpenses() {
+  const { theme } = useUnistyles();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [expensesByASingleDay, setExpensesByASingleDay] = useState<Expense[]>(
     []
@@ -90,7 +92,7 @@ export function useExpenses() {
       unsubscribe1();
       unsubscribe2();
     };
-  }, [dateRange]);
+  }, [dateRange, theme.colors.accents.storm]);
 
   async function create(expense: Omit<Expense, "id">) {
     await ExpenseRepository.create(expense);
@@ -134,7 +136,7 @@ export function useExpenses() {
   const currentWeekLabelStyle: TextStyle = {
     ...typography.heading5,
     ...typography.semibold,
-    color: colors.purple,
+    color: theme.colors.accents.storm,
     textDecorationLine: "underline",
   };
 

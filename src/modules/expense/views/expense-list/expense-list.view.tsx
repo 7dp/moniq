@@ -1,7 +1,6 @@
 import { useNavigation } from "@/app/navigator";
 import { List } from "@/core/components";
 import {
-  colors,
   commonStyles,
   spacing,
   typography,
@@ -38,6 +37,7 @@ import SquircleView from "react-native-fast-squircle";
 import { BarChart, yAxisSides } from "react-native-gifted-charts";
 import { useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useUnistyles } from "react-native-unistyles";
 import { getFormatShortID, getFormattedAmount } from "../../utils";
 import {
   AddButton,
@@ -54,6 +54,8 @@ import {
 } from "./expense-list.view-model";
 
 function ListHeader({ data, onPress }: { data: Header; onPress: () => void }) {
+  const { theme } = useUnistyles();
+
   return (
     <View style={styles.headerContainer}>
       <Text style={styles.headerDateText}>{data.displayDate}</Text>
@@ -66,15 +68,19 @@ function ListHeader({ data, onPress }: { data: Header; onPress: () => void }) {
         <Text style={styles.headerTotalSpendText}>
           {getFormattedAmount(data.totalAmount)} total
         </Text>
-        <Feather name="chevron-right" size={20} color={colors.black50} />
+        <Feather name="chevron-right" size={20} color={theme.colors.tint} />
       </TouchableOpacity>
     </View>
   );
 }
 
 export function ExpenseListView() {
+  const { theme, rt } = useUnistyles();
   const vm = useExpenseListViewModel();
   const navigation = useNavigation();
+  const isDarkTheme = rt.themeName === "dark";
+  const datePickerTheme = isDarkTheme ? "dark" : "light";
+  const statusBarStyle = isDarkTheme ? "light" : "dark";
 
   const animationConfigs = useBottomSheetSpringConfigs({
     damping: 115,
@@ -123,10 +129,10 @@ export function ExpenseListView() {
         opacity={0.6}
         appearsOnIndex={0}
         disappearsOnIndex={-1}
-        style={{ backgroundColor: "#1e2542ff" }}
+        style={{ backgroundColor: theme.colors.activeTint }}
       />
     ),
-    [],
+    [theme.colors.activeTint],
   );
 
   const renderFooter = useCallback(
@@ -145,14 +151,18 @@ export function ExpenseListView() {
                 <Text style={[typography.heading3, typography.light]}>
                   simpan
                 </Text>
-                <Feather name="check" size={22} color={colors.cultured} />
+                <Feather
+                  name="check"
+                  size={22}
+                  color={theme.colors.background}
+                />
               </View>
             </TouchableOpacity>
           </SquircleView>
         </View>
       </BottomSheetFooter>
     ),
-    [vm.inset.bottom, vm.handleSaveExpense],
+    [theme.colors.background, vm.inset.bottom, vm.handleSaveExpense],
   );
 
   const renderDayDetailSheetFooter = useCallback(
@@ -171,14 +181,22 @@ export function ExpenseListView() {
                 <Text style={[typography.heading3, typography.light]}>
                   tambah
                 </Text>
-                <Octicons name="plus" size={20} color={colors.cultured} />
+                <Octicons
+                  name="plus"
+                  size={20}
+                  color={theme.colors.background}
+                />
               </View>
             </TouchableOpacity>
           </SquircleView>
         </View>
       </BottomSheetFooter>
     ),
-    [vm.inset.bottom, vm.openSheet],
+    [
+      theme.colors.background,
+      vm.inset.bottom,
+      vm.handleAddButtonPressOnDayDetailSheet,
+    ],
   );
 
   const renderListItemSeparator = useCallback(
@@ -218,13 +236,13 @@ export function ExpenseListView() {
           <Text style={[typography.heading5, typography.light]}>
             {getFormattedAmount(item.value)} total
           </Text>
-          <Text style={[typography.heading5, { color: colors.lightGray }]}>
+          <Text style={[typography.heading5, { color: theme.colors.dimmed }]}>
             Avg. {getFormatShortID(avgSpendPerDay)}/hari
           </Text>
         </SquircleView>
       );
     },
-    [],
+    [theme.colors.dimmed],
   );
 
   const renderListHeader = useCallback(
@@ -251,8 +269,8 @@ export function ExpenseListView() {
               barStyle={styles.bar}
               endSpacing={spacing.s}
               formatYLabel={(label) => getFormatShortID(parseInt(label))}
-              frontColor={"#6878b8ff"}
-              gradientColor={colors.purple}
+              frontColor={theme.colors.accents.storm}
+              gradientColor={theme.colors.accents.storm}
               height={170}
               isAnimated
               leftShiftForLastIndexTooltip={75}
@@ -260,11 +278,11 @@ export function ExpenseListView() {
               noOfSections={5}
               parentWidth={windowWidth - 70}
               renderTooltip={renderChartTooltip}
-              rulesColor={colors.black05}
+              rulesColor={theme.colors.dimmed}
               rulesType="solid"
               showGradient
               trimYAxisAtTop
-              xAxisColor={colors.black05}
+              xAxisColor={theme.colors.dimmed}
               xAxisLabelTextStyle={styles.xAxisText}
               xAxisTextNumberOfLines={1}
               yAxisColor={"transparent"}
@@ -291,7 +309,11 @@ export function ExpenseListView() {
             onPress={() => vm.handleChangeMonth("prev")}
             style={styles.buttonPrevNextMonth}
           >
-            <Feather name="chevron-left" size={20} color={colors.black} />
+            <Feather
+              name="chevron-left"
+              size={20}
+              color={theme.colors.typography}
+            />
             <Text
               style={[
                 typography.heading5,
@@ -326,28 +348,49 @@ export function ExpenseListView() {
                 .format("MMM")
                 .toLowerCase()}
             </Text>
-            <Feather name="chevron-right" size={20} color={colors.black} />
+            <Feather
+              name="chevron-right"
+              size={20}
+              color={theme.colors.typography}
+            />
           </TouchableOpacity>
         </View>
       </SquircleView>
     ),
-    [vm.chartData, vm.totalSpending, renderChartTooltip],
+    [
+      renderChartTooltip,
+      theme.colors.accents.storm,
+      theme.colors.dimmed,
+      theme.colors.tint,
+      theme.colors.typography,
+      vm.chartData,
+      vm.totalSpending,
+    ],
   );
 
   const keyExtractor = useCallback((item: ListItem) => item.id, []);
 
   useEffect(() => {
     navigation.setOptions({
+      headerStyle: { backgroundColor: theme.colors.background },
+      headerTitleStyle: {
+        fontFamily: "WorkSans-Bold",
+        color: theme.colors.typography,
+      },
       headerRight: () => (
         <TouchableOpacity
           onPress={() => navigation.navigate("ExpenseChat")}
           hitSlop={12}
         >
-          <Octicons name="comment-discussion" size={20} color={colors.black} />
+          <Octicons
+            name="comment-discussion"
+            size={20}
+            color={theme.colors.typography}
+          />
         </TouchableOpacity>
       ),
     });
-  }, [navigation]);
+  }, [navigation, theme.colors.background, theme.colors.typography]);
 
   useEffect(() => {
     const unsubBackHandler = BackHandler.addEventListener(
@@ -371,7 +414,7 @@ export function ExpenseListView() {
 
   return (
     <SafeAreaView edges={["bottom"]} style={commonStyles.flex}>
-      <StatusBar animated style="dark" />
+      <StatusBar animated style={statusBarStyle} />
       <List
         ref={vm.listRef}
         isLoading={false}
@@ -415,12 +458,12 @@ export function ExpenseListView() {
           <SafeAreaView edges={["bottom"]}>
             <BottomSheetTextInput
               ref={vm.searchInputRef}
-              cursorColor={colors.purple}
+              cursorColor={theme.colors.accents.storm}
               onChangeText={vm.setSearchQuery}
               placeholder="Search item"
-              placeholderTextColor={colors.black30}
+              placeholderTextColor={theme.colors.tint}
               returnKeyType="search"
-              selectionColor={colors.purple}
+              selectionColor={theme.colors.accents.storm}
               selectTextOnFocus
               style={styles.searchInput}
               value={vm.searchQuery}
@@ -434,9 +477,13 @@ export function ExpenseListView() {
           ref={vm.bottomSheetRef}
           animationConfigs={animationConfigs}
           backdropComponent={renderBackdrop}
+          backgroundStyle={{ backgroundColor: theme.colors.background }}
           onChange={vm.handleSheetChanges}
           handleStyle={{ paddingVertical: spacing.m }}
-          handleIndicatorStyle={{ backgroundColor: "gainsboro", width: 40 }}
+          handleIndicatorStyle={{
+            backgroundColor: theme.colors.dimmed,
+            width: 40,
+          }}
           footerComponent={renderFooter}
           stackBehavior="switch"
           topInset={spacing.l}
@@ -533,9 +580,13 @@ export function ExpenseListView() {
           ref={vm.dayDetailSheetRef}
           animationConfigs={animationConfigs}
           backdropComponent={renderBackdrop}
+          backgroundStyle={{ backgroundColor: theme.colors.background }}
           onChange={vm.handleDayDetailSheetChanges}
           handleStyle={{ paddingVertical: spacing.m }}
-          handleIndicatorStyle={{ backgroundColor: "gainsboro", width: 40 }}
+          handleIndicatorStyle={{
+            backgroundColor: theme.colors.dimmed,
+            width: 40,
+          }}
           footerComponent={renderDayDetailSheetFooter}
           topInset={spacing.l}
         >
@@ -559,7 +610,11 @@ export function ExpenseListView() {
                 hitSlop={15}
               >
                 <Text style={styles.filterExpensesText}>Filter</Text>
-                <Octicons name="filter" size={16} color={colors.black} />
+                <Octicons
+                  name="filter"
+                  size={16}
+                  color={theme.colors.typography}
+                />
               </TouchableOpacity>
             </View>
 
@@ -593,10 +648,10 @@ export function ExpenseListView() {
         is24hourSource="locale"
         locale="id"
         title="kapan?"
-        dividerColor="gray"
+        dividerColor={theme.colors.dimmed}
         confirmText="simpan"
         cancelText="batal"
-        theme="light"
+        theme={datePickerTheme}
       />
     </SafeAreaView>
   );

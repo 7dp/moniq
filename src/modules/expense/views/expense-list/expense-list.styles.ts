@@ -1,15 +1,14 @@
 import {
-  colors,
   commonStyles,
   radius,
   spacing,
   typography,
 } from "@/core/theme";
-import { StyleSheet } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
 
-export const styles = StyleSheet.create({
+export const styles = StyleSheet.create((theme) => ({
   containerFields: {
-    backgroundColor: colors.lightGray,
+    backgroundColor: theme.colors.dimmed,
     borderRadius: 10,
     gap: 1,
     overflow: "hidden",
@@ -19,14 +18,14 @@ export const styles = StyleSheet.create({
     ...commonStyles.bg,
     ...commonStyles.overflowHidden,
     borderRadius: 10,
-    backgroundColor: "#8896cdff",
+    backgroundColor: theme.colors.accents.storm,
     height: 58,
     width: 58,
     bottom: spacing["xl"],
     right: spacing["xl"],
     top: undefined,
     left: undefined,
-    shadowColor: colors.black50,
+    shadowColor: theme.colors.typography,
     shadowOffset: {
       height: 2,
       width: 0,
@@ -84,7 +83,7 @@ export const styles = StyleSheet.create({
     ...commonStyles.radius,
     ...commonStyles.overflowHidden,
     height: 48,
-    backgroundColor: colors.black,
+    backgroundColor: theme.colors.activeTint,
   },
   confirmExpenseButton: {
     ...commonStyles.colCenter,
@@ -96,15 +95,15 @@ export const styles = StyleSheet.create({
   },
   footerContainer: {
     ...commonStyles.radius,
-    backgroundColor: colors.white,
+    backgroundColor: theme.colors.foreground,
     paddingVertical: spacing.m,
     paddingHorizontal: spacing.l,
     borderTopWidth: 1,
-    borderTopColor: colors.black05,
+    borderTopColor: theme.colors.dimmed,
   },
   listItemSeparator: {
     height: 1,
-    backgroundColor: colors.brightGray,
+    backgroundColor: theme.colors.background,
   },
   listFooter: {
     ...commonStyles.colCenter,
@@ -112,14 +111,14 @@ export const styles = StyleSheet.create({
   },
   headerContainer: {
     ...commonStyles.rowCenterV,
-    backgroundColor: colors.brightGray,
+    backgroundColor: theme.colors.background,
     paddingTop: spacing.l,
     paddingBottom: 10,
     paddingHorizontal: spacing.m,
   },
   listContentContainer: {
     ...commonStyles.pad,
-    backgroundColor: colors.brightGray,
+    backgroundColor: theme.colors.background,
     paddingTop: 0,
   },
   headerTotalSpendText: {
@@ -141,7 +140,7 @@ export const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   expenseListByDateContainer: {
-    backgroundColor: colors.brightGray,
+    backgroundColor: theme.colors.background,
     borderRadius: radius.md,
     gap: 1,
   },
@@ -154,7 +153,7 @@ export const styles = StyleSheet.create({
     ...commonStyles.gap,
     ...commonStyles.pad,
     ...commonStyles.radius,
-    backgroundColor: colors.cultured,
+    backgroundColor: theme.colors.foreground,
     marginTop: spacing.l,
     paddingTop: spacing.m,
     paddingBottom: 14,
@@ -171,20 +170,20 @@ export const styles = StyleSheet.create({
     borderTopLeftRadius: 8,
     borderTopRightRadius: 8,
     borderWidth: 1,
-    borderColor: colors.lightGray,
+    borderColor: theme.colors.dimmed,
   },
   chartContainer: {
     ...commonStyles.flex,
     ...commonStyles.colCenter,
-    backgroundColor: "#f1f1f1",
+    backgroundColor: theme.colors.background,
     paddingHorizontal: spacing.s,
     paddingVertical: spacing.m,
     borderRadius: radius.s,
     borderWidth: 1,
-    borderColor: colors.black05,
+    borderColor: theme.colors.dimmed,
   },
   chartTooltip: {
-    backgroundColor: colors.black85,
+    backgroundColor: theme.colors.activeTint,
     borderRadius: radius.s,
     marginBottom: spacing.s,
     paddingHorizontal: spacing.s,
@@ -202,12 +201,12 @@ export const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: spacing.s,
     borderWidth: 1,
-    borderColor: colors.black10,
+    borderColor: theme.colors.dimmed,
     borderRadius: radius.s,
   },
   searchInput: {
     ...typography.heading4,
-    backgroundColor: colors.brightGray,
+    backgroundColor: theme.colors.background,
     borderRadius: spacing.s,
     marginVertical: spacing.l,
     paddingHorizontal: spacing.l,
@@ -215,11 +214,11 @@ export const styles = StyleSheet.create({
   },
   searchSheet: {
     ...commonStyles.bg,
-    backgroundColor: colors.cultured,
-    borderColor: colors.black05,
+    backgroundColor: theme.colors.foreground,
+    borderColor: theme.colors.dimmed,
     borderTopLeftRadius: radius.l,
     borderTopRightRadius: radius.l,
     borderWidth: 1,
     paddingHorizontal: spacing.l,
   },
-});
+}));

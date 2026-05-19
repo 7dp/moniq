@@ -3,7 +3,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LegendList, LegendListProps, LegendListRef } from "@legendapp/list/react-native";
 import { RefreshControl, Text, View, ViewStyle } from "react-native";
-import { colors, commonStyles, spacing, typography } from "../theme";
+import { useUnistyles } from "react-native-unistyles";
+import { commonStyles, spacing, typography } from "../theme";
 
 type Props<T> = {
   isLoading: boolean;
@@ -26,6 +27,7 @@ function List<T>(props: Props<T>) {
     ref,
   } = props;
   const { bottom } = useSafeAreaInsets();
+  const { theme } = useUnistyles();
 
   const onRefresh = useCallback(() => {
     if (isLoading) {
@@ -60,8 +62,8 @@ function List<T>(props: Props<T>) {
         <RefreshControl
           refreshing={isRefreshing}
           onRefresh={onRefresh}
-          colors={[colors.black50]}
-          tintColor={colors.black50}
+          colors={[theme.colors.tint]}
+          tintColor={theme.colors.tint}
         />
       }
       onEndReached={loadMore}

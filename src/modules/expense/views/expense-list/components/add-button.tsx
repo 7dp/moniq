@@ -1,9 +1,8 @@
-import { colors, commonStyles, spacing } from "@/core/theme";
+import { commonStyles, spacing } from "@/core/theme";
 import { Feather } from "@expo/vector-icons";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   LayoutChangeEvent,
-  StyleSheet,
   TouchableOpacity,
   useWindowDimensions,
 } from "react-native";
@@ -12,6 +11,7 @@ import Animated, {
   SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
+import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 interface WeatherProps {
   animatedPosition: SharedValue<number>;
@@ -27,6 +27,8 @@ export function AddButton({
   animatedPosition,
   onPress,
 }: WeatherProps) {
+  const { theme } = useUnistyles();
+
   //#region state
   const [height, setHeight] = useState(0);
   //#endregion
@@ -40,7 +42,7 @@ export function AddButton({
     ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
       setHeight(layout.height);
     },
-    []
+    [],
   );
   //#endregion
 
@@ -61,7 +63,7 @@ export function AddButton({
 
   const containerStyle = useMemo(
     () => [styles.container, containerAnimatedStyle],
-    [containerAnimatedStyle]
+    [containerAnimatedStyle],
   );
   //#endregion
 
@@ -72,14 +74,14 @@ export function AddButton({
           style={[commonStyles.colCenter, commonStyles.flex]}
           onPress={onPress}
         >
-          <Feather name="plus" size={28} color={colors.white} />
+          <Feather name="plus" size={28} color={theme.colors.background} />
         </TouchableOpacity>
       </SquircleView>
     </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create((theme) => ({
   container: {
     position: "absolute",
     right: spacing.l,
@@ -87,10 +89,10 @@ const styles = StyleSheet.create({
   fab: {
     ...commonStyles.overflowHidden,
     borderRadius: 10,
-    backgroundColor: "#8896cdff",
+    backgroundColor: theme.colors.accents.storm,
     height: 56,
     width: 56,
-    shadowColor: colors.black50,
+    shadowColor: theme.colors.typography,
     shadowOffset: {
       height: 2,
       width: 0,
@@ -99,4 +101,4 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 5,
   },
-});
+}));

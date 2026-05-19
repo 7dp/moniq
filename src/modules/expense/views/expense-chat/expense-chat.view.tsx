@@ -1,11 +1,12 @@
-import { colors, commonStyles, typography } from "@/core/theme";
+import { useNavigation } from "@/app/navigator";
+import { commonStyles, typography } from "@/core/theme";
 import {
   ExpenseDraftFields,
   ExpenseDraftInput,
 } from "@/modules/expense/views/expense-list/components";
 import { Ionicons } from "@expo/vector-icons";
 import dayjs from "dayjs";
-import React from "react";
+import React, { useEffect } from "react";
 import { Controller } from "react-hook-form";
 import { Text, TextInput, TouchableOpacity, View } from "react-native";
 import DatePicker from "react-native-date-picker";
@@ -15,11 +16,22 @@ import {
   KeyboardStickyView,
 } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useUnistyles } from "react-native-unistyles";
 import { styles } from "./expense-chat.styles";
 import { useExpenseChatViewModel } from "./expense-chat.view-model";
 
 export function ExpenseChatView() {
+  const { theme, rt } = useUnistyles();
   const vm = useExpenseChatViewModel();
+  const navigation = useNavigation();
+  const datePickerTheme = rt.themeName === "dark" ? "dark" : "light";
+
+  useEffect(() => {
+    navigation.setOptions({
+      headerTintColor: theme.colors.typography,
+      headerStyle: { backgroundColor: theme.colors.background },
+    });
+  }, [navigation, theme.colors.background, theme.colors.typography]);
 
   function renderEmptyState() {
     if (vm.messages.length > 0) return null;
@@ -148,7 +160,16 @@ export function ExpenseChatView() {
           ]}
           testID="expense-chat-save-button"
         >
-          <Text style={[typography.heading3, { color: colors.white }]}>
+          <Text
+            style={[
+              typography.heading3,
+              {
+                color: vm.isSaveDisabled
+                  ? theme.colors.tint
+                  : theme.colors.background,
+              },
+            ]}
+          >
             {vm.isSaving ? "menyimpan..." : "simpan"}
           </Text>
         </TouchableOpacity>
@@ -192,7 +213,7 @@ export function ExpenseChatView() {
                   <Text
                     style={[
                       typography.heading4,
-                      isUser ? { color: colors.white } : null,
+                      isUser ? { color: theme.colors.background } : null,
                     ]}
                   >
                     {message.text}
@@ -213,18 +234,18 @@ export function ExpenseChatView() {
           <SquircleView cornerSmoothing={1} style={styles.composerActions}>
             <TextInput
               autoFocus
-              cursorColor={colors.purple}
+              cursorColor={theme.colors.accents.storm}
               multiline
               onChangeText={vm.setComposerValue}
               onFocus={(e) => vm.setInputFocusTo("chat")}
               onLayout={vm.onInputLayout}
               placeholder={vm.COMPOSER_PLACEHOLDER}
-              placeholderTextColor={colors.black30}
-              selectionColor={colors.purple}
-              selectionHandleColor={colors.purple}
+              placeholderTextColor={theme.colors.tint}
+              selectionColor={theme.colors.accents.storm}
+              selectionHandleColor={theme.colors.accents.storm}
               style={styles.composerInput}
               testID="expense-chat-composer-input"
-              underlineColorAndroid={colors.transparent}
+              underlineColorAndroid="transparent"
               value={vm.composerValue}
             />
             <SquircleView cornerSmoothing={1} style={styles.squircleContainer}>
@@ -236,7 +257,9 @@ export function ExpenseChatView() {
               >
                 <Ionicons
                   color={
-                    !vm.composerValue.trim() ? colors.black20 : colors.white
+                    !vm.composerValue.trim()
+                      ? theme.colors.dimmed
+                      : theme.colors.background
                   }
                   name="send"
                   size={22}
@@ -251,7 +274,7 @@ export function ExpenseChatView() {
         cancelText="batal"
         confirmText="simpan"
         date={vm.pickerDate}
-        dividerColor="gray"
+        dividerColor={theme.colors.dimmed}
         is24hourSource="locale"
         locale="id"
         modal
@@ -261,7 +284,7 @@ export function ExpenseChatView() {
           vm.form.setValue("date", dayjs(value).format());
         }}
         open={vm.isDatePickerOpen}
-        theme="light"
+        theme={datePickerTheme}
         title="kapan?"
       />
     </SafeAreaView>

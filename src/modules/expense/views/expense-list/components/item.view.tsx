@@ -1,14 +1,14 @@
-import { Expense } from "@/app/db";
 import {
-  colors,
   commonStyles,
   radius,
   spacing,
   typography,
 } from "@/core/theme";
+import { Expense } from "@/modules/expense/db";
 import { getFormattedAmount } from "@/modules/expense/utils";
 import React, { memo } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
 import { useItemViewModel } from "./item.view-model";
 
 type Props = {
@@ -55,11 +55,11 @@ export const Item = memo(function Item(props: Props) {
   );
 });
 
-const style = StyleSheet.create({
+const style = StyleSheet.create((theme) => ({
   root: {
     ...commonStyles.gap,
     ...commonStyles.rowCenterV,
-    backgroundColor: colors.cultured,
+    backgroundColor: theme.colors.foreground,
     paddingHorizontal: spacing.l,
     paddingVertical: spacing.m,
   },
@@ -73,6 +73,6 @@ const style = StyleSheet.create({
   },
   dateText: {
     ...typography.heading5,
-    color: colors.black50,
+    color: theme.colors.tint,
   },
-});
+}));

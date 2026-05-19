@@ -1,70 +1,69 @@
-import { StyleSheet, TextStyle } from "react-native";
-import { colors } from "./colors";
+import { StyleSheet } from "react-native-unistyles";
 
-export const typography = StyleSheet.create({
+export const typography = StyleSheet.create((theme) => ({
   light: {
-    color: colors.cultured,
+    color: theme.colors.background,
   },
 
   description: {
-    color: colors.black50,
-  } as TextStyle,
+    color: theme.colors.tint,
+  },
 
   error: {
-    color: colors.red,
+    color: theme.colors.accents.apple,
   },
 
   heading1: {
-    color: colors.black,
+    color: theme.colors.typography,
     fontSize: 24,
     fontFamily: "WorkSans-SemiBold",
-  } as TextStyle,
+  },
 
   heading2: {
-    color: colors.black,
+    color: theme.colors.typography,
     fontSize: 21,
     fontFamily: "WorkSans-SemiBold",
-  } as TextStyle,
+  },
 
   heading3: {
-    color: colors.black,
+    color: theme.colors.typography,
     fontSize: 18,
     fontFamily: "WorkSans-SemiBold",
-  } as TextStyle,
+  },
 
   heading4: {
-    color: colors.black,
+    color: theme.colors.typography,
     fontSize: 16,
     fontFamily: "WorkSans-Regular",
-  } as TextStyle,
+  },
 
   heading5: {
-    color: colors.black,
+    color: theme.colors.typography,
     fontSize: 13,
     fontFamily: "WorkSans-Regular",
-  } as TextStyle,
+  },
 
   heading6: {
-    color: colors.black,
+    color: theme.colors.typography,
     fontSize: 10,
     fontFamily: "WorkSans-Regular",
-  } as TextStyle,
+  },
 
   labelField: {
-    color: colors.black50,
+    color: theme.colors.tint,
     fontFamily: "WorkSans-Regular",
     fontSize: 14,
   },
 
   lowEmphasize: {
-    color: colors.black30,
+    color: theme.colors.tint,
   },
 
   placeholder: {
-    color: colors.black30,
+    color: theme.colors.tint,
     fontSize: 14,
     fontFamily: "WorkSans-Regular",
-  } as TextStyle,
+  },
 
   semibold: {
     fontFamily: "WorkSans-SemiBold",
@@ -73,8 +72,8 @@ export const typography = StyleSheet.create({
   bold: {
     fontFamily: "WorkSans-Bold",
   },
-  
+
   medium: {
     fontFamily: "WorkSans-Medium",
   },
-});
+}));
