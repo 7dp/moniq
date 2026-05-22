@@ -118,6 +118,7 @@ export const styles = StyleSheet.create((theme) => ({
     ...commonStyles.pad,
     backgroundColor: theme.colors.background,
     paddingTop: 0,
+    paddingBottom: 100,
   },
   headerTotalSpendText: {
     ...typography.heading5,

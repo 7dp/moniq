@@ -32,7 +32,7 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: 50,
     borderWidth: StyleSheet.hairlineWidth,
     elevation: 1,
-    marginBottom: spacing.m,
+    marginBottom: 7,
     overflow: "hidden",
   },
 

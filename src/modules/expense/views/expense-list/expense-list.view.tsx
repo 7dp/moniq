@@ -36,7 +36,10 @@ import DatePicker from "react-native-date-picker";
 import SquircleView from "react-native-fast-squircle";
 import { BarChart, yAxisSides } from "react-native-gifted-charts";
 import { useSharedValue } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useUnistyles } from "react-native-unistyles";
 import { getFormatShortID, getFormattedAmount } from "../../utils";
 import {
@@ -78,6 +81,7 @@ export function ExpenseListView() {
   const { theme, rt } = useUnistyles();
   const vm = useExpenseListViewModel();
   const navigation = useNavigation();
+  const { bottom: bottomInset } = useSafeAreaInsets();
   const isDarkTheme = rt.themeName === "dark";
   const datePickerTheme = isDarkTheme ? "dark" : "light";
   const statusBarStyle = isDarkTheme ? "light" : "dark";
@@ -413,7 +417,7 @@ export function ExpenseListView() {
   const animatedSearchSheetPos = useSharedValue<number>(windowHeight);
 
   return (
-    <SafeAreaView edges={["bottom"]} style={commonStyles.flex}>
+    <View style={commonStyles.flex}>
       <StatusBar animated style={statusBarStyle} />
       <List
         ref={vm.listRef}
@@ -654,6 +658,9 @@ export function ExpenseListView() {
         cancelText="batal"
         theme={datePickerTheme}
       />
-    </SafeAreaView>
+
+      {/* Manually add bottom safe-area */}
+      <View style={[commonStyles.bg, { height: bottomInset }]} />
+    </View>
   );
 }
