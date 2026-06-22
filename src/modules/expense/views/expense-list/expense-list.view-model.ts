@@ -7,7 +7,12 @@ import dayjs from "dayjs";
 import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Alert, Keyboard, TextInputKeyPressEvent } from "react-native";
+import {
+  Alert,
+  BackHandler,
+  Keyboard,
+  TextInputKeyPressEvent,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Expense } from "../../db";
 import { useExpenses } from "../../hooks";
@@ -78,18 +83,21 @@ export function useExpenseListViewModel() {
     }
 
     // Step 1: Group expenses by date (day level)
-    const grouped = expenses.expenses.reduce((acc, expense) => {
-      const dayKey = dayjs(expense.date).startOf("day").toISOString();
-      if (!acc[dayKey]) {
-        acc[dayKey] = [];
-      }
-      acc[dayKey].push(expense);
-      return acc;
-    }, {} as Record<string, Expense[]>);
+    const grouped = expenses.expenses.reduce(
+      (acc, expense) => {
+        const dayKey = dayjs(expense.date).startOf("day").toISOString();
+        if (!acc[dayKey]) {
+          acc[dayKey] = [];
+        }
+        acc[dayKey].push(expense);
+        return acc;
+      },
+      {} as Record<string, Expense[]>,
+    );
 
     // Step 2: Sort dates (newest first)
     const sortedDates = Object.keys(grouped).sort(
-      (a, b) => dayjs(b).valueOf() - dayjs(a).valueOf()
+      (a, b) => dayjs(b).valueOf() - dayjs(a).valueOf(),
     );
 
     // Step 3: Create flat list with headers
@@ -112,14 +120,14 @@ export function useExpenseListViewModel() {
         date: dayKey,
         totalAmount: grouped[dayKey].reduce<number>(
           (sum, item) => sum + item.amount,
-          0
+          0,
         ),
         id: `header-${dayKey}`,
       });
 
       // Add expenses for this date (sorted by time, newest first)
       const sortedExpenses = grouped[dayKey].sort(
-        (a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf()
+        (a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf(),
       );
 
       for (let j = 0; j < sortedExpenses.length; j++) {
@@ -139,7 +147,7 @@ export function useExpenseListViewModel() {
 
   const searchSheetSnapPoints = useMemo(
     () => [inset.bottom + 40],
-    [inset.bottom]
+    [inset.bottom],
   );
 
   async function handlePullRefresh() {
@@ -172,7 +180,7 @@ export function useExpenseListViewModel() {
   function handleSearchSheetOnChange(
     index: number,
     pos: number,
-    t: SNAP_POINT_TYPE
+    t: SNAP_POINT_TYPE,
   ) {
     setSearchSheetIndex(index);
     if (index === 0) {
@@ -201,7 +209,7 @@ export function useExpenseListViewModel() {
   }
 
   function handleOnBackspacePressWhenExpenseInputAmountEmpty(
-    event: TextInputKeyPressEvent
+    event: TextInputKeyPressEvent,
   ) {
     if (
       form.getValues("amount").length === 0 &&
@@ -256,7 +264,7 @@ export function useExpenseListViewModel() {
     form.setValue("name", item.name);
     form.setValue(
       "amount",
-      isKUom ? (item.amount / THOUSAND).toString() : item.amount.toString()
+      isKUom ? (item.amount / THOUSAND).toString() : item.amount.toString(),
     );
     form.setValue("date", dayjs(item.date).format());
 
@@ -285,7 +293,7 @@ export function useExpenseListViewModel() {
       {
         cancelable: true,
         userInterfaceStyle: "light",
-      }
+      },
     );
 
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -334,7 +342,7 @@ export function useExpenseListViewModel() {
   function getFriendlyDateFormat(dateStr: string) {
     const date = dayjs(dateStr);
     return `${getFriendlyDay(date).split(",").at(0)?.trim()}, ${date.format(
-      "HH:mm"
+      "HH:mm",
     )}`;
   }
 
@@ -392,8 +400,8 @@ export function useExpenseListViewModel() {
     return getFormattedAmount(
       expenses.expensesByASingleDay.reduce<number>(
         (sum, item) => sum + item.amount,
-        0
-      )
+        0,
+      ),
     );
   }
 
@@ -430,17 +438,17 @@ export function useExpenseListViewModel() {
   function getMonthTitle(): string {
     const isInTheSameYearAsCurrentYear = dayjs(expenses.dateRange.start).isSame(
       dayjs(),
-      "year"
+      "year",
     );
     return dayjs(expenses.dateRange.start).format(
-      isInTheSameYearAsCurrentYear ? "MMMM" : "MMMM YYYY"
+      isInTheSameYearAsCurrentYear ? "MMMM" : "MMMM YYYY",
     );
   }
 
   function shouldShowWeekNumber(): boolean {
     const isCurrentMonth = dayjs(expenses.dateRange.start).isSame(
       dayjs(),
-      "month"
+      "month",
     );
     return isCurrentMonth;
   }
@@ -459,6 +467,23 @@ export function useExpenseListViewModel() {
 
     return () => clearTimeout(handler);
   }, [searchQuery]);
+
+  useEffect(() => {
+    const unsubBackHandler = BackHandler.addEventListener(
+      "hardwareBackPress",
+      handleBackPress,
+    );
+
+    const unsubKeyboard = Keyboard.addListener(
+      "keyboardDidHide",
+      handleKeyboardDidHide,
+    );
+
+    return () => {
+      unsubBackHandler.remove();
+      unsubKeyboard.remove();
+    };
+  }, [handleBackPress, handleKeyboardDidHide]);
 
   return {
     handlePullRefresh,

@@ -24,14 +24,7 @@ import dayjs from "dayjs";
 import { StatusBar } from "expo-status-bar";
 import React, { useCallback, useEffect } from "react";
 import { Controller } from "react-hook-form";
-import {
-  BackHandler,
-  Keyboard,
-  Text,
-  TouchableOpacity,
-  View,
-  ViewStyle,
-} from "react-native";
+import { Text, TouchableOpacity, View, ViewStyle } from "react-native";
 import DatePicker from "react-native-date-picker";
 import SquircleView from "react-native-fast-squircle";
 import { BarChart, yAxisSides } from "react-native-gifted-charts";
@@ -372,8 +365,6 @@ export function ExpenseListView() {
     ],
   );
 
-  const keyExtractor = useCallback((item: ListItem) => item.id, []);
-
   useEffect(() => {
     navigation.setOptions({
       headerStyle: { backgroundColor: theme.colors.background },
@@ -396,25 +387,10 @@ export function ExpenseListView() {
     });
   }, [navigation, theme.colors.background, theme.colors.typography]);
 
-  useEffect(() => {
-    const unsubBackHandler = BackHandler.addEventListener(
-      "hardwareBackPress",
-      vm.handleBackPress,
-    );
-
-    const unsubKeyboard = Keyboard.addListener(
-      "keyboardDidHide",
-      vm.handleKeyboardDidHide,
-    );
-
-    return () => {
-      unsubBackHandler.remove();
-      unsubKeyboard.remove();
-    };
-  }, [vm.handleBackPress, vm.handleKeyboardDidHide]);
-
   const animatedSearchSheetIndex = useSharedValue<number>(0);
   const animatedSearchSheetPos = useSharedValue<number>(windowHeight);
+
+  const keyExtractor = useCallback((item: ListItem) => item.id, []);
 
   return (
     <View style={commonStyles.flex}>
