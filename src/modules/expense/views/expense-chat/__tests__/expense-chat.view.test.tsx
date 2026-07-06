@@ -15,12 +15,17 @@ jest.mock("react-native-keyboard-controller", () => ({
   KeyboardStickyView: "View",
 }));
 jest.mock("react-native-safe-area-context", () => {
-  const actual = jest.requireActual("react-native-safe-area-context");
   return {
-    ...actual,
+    SafeAreaView: "View",
     useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
   };
 });
+jest.mock("@/app/navigator", () => ({
+  useNavigation: () => ({
+    navigate: jest.fn(),
+    setOptions: jest.fn(),
+  }),
+}));
 
 jest.mock("@/modules/expense/hooks", () => ({
   useExpenses: () => ({
@@ -29,13 +34,8 @@ jest.mock("@/modules/expense/hooks", () => ({
 }));
 
 describe("ExpenseChatView", () => {
-  const navigation = {
-    setOptions: jest.fn(),
-  } as any;
-
   beforeEach(() => {
     mockCreate.mockReset();
-    navigation.setOptions.mockReset();
     jest.spyOn(Alert, "alert").mockImplementation(() => {});
   });
 
@@ -45,7 +45,7 @@ describe("ExpenseChatView", () => {
 
   it("shows a parsed preview after sending a message", async () => {
     const { getByPlaceholderText, getByTestId, getByText } = render(
-      <ExpenseChatView navigation={navigation} route={{} as any} />
+      <ExpenseChatView />
     );
 
     fireEvent.changeText(
@@ -64,7 +64,7 @@ describe("ExpenseChatView", () => {
 
   it("updates draft fields and saves through the existing create flow", async () => {
     const { getByPlaceholderText, getByTestId } = render(
-      <ExpenseChatView navigation={navigation} route={{} as any} />
+      <ExpenseChatView />
     );
 
     fireEvent.changeText(
@@ -91,7 +91,7 @@ describe("ExpenseChatView", () => {
 
   it("keeps the save action disabled for invalid drafts", async () => {
     const { getByTestId } = render(
-      <ExpenseChatView navigation={navigation} route={{} as any} />
+      <ExpenseChatView />
     );
 
     fireEvent.changeText(getByTestId("expense-chat-composer-input"), "25rb");
