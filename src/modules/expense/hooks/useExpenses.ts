@@ -2,7 +2,7 @@ import { db } from "@/app/db";
 import { typography } from "@/core/theme";
 import { QueryResult } from "@op-engineering/op-sqlite";
 import dayjs from "dayjs";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TextStyle } from "react-native";
 import { barDataItem } from "react-native-gifted-charts";
 import { useUnistyles } from "react-native-unistyles";
@@ -13,6 +13,7 @@ import { DAY_IN_A_WEEK } from "../utils";
 export function useExpenses() {
   const { theme } = useUnistyles();
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [monthExpenses, setMonthExpenses] = useState<Expense[]>([]);
   const [expensesByASingleDay, setExpensesByASingleDay] = useState<Expense[]>(
     []
   );
@@ -28,7 +29,6 @@ export function useExpenses() {
     end: string;
   } | null>(null);
 
-  const [chartData, setChartData] = useState<barDataItem[]>([]);
   const [totalSpending, setTotalSpending] = useState<number>(0);
 
   /**
@@ -50,18 +50,21 @@ export function useExpenses() {
   }, [singleDayDateRange]);
 
   useEffect(() => {
-    // Populate chart data
-    getChartData().then(setChartData);
     // Populate expense data
-    ExpenseRepository.getExpensesByDateRange(dateRange).then(setExpenses);
+    ExpenseRepository.getExpensesByDateRange(dateRange).then((result) => {
+      setExpenses(result);
+      setMonthExpenses(result);
+    });
 
     // Reactively update expense list and chart when expense change
     const unsubscribe1 = db.reactiveExecute({
-      query: `SELECT * FROM expenses WHERE date >= ? AND date <= ? ORDER BY date ASC`,
+      query: `SELECT * FROM expenses WHERE date >= ? AND date <= ? ORDER BY date DESC`,
       fireOn: [{ table: "expenses" }],
-      callback: async (result: QueryResult) => {
-        getChartData().then(setChartData);
-        setExpenses(result.rows as Expense[]);
+      callback: (result: QueryResult) => {
+        const rows = result.rows as Expense[];
+
+        setExpenses(rows);
+        setMonthExpenses(rows);
       },
       arguments: [dateRange.start, dateRange.end],
     });
@@ -92,7 +95,7 @@ export function useExpenses() {
       unsubscribe1();
       unsubscribe2();
     };
-  }, [dateRange, theme.colors.accents.storm]);
+  }, [dateRange]);
 
   async function create(expense: Omit<Expense, "id">) {
     await ExpenseRepository.create(expense);
@@ -107,7 +110,10 @@ export function useExpenses() {
   }
 
   async function refetch() {
-    ExpenseRepository.getExpensesByDateRange(dateRange).then(setExpenses);
+    ExpenseRepository.getExpensesByDateRange(dateRange).then((result) => {
+      setExpenses(result);
+      setMonthExpenses(result);
+    });
   }
 
   async function getExpensesByASingleDay(date: string) {
@@ -133,52 +139,50 @@ export function useExpenses() {
     return value;
   }
 
-  const currentWeekLabelStyle: TextStyle = {
-    ...typography.heading5,
-    ...typography.semibold,
-    color: theme.colors.accents.storm,
-    textDecorationLine: "underline",
-  };
-
-  async function getChartData(): Promise<barDataItem[]> {
-    const value: barDataItem[] = [];
+  const chartData = useMemo(() => {
     const weeksRange = getWeeksRangeOfMonthStr();
+    const weeklyTotals = weeksRange.map(() => 0);
+    const currentDate = dayjs();
+    const isCurrentMonth = dayjs(dateRange.start).isSame(
+      currentDate,
+      "month"
+    );
+    const todayDate = currentDate.date();
+    const currentWeekLabelStyle: TextStyle = {
+      ...typography.heading5,
+      ...typography.semibold,
+      color: theme.colors.accents.storm,
+      textDecorationLine: "underline",
+    };
 
-    for (const wr of weeksRange) {
+    for (const expense of monthExpenses) {
+      const dayOfMonth = dayjs(expense.date).date();
+      const weekIndex = Math.floor((dayOfMonth - 1) / DAY_IN_A_WEEK);
+
+      if (weekIndex >= 0 && weekIndex < weeklyTotals.length) {
+        weeklyTotals[weekIndex] += expense.amount;
+      }
+    }
+
+    return weeksRange.map<barDataItem>((wr, index) => {
       const [startStr, endStr] = wr.split("-");
       const start = Number(startStr);
       const end = Number(endStr ?? startStr);
-
-      const firstDayOfWeek = dayjs(dateRange.start)
-        .date(start)
-        .startOf("day")
-        .toISOString();
-      const lastDayOfWeek = dayjs(dateRange.start)
-        .date(end)
-        .endOf("day")
-        .toISOString();
-
-      const totalSpendingOfWeek =
-        await ExpenseRepository.getTotalSpendingByDateRange({
-          start: firstDayOfWeek,
-          end: lastDayOfWeek,
-        });
-
-      const todayDate = dayjs().date();
       const isCurrentWeek =
-        dayjs(dateRange.start).isSame(dayjs(), "month") &&
-        todayDate >= start &&
-        todayDate <= end;
+        isCurrentMonth && todayDate >= start && todayDate <= end;
 
-      value.push({
+      return {
         label: wr,
-        value: totalSpendingOfWeek,
+        value: weeklyTotals[index],
         labelTextStyle: isCurrentWeek ? currentWeekLabelStyle : undefined,
-      });
-    }
-
-    return value;
-  }
+      };
+    });
+  }, [
+    dateRange.end,
+    dateRange.start,
+    monthExpenses,
+    theme.colors.accents.storm,
+  ]);
 
   async function search(query: string) {
     await ExpenseRepository.search(dateRange, query).then(setExpenses);

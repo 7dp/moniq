@@ -122,8 +122,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   headerTotalSpendText: {
     ...typography.heading5,
-    ...typography.medium,
-    ...typography.description,
+    ...typography.lowEmphasize,
   },
   filterExpensesText: {
     ...typography.heading4,
@@ -146,14 +145,13 @@ export const styles = StyleSheet.create((theme) => ({
   headerDateText: {
     ...commonStyles.flex,
     ...typography.heading5,
-    ...typography.semibold,
+    ...typography.lowEmphasize,
   },
   containerInfo: {
     ...commonStyles.gap,
     ...commonStyles.pad,
     ...commonStyles.radius,
     backgroundColor: theme.colors.foreground,
-    marginTop: spacing.l,
     paddingTop: spacing.m,
     paddingBottom: 14,
   },
@@ -194,14 +192,40 @@ export const styles = StyleSheet.create((theme) => ({
     justifyContent: "space-between",
     marginTop: spacing.s,
   },
-  buttonPrevNextMonth: {
+  containerMonthHeader: {
     ...commonStyles.rowCenterV,
-    gap: 2,
-    paddingVertical: 6,
+    ...commonStyles.gap,
+  },
+  containerMonthTitle: {
+    ...commonStyles.flex,
+  },
+  buttonCurrentMonth: {
+    ...commonStyles.rowCenterV,
+    alignSelf: "flex-start",
+    backgroundColor: theme.colors.background,
+    borderColor: theme.colors.dimmed,
+    borderRadius: radius.s,
+    borderWidth: 1,
+    gap: spacing.xs,
     paddingHorizontal: spacing.s,
+    paddingVertical: 6,
+  },
+  buttonCurrentMonthText: {
+    ...typography.heading5,
+    ...typography.semibold,
+    color: theme.colors.activeTint,
+    fontSize: 12,
+  },
+  buttonPrevNextMonth: {
+    ...commonStyles.row,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+    paddingVertical: 6,
     borderWidth: 1,
     borderColor: theme.colors.dimmed,
     borderRadius: radius.s,
+    width: 64,
   },
   searchInput: {
     ...typography.heading4,
@@ -219,5 +243,33 @@ export const styles = StyleSheet.create((theme) => ({
     borderTopRightRadius: radius.l,
     borderWidth: 1,
     paddingHorizontal: spacing.l,
+  },
+  cardMonthStats: {
+    ...commonStyles.flex,
+    ...commonStyles.radius,
+    backgroundColor: theme.colors.foreground,
+    gap: spacing.xs,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.m,
+    borderWidth: 1,
+    borderColor: theme.colors.dimmed,
+  },
+  containerStats: {
+    ...commonStyles.row,
+    ...commonStyles.selfStart,
+    gap: spacing.m,
+  },
+  chartRootContainer: {
+    gap: spacing.m,
+  },
+  buttonNextMonth: {
+    marginRight: spacing.xs,
+  },
+  buttonPrevMonth: {
+    marginLeft: spacing.xs,
+  },
+  containerDayTotal: {
+    ...commonStyles.flex,
+    gap: spacing.xs,
   },
 }));

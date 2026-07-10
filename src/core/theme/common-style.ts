@@ -33,6 +33,14 @@ export const commonStyles = StyleSheet.create((theme) => ({
     flexDirection: "row",
   },
 
+  itemsStart: {
+    alignItems: "flex-start",
+  },
+
+  itemsEnd: {
+    alignItems: "flex-end",
+  },
+
   colCenterV: {
     flexDirection: "column",
     justifyContent: "center",

@@ -1,9 +1,4 @@
-import {
-  commonStyles,
-  radius,
-  spacing,
-  typography,
-} from "@/core/theme";
+import { commonStyles, radius, spacing, typography } from "@/core/theme";
 import { Expense } from "@/modules/expense/db";
 import { getFormattedAmount } from "@/modules/expense/utils";
 import React, { memo } from "react";
@@ -43,14 +38,10 @@ export const Item = memo(function Item(props: Props) {
       delayLongPress={350}
     >
       <View style={commonStyles.flex}>
-        <Text style={[typography.heading4, typography.medium]}>
-          {item.name}
-        </Text>
+        <Text style={style.nameText}>{item.name}</Text>
         <Text style={style.dateText}>{vm.getFormattedDate(item.date)}</Text>
       </View>
-      <Text style={[typography.heading5, typography.medium]}>
-        {getFormattedAmount(item.amount)}
-      </Text>
+      <Text style={style.amountText}>{getFormattedAmount(item.amount)}</Text>
     </TouchableOpacity>
   );
 });
@@ -73,6 +64,14 @@ const style = StyleSheet.create((theme) => ({
   },
   dateText: {
     ...typography.heading5,
-    color: theme.colors.tint,
+    ...typography.description,
+  },
+  nameText: {
+    ...typography.heading4,
+    ...typography.semibold,
+  },
+  amountText: {
+    ...typography.heading5,
+    ...typography.semibold,
   },
 }));

@@ -45,6 +45,10 @@ describe("useExpenses", () => {
     (ExpenseRepository.search as jest.Mock).mockResolvedValue([mockExpense]);
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("fetches expenses, chart data, and total spending on mount", async () => {
     const { result } = renderHook(() => useExpenses());
 
@@ -84,6 +88,42 @@ describe("useExpenses", () => {
     await waitFor(() => {
       expect(result.current.expenses).toEqual([updatedExpense]);
     });
+  });
+
+  it("builds chart data from loaded month expenses", async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2025-01-10T12:00:00.000Z"));
+
+    const secondWeekExpense: Expense = {
+      ...mockExpense,
+      id: 2,
+      amount: 15000,
+      date: "2025-01-08T10:00:00.000Z",
+    };
+
+    (ExpenseRepository.getExpensesByDateRange as jest.Mock).mockResolvedValue([
+      mockExpense,
+      secondWeekExpense,
+    ]);
+    (ExpenseRepository.getTotalSpendingByDateRange as jest.Mock).mockResolvedValue(
+      35000
+    );
+
+    const { result } = renderHook(() => useExpenses());
+
+    await waitFor(() => {
+      expect(result.current.chartData).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ label: "1-7", value: 20000 }),
+          expect.objectContaining({ label: "8-14", value: 15000 }),
+        ])
+      );
+      expect(result.current.totalSpending).toBe(35000);
+    });
+
+    expect(ExpenseRepository.getTotalSpendingByDateRange).toHaveBeenCalledTimes(
+      1
+    );
   });
 
   it("updates total spending when the total reactive callback fires", async () => {

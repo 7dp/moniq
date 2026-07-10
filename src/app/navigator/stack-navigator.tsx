@@ -1,10 +1,11 @@
+import { typography } from "@/core/theme";
 import { ExpenseChatView, ExpenseListView } from "@/modules/expense";
 import { createStaticNavigation } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 const StackNavigator = createNativeStackNavigator({
   screenOptions: {
-    headerTitleStyle: { fontFamily: "WorkSans-Bold" },
+    headerTitleStyle: typography.bold,
     headerShadowVisible: false,
   },
   screens: {

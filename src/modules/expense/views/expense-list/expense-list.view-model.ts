@@ -82,56 +82,64 @@ export function useExpenseListViewModel() {
       return { groupedExpenses: [], stickyIndices: [] };
     }
 
-    // Step 1: Group expenses by date (day level)
-    const grouped = expenses.expenses.reduce(
-      (acc, expense) => {
-        const dayKey = dayjs(expense.date).startOf("day").toISOString();
-        if (!acc[dayKey]) {
-          acc[dayKey] = [];
-        }
-        acc[dayKey].push(expense);
-        return acc;
-      },
-      {} as Record<string, Expense[]>,
+    const grouped = new Map<
+      string,
+      {
+        date: dayjs.Dayjs;
+        dayKey: string;
+        dayTimestamp: number;
+        expenses: Array<{ data: Expense; timestamp: number }>;
+        totalAmount: number;
+      }
+    >();
+
+    for (const expense of expenses.expenses) {
+      const expenseDate = dayjs(expense.date);
+      const day = expenseDate.startOf("day");
+      const dayKey = day.toISOString();
+      const group = grouped.get(dayKey);
+      const timestamp = expenseDate.valueOf();
+
+      if (group) {
+        group.expenses.push({ data: expense, timestamp });
+        group.totalAmount += expense.amount;
+        continue;
+      }
+
+      grouped.set(dayKey, {
+        date: day,
+        dayKey,
+        dayTimestamp: day.valueOf(),
+        expenses: [{ data: expense, timestamp }],
+        totalAmount: expense.amount,
+      });
+    }
+
+    const sortedGroups = Array.from(grouped.values()).sort(
+      (a, b) => b.dayTimestamp - a.dayTimestamp,
     );
 
-    // Step 2: Sort dates (newest first)
-    const sortedDates = Object.keys(grouped).sort(
-      (a, b) => dayjs(b).valueOf() - dayjs(a).valueOf(),
-    );
-
-    // Step 3: Create flat list with headers
     const result: ListItem[] = [];
     const headerIndices: number[] = [];
 
-    for (let i = 0; i < sortedDates.length; i++) {
-      const dayKey = sortedDates[i];
-      const date = dayjs(dayKey);
-      // Get friendly date label
-      const displayDate = getFriendlyDay(date);
-
-      // Track header position for sticky functionality
-      headerIndices.push(result.length);
-
-      // Add header
-      result.push({
-        type: "header",
-        displayDate,
-        date: dayKey,
-        totalAmount: grouped[dayKey].reduce<number>(
-          (sum, item) => sum + item.amount,
-          0,
-        ),
-        id: `header-${dayKey}`,
-      });
-
-      // Add expenses for this date (sorted by time, newest first)
-      const sortedExpenses = grouped[dayKey].sort(
-        (a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf(),
+    for (let i = 0; i < sortedGroups.length; i++) {
+      const group = sortedGroups[i];
+      const sortedExpenses = group.expenses.sort(
+        (a, b) => b.timestamp - a.timestamp,
       );
 
+      headerIndices.push(result.length);
+
+      result.push({
+        type: "header",
+        displayDate: getFriendlyDay(group.date),
+        date: group.dayKey,
+        totalAmount: group.totalAmount,
+        id: `header-${group.dayKey}`,
+      });
+
       for (let j = 0; j < sortedExpenses.length; j++) {
-        const expense = sortedExpenses[j];
+        const expense = sortedExpenses[j].data;
         result.push({
           type: "item",
           data: expense,
@@ -144,6 +152,49 @@ export function useExpenseListViewModel() {
 
     return { groupedExpenses: result, stickyIndices: headerIndices };
   }, [expenses.expenses]);
+
+  const todayAmount = useMemo(() => {
+    const currentDate = dayjs();
+    const isCurrentMonth = dayjs(expenses.dateRange.start).isSame(
+      currentDate,
+      "month",
+    );
+
+    if (!isCurrentMonth) {
+      return 0;
+    }
+
+    const startOfToday = currentDate.startOf("day").valueOf();
+    const endOfToday = currentDate.endOf("day").valueOf();
+    let todayAmount = 0;
+
+    for (const expense of expenses.expenses) {
+      const expenseDate = Date.parse(expense.date);
+
+      if (expenseDate >= startOfToday && expenseDate <= endOfToday) {
+        todayAmount += expense.amount;
+      }
+    }
+
+    return todayAmount;
+  }, [expenses.dateRange.start, expenses.expenses]);
+
+  const dashboardStats = useMemo(() => {
+    const currentDate = dayjs();
+    const rangeStart = dayjs(expenses.dateRange.start);
+    const isCurrentMonth = rangeStart.isSame(currentDate, "month");
+    const daysForAverage = isCurrentMonth
+      ? currentDate.date()
+      : rangeStart.daysInMonth();
+    const averageDailyAmount =
+      daysForAverage > 0 ? expenses.totalSpending / daysForAverage : 0;
+
+    return {
+      averageDailyAmount,
+      monthAmount: expenses.totalSpending,
+      todayAmount,
+    };
+  }, [expenses.dateRange.start, expenses.totalSpending, todayAmount]);
 
   const searchSheetSnapPoints = useMemo(
     () => [inset.bottom + 40],
@@ -296,7 +347,7 @@ export function useExpenseListViewModel() {
       },
     );
 
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
   }
 
   function handleSheetChanges(index: number) {
@@ -435,6 +486,15 @@ export function useExpenseListViewModel() {
     }
   }
 
+  function backToCurrentMonth() {
+    const currentDate = dayjs();
+
+    expenses.setDateRange({
+      start: currentDate.startOf("month").toISOString(),
+      end: currentDate.endOf("month").toISOString(),
+    });
+  }
+
   function getMonthTitle(): string {
     const isInTheSameYearAsCurrentYear = dayjs(expenses.dateRange.start).isSame(
       dayjs(),
@@ -451,6 +511,10 @@ export function useExpenseListViewModel() {
       "month",
     );
     return isCurrentMonth;
+  }
+
+  function isCurrentMonth(): boolean {
+    return dayjs(expenses.dateRange.start).isSame(dayjs(), "month");
   }
 
   useEffect(() => {
@@ -524,9 +588,11 @@ export function useExpenseListViewModel() {
     getWeekOfMonth,
     getDayOfMonth,
     chartData: expenses.chartData,
+    dashboardStats,
     totalSpending: expenses.totalSpending,
     handleOnBackspacePressWhenExpenseInputAmountEmpty,
     handleChangeMonth,
+    backToCurrentMonth,
     dateRange: expenses.dateRange,
     getMonthTitle,
     shouldShowWeekNumber,
@@ -537,5 +603,6 @@ export function useExpenseListViewModel() {
     handleSearchButtonPress,
     setSearchQuery,
     searchQuery,
+    isCurrentMonth,
   };
 }

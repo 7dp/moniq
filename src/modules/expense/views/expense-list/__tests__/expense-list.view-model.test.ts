@@ -195,7 +195,7 @@ describe("useExpenseListViewModel", () => {
 
     expect(expensesApi.remove).toHaveBeenCalledWith(expenseB);
     expect(Haptics.impactAsync).toHaveBeenCalledWith(
-      Haptics.ImpactFeedbackStyle.Medium
+      Haptics.ImpactFeedbackStyle.Heavy
     );
   });
 
@@ -262,6 +262,68 @@ describe("useExpenseListViewModel", () => {
     expect(result.current.getMonthTitle()).toBe("July 2026");
   });
 
+  it("calculates dashboard stats for the active month", () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-07-10T12:00:00.000"));
+
+    const todayBreakfast: Expense = {
+      ...expenseA,
+      id: 4,
+      amount: 12000,
+      date: "2026-07-10T08:00:00.000",
+      name: "Bubur",
+    };
+    const todayCoffee: Expense = {
+      ...expenseB,
+      id: 5,
+      amount: 18000,
+      date: "2026-07-10T10:00:00.000",
+      name: "Coffee",
+    };
+
+    expensesApi = createExpensesApi({
+      expenses: [todayBreakfast, todayCoffee, expenseC],
+      totalSpending: 90000,
+    });
+    mockUseExpenses.mockReturnValue(expensesApi);
+
+    const { result } = renderHook(() => useExpenseListViewModel());
+
+    expect(result.current.dashboardStats).toEqual({
+      averageDailyAmount: 9000,
+      monthAmount: 90000,
+      todayAmount: 30000,
+    });
+  });
+
+  it("skips today amount work for historical months", () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-07-10T12:00:00.000"));
+
+    expensesApi = createExpensesApi({
+      dateRange: {
+        start: "2026-06-01T00:00:00.000",
+        end: "2026-06-30T23:59:59.999",
+      },
+      expenses: [
+        {
+          ...expenseA,
+          date: "2026-07-10T08:00:00.000",
+        },
+      ],
+      totalSpending: 60000,
+    });
+    mockUseExpenses.mockReturnValue(expensesApi);
+
+    const { result } = renderHook(() => useExpenseListViewModel());
+
+    expect(result.current.dashboardStats).toEqual({
+      averageDailyAmount: 2000,
+      monthAmount: 60000,
+      todayAmount: 0,
+    });
+  });
+
   it("updates the date range when changing months", () => {
     const { result } = renderHook(() => useExpenseListViewModel());
     const previousRange = {
@@ -288,6 +350,21 @@ describe("useExpenseListViewModel", () => {
     expect(dayjs(nextRange.start).month()).toBe(7);
     expect(dayjs(nextRange.start).date()).toBe(1);
     expect(dayjs(nextRange.end).month()).toBe(7);
+  });
+
+  it("jumps back to the current month", () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-07-10T12:00:00.000"));
+
+    const { result } = renderHook(() => useExpenseListViewModel());
+
+    act(() => {
+      result.current.backToCurrentMonth();
+    });
+
+    const range = expensesApi.setDateRange.mock.calls[0][0];
+    expect(dayjs(range.start).format("YYYY-MM-DD")).toBe("2026-07-01");
+    expect(dayjs(range.end).format("YYYY-MM-DD")).toBe("2026-07-31");
   });
 
   it("debounces non-empty search queries and refetches blank ones", () => {
