@@ -17,16 +17,20 @@ const lightTheme = {
       storm: "#7289E8",
     },
   },
+  gradients: {
+    statCard: ["#FFFFFF", "#EFECFB"],
+    chartPanel: ["#FFFFFF", "#EAE5FF"],
+  },
   gap: (v: number) => v * 8,
 } as const;
 
 const darkTheme = {
   colors: {
     background: "#111017",
-    foreground: "#1B1924",
+    foreground: "#181C27",
     typography: "#F5F3FA",
-    dimmed: "#312E3B",
-    tint: "#A7A1B5",
+    dimmed: "#2F3545",
+    tint: "#A4ABBC",
     activeTint: "#969BFF",
     link: "#AAB6FF",
     accents: {
@@ -36,6 +40,10 @@ const darkTheme = {
       grass: "#B29BFF",
       storm: "#93A7FF",
     },
+  },
+  gradients: {
+    statCard: ["#252B3C", "#1A1D2A"],
+    chartPanel: ["#25283A", "#171923"],
   },
   gap: (v: number) => v * 8,
 } as const;

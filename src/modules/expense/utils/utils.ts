@@ -4,13 +4,11 @@ export function getFriendlyDay(date: dayjs.Dayjs): string {
   const today = dayjs();
   const diff = date.startOf("day").diff(today.startOf("day"), "day");
 
-  if (diff === 0) return `hari ini, ${date.format("D MMM")}`.toLowerCase();
-  if (diff === -1) return `kemarin, ${date.format("D MMM")}`.toLowerCase();
-  if (diff === -2) return `2 hari lalu, ${date.format("D MMM")}`.toLowerCase();
+  if (diff === 0) return `hari ini, ${date.format("dddd D MMM")}`.toLowerCase();
+  if (diff === -1) return `kemarin, ${date.format("dddd D MMM")}`.toLowerCase();
   if (diff === -7)
-    return `seminggu lalu, ${date.format("D MMM")}`.toLowerCase();
-  if (diff === 1) return `besok, ${date.format("D MMM")}`.toLowerCase();
-  if (diff === 2) return `lusa, ${date.format("D MMM")}`.toLowerCase();
+    return `minggu lalu, ${date.format("dddd D MMM")}`.toLowerCase();
+  if (diff === 1) return `besok, ${date.format("dddd D MMM")}`.toLowerCase();
 
   return date.format("dddd D MMM").toLowerCase();
 }

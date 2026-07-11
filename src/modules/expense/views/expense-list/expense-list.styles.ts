@@ -2,8 +2,24 @@ import { commonStyles, radius, spacing, typography } from "@/core/theme";
 import { StyleSheet } from "react-native-unistyles";
 
 export const styles = StyleSheet.create((theme) => ({
-  list: {
+  screen: {
+    ...commonStyles.flex,
     backgroundColor: theme.colors.background,
+  },
+  ambientBackground: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  ambientSvg: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  list: {
+    backgroundColor: "transparent",
+  },
+  listHeaderComponent: {
+    paddingBottom: spacing.l,
+  },
+  listViewport: {
+    ...commonStyles.flex,
   },
   containerFields: {
     backgroundColor: theme.colors.dimmed,
@@ -109,14 +125,14 @@ export const styles = StyleSheet.create((theme) => ({
   },
   headerContainer: {
     ...commonStyles.rowCenterV,
+    borderRadius: radius.s,
     backgroundColor: theme.colors.background,
-    paddingTop: spacing.l,
-    paddingBottom: 10,
+    paddingVertical: spacing.s,
     paddingHorizontal: spacing.m,
   },
   listContentContainer: {
     ...commonStyles.pad,
-    backgroundColor: theme.colors.background,
+    backgroundColor: "transparent",
     paddingTop: 0,
     paddingBottom: 100,
   },
@@ -148,10 +164,23 @@ export const styles = StyleSheet.create((theme) => ({
     ...typography.lowEmphasize,
   },
   containerInfo: {
+    ...commonStyles.radius,
+    ...commonStyles.overflowHidden,
+    backgroundColor: theme.colors.foreground,
+    borderColor: theme.colors.dimmed,
+    borderWidth: StyleSheet.hairlineWidth,
+    elevation: 1,
+    shadowColor: theme.colors.typography,
+    shadowOffset: {
+      height: 5,
+      width: 0,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+  },
+  containerInfoGradient: {
     ...commonStyles.gap,
     ...commonStyles.pad,
-    ...commonStyles.radius,
-    backgroundColor: theme.colors.foreground,
     paddingTop: spacing.m,
     paddingBottom: 14,
   },
@@ -164,8 +193,8 @@ export const styles = StyleSheet.create((theme) => ({
     ...typography.description,
   },
   bar: {
-    borderTopLeftRadius: 8,
-    borderTopRightRadius: 8,
+    borderTopLeftRadius: 10,
+    borderTopRightRadius: 10,
     borderWidth: 1,
     borderColor: theme.colors.dimmed,
   },
@@ -248,11 +277,20 @@ export const styles = StyleSheet.create((theme) => ({
     ...commonStyles.flex,
     ...commonStyles.radius,
     backgroundColor: theme.colors.foreground,
-    gap: spacing.xs,
+    borderColor: theme.colors.dimmed,
+    borderWidth: StyleSheet.hairlineWidth,
+    elevation: 1,
+    gap: spacing["2xs"],
+    overflow: "hidden",
     paddingVertical: 10,
     paddingHorizontal: spacing.m,
-    borderWidth: 1,
-    borderColor: theme.colors.dimmed,
+    shadowColor: theme.colors.typography,
+    shadowOffset: {
+      height: 3,
+      width: 0,
+    },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
   },
   containerStats: {
     ...commonStyles.row,

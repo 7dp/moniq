@@ -61,6 +61,7 @@ const style = StyleSheet.create((theme) => ({
   lastItemStyle: {
     borderBottomLeftRadius: radius.md,
     borderBottomRightRadius: radius.md,
+    marginBottom: spacing.m,
   },
   dateText: {
     ...typography.heading5,
@@ -68,10 +69,8 @@ const style = StyleSheet.create((theme) => ({
   },
   nameText: {
     ...typography.heading4,
-    ...typography.semibold,
   },
   amountText: {
     ...typography.heading5,
-    ...typography.semibold,
   },
 }));

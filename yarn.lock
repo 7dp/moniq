@@ -1524,10 +1524,10 @@
     "@jridgewell/resolve-uri" "^3.1.0"
     "@jridgewell/sourcemap-codec" "^1.4.14"
 
-"@legendapp/list@3.0.0-beta.53":
-  version "3.0.0-beta.53"
-  resolved "https://registry.yarnpkg.com/@legendapp/list/-/list-3.0.0-beta.53.tgz#505ad1bfb80acbcc07ada9fd06628214461a923a"
-  integrity sha512-Oqf5ZGM0zGi7ltDoqjO7BSoH1nFcevBheLy8Mvqu/0KAT0iJv8S2wWSA4Tv4ei6a1cW5ihFl4IOzJKc1N96cAA==
+"@legendapp/list@^3.3.2":
+  version "3.3.2"
+  resolved "https://registry.yarnpkg.com/@legendapp/list/-/list-3.3.2.tgz#ee3329255a143e6cb64de712a6a52960f85cac9e"
+  integrity sha512-wAw961e9PjWECXne68IVIWCUgPGrJGJySojEUFuVNICSqXKqzYSN7tA4r7SI3KVquto30Xb7PE+ZgdRZjwsOOQ==
   dependencies:
     use-sync-external-store "^1.5.0"
 

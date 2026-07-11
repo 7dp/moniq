@@ -85,6 +85,16 @@ const styles = StyleSheet.create((theme) => ({
   container: {
     position: "absolute",
     right: spacing.l,
+    borderRadius: 10,
+    boxShadow: [
+      {
+        color: theme.colors.activeTint,
+        blurRadius: 10,
+        offsetY: 3,
+        offsetX: 0,
+        spreadDistance: 0,
+      },
+    ],
   },
   fab: {
     ...commonStyles.overflowHidden,
@@ -99,6 +109,6 @@ const styles = StyleSheet.create((theme) => ({
     },
     shadowOpacity: 0.2,
     shadowRadius: 5,
-    elevation: 5,
+    
   },
 }));

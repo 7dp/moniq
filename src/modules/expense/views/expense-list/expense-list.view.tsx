@@ -20,9 +20,11 @@ import BottomSheet, {
   BottomSheetView,
   useBottomSheetSpringConfigs,
 } from "@gorhom/bottom-sheet";
+import { useHeaderHeight } from "@react-navigation/elements";
 import dayjs from "dayjs";
+import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import { Controller } from "react-hook-form";
 import { Text, TouchableOpacity, View, ViewStyle } from "react-native";
 import DatePicker from "react-native-date-picker";
@@ -33,6 +35,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useUnistyles } from "react-native-unistyles";
 import { getFormatShortID, getFormattedAmount } from "../../utils";
 import {
@@ -48,6 +51,11 @@ import {
   ListItem,
   useExpenseListViewModel,
 } from "./expense-list.view-model";
+
+const GRADIENT_START = { x: 0, y: 0 };
+const GRADIENT_END = { x: 1, y: 1 };
+const RADIAL_GLOW_ID = "expense-list-radial-glow";
+const RADIAL_EMITTER_ID = "expense-list-radial-emitter";
 
 function ListHeader({ data, onPress }: { data: Header; onPress: () => void }) {
   const { theme } = useUnistyles();
@@ -76,6 +84,7 @@ export function ExpenseListView() {
   const { theme, rt } = useUnistyles();
   const vm = useExpenseListViewModel();
   const navigation = useNavigation();
+  const headerHeight = useHeaderHeight();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const isDarkTheme = rt.themeName === "dark";
   const datePickerTheme = isDarkTheme ? "dark" : "light";
@@ -250,18 +259,28 @@ export function ExpenseListView() {
         <View style={styles.containerStats}>
           {/* Today spent */}
           {vm.isCurrentMonth() && (
-            <View style={styles.cardMonthStats}>
+            <LinearGradient
+              colors={theme.gradients.statCard}
+              start={GRADIENT_START}
+              end={GRADIENT_END}
+              style={styles.cardMonthStats}
+            >
               <Text style={[typography.heading5, typography.lowEmphasize]}>
                 EXP HARI INI
               </Text>
               <Text style={typography.heading3}>
                 {getFormatShortID(vm.dashboardStats.todayAmount)}
               </Text>
-            </View>
+            </LinearGradient>
           )}
 
           {/* Month spent */}
-          <View style={styles.cardMonthStats}>
+          <LinearGradient
+            colors={theme.gradients.statCard}
+            start={GRADIENT_START}
+            end={GRADIENT_END}
+            style={styles.cardMonthStats}
+          >
             <Text
               style={[
                 typography.heading5,
@@ -274,185 +293,205 @@ export function ExpenseListView() {
             <Text style={typography.heading3}>
               {getFormatShortID(vm.dashboardStats.monthAmount)}
             </Text>
-          </View>
+          </LinearGradient>
 
           {/* Avg month spent */}
-          <View style={styles.cardMonthStats}>
+          <LinearGradient
+            colors={theme.gradients.statCard}
+            start={GRADIENT_START}
+            end={GRADIENT_END}
+            style={styles.cardMonthStats}
+          >
             <Text style={[typography.heading5, typography.lowEmphasize]}>
               AVG/HARI
             </Text>
             <Text style={typography.heading3}>
               {getFormatShortID(vm.dashboardStats.averageDailyAmount)}
             </Text>
-          </View>
+          </LinearGradient>
         </View>
 
         <SquircleView style={styles.containerInfo}>
-          <View style={styles.containerMonthHeader}>
-            <View style={styles.containerMonthTitle}>
-              <Text
-                style={[
-                  typography.heading4,
-                  typography.bold,
-                  typography.uppercase,
-                ]}
-              >
-                {vm.getMonthTitle()}
-              </Text>
-              <Text style={[typography.heading5, typography.description]}>
-                {vm.shouldShowWeekNumber() ? (
-                  <Text style={[typography.heading5, typography.description]}>
-                    {"minggu ke "}
-                    <Text
-                      style={[
-                        typography.heading5,
-                        typography.description,
-                        typography.semibold,
-                      ]}
-                    >
-                      {vm.getWeekOfMonth()}
-                    </Text>
-                    {", hari ke "}
-                    <Text
-                      style={[
-                        typography.heading5,
-                        typography.description,
-                        typography.semibold,
-                      ]}
-                    >
-                      {vm.getDayOfMonth()}
-                    </Text>
-                  </Text>
-                ) : (
-                  dayjs(vm.dateRange.start).fromNow()
-                )}
-              </Text>
-            </View>
-
-            {!vm.isCurrentMonth() && (
-              <TouchableOpacity
-                onPress={vm.backToCurrentMonth}
-                style={styles.buttonCurrentMonth}
-                hitSlop={13}
-              >
-                <Feather
-                  name="calendar"
-                  size={14}
-                  color={theme.colors.activeTint}
-                />
-                <Text style={styles.buttonCurrentMonthText}>
-                  back to {dayjs().format("MMM").toLocaleLowerCase()}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          <View style={styles.chartRootContainer}>
-            <SquircleView style={styles.chartContainer}>
-              <BarChart
-                data={vm.chartData}
-                adjustToWidth
-                animationDuration={300}
-                barStyle={styles.bar}
-                endSpacing={spacing.s}
-                formatYLabel={(label) => getFormatShortID(parseInt(label))}
-                frontColor={theme.colors.accents.storm}
-                gradientColor={theme.colors.accents.storm}
-                height={170}
-                isAnimated
-                leftShiftForLastIndexTooltip={75}
-                leftShiftForTooltip={20}
-                noOfSections={5}
-                parentWidth={windowWidth - 70}
-                renderTooltip={renderChartTooltip}
-                rulesColor={theme.colors.dimmed}
-                rulesType="solid"
-                showGradient
-                trimYAxisAtTop
-                xAxisColor={theme.colors.dimmed}
-                xAxisLabelTextStyle={styles.xAxisText}
-                xAxisTextNumberOfLines={1}
-                yAxisColor={"transparent"}
-                yAxisExtraHeight={56}
-                yAxisLabelSuffix={vm.totalSpending > 0 ? undefined : "k"}
-                yAxisSide={yAxisSides.RIGHT}
-                yAxisTextNumberOfLines={1}
-                yAxisTextStyle={styles.yAxisText}
-              />
-            </SquircleView>
-
-            <View style={[commonStyles.gap, commonStyles.rowCenterV]}>
-              <TouchableOpacity
-                onPress={() => vm.handleChangeMonth("prev")}
-                style={styles.buttonPrevNextMonth}
-              >
-                <Feather
-                  name="chevron-left"
-                  size={20}
-                  color={theme.colors.typography}
-                  style={styles.buttonPrevMonth}
-                />
-                <View style={[commonStyles.flex, commonStyles.itemsStart]}>
-                  <Text
-                    style={[
-                      typography.heading5,
-                      typography.semibold,
-                      { includeFontPadding: false },
-                    ]}
-                  >
-                    {dayjs(vm.dateRange.start)
-                      .subtract(1, "month")
-                      .format("MMM")
-                      .toLocaleUpperCase()}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-
-              <View style={[commonStyles.colCenter, commonStyles.flex]}>
+          <LinearGradient
+            colors={theme.gradients.chartPanel}
+            start={GRADIENT_START}
+            end={GRADIENT_END}
+            style={styles.containerInfoGradient}
+          >
+            <View style={styles.containerMonthHeader}>
+              <View style={styles.containerMonthTitle}>
                 <Text
-                  numberOfLines={1}
-                  style={[typography.heading4, typography.lowEmphasize]}
+                  style={[
+                    typography.heading4,
+                    typography.bold,
+                    typography.uppercase,
+                  ]}
                 >
-                  {vm.getMonthTitle().toLocaleUpperCase()}
+                  {vm.getMonthTitle()}
+                </Text>
+                <Text style={[typography.heading5, typography.description]}>
+                  {vm.shouldShowWeekNumber() ? (
+                    <Text style={[typography.heading5, typography.description]}>
+                      {"minggu ke "}
+                      <Text
+                        style={[
+                          typography.heading5,
+                          typography.description,
+                          typography.semibold,
+                        ]}
+                      >
+                        {vm.getWeekOfMonth()}
+                      </Text>
+                      {", hari ke "}
+                      <Text
+                        style={[
+                          typography.heading5,
+                          typography.description,
+                          typography.semibold,
+                        ]}
+                      >
+                        {vm.getDayOfMonth()}
+                      </Text>
+                    </Text>
+                  ) : (
+                    dayjs(vm.dateRange.start).fromNow()
+                  )}
                 </Text>
               </View>
 
-              <TouchableOpacity
-                onPress={() => vm.handleChangeMonth("next")}
-                style={styles.buttonPrevNextMonth}
-              >
-                <View style={[commonStyles.flex, commonStyles.itemsEnd]}>
+              {!vm.isCurrentMonth() && (
+                <TouchableOpacity
+                  onPress={vm.backToCurrentMonth}
+                  style={styles.buttonCurrentMonth}
+                  hitSlop={13}
+                >
+                  <Feather
+                    name="calendar"
+                    size={14}
+                    color={theme.colors.activeTint}
+                  />
+                  <Text style={styles.buttonCurrentMonthText}>
+                    back to {dayjs().format("MMM").toLocaleLowerCase()}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            <View style={styles.chartRootContainer}>
+              <SquircleView style={styles.chartContainer}>
+                <BarChart
+                  data={vm.chartData}
+                  adjustToWidth
+                  animationDuration={300}
+                  barStyle={styles.bar}
+                  endSpacing={spacing.s}
+                  initialSpacing={spacing.m}
+                  formatYLabel={(label) => getFormatShortID(parseInt(label))}
+                  frontColor={theme.colors.activeTint}
+                  gradientColor={theme.colors.accents.storm}
+                  height={130}
+                  barWidth={38}
+                  spacing={15}
+                  barBorderTopLeftRadius={10}
+                  barBorderTopRightRadius={10}
+                  isAnimated
+                  leftShiftForLastIndexTooltip={75}
+                  leftShiftForTooltip={20}
+                  noOfSections={4}
+                  parentWidth={windowWidth - 70}
+                  renderTooltip={renderChartTooltip}
+                  rulesColor={theme.colors.dimmed}
+                  rulesType="solid"
+                  showGradient
+                  trimYAxisAtTop
+                  xAxisColor={theme.colors.dimmed}
+                  xAxisLabelTextStyle={styles.xAxisText}
+                  xAxisTextNumberOfLines={1}
+                  yAxisColor={"transparent"}
+                  yAxisExtraHeight={56}
+                  yAxisLabelSuffix={vm.totalSpending > 0 ? undefined : "k"}
+                  yAxisSide={yAxisSides.RIGHT}
+                  yAxisTextNumberOfLines={1}
+                  yAxisTextStyle={styles.yAxisText}
+                />
+              </SquircleView>
+
+              <View style={[commonStyles.gap, commonStyles.rowCenterV]}>
+                <TouchableOpacity
+                  onPress={() => vm.handleChangeMonth("prev")}
+                  style={styles.buttonPrevNextMonth}
+                >
+                  <Feather
+                    name="chevron-left"
+                    size={20}
+                    color={theme.colors.typography}
+                    style={styles.buttonPrevMonth}
+                  />
+                  <View style={[commonStyles.flex, commonStyles.itemsStart]}>
+                    <Text
+                      style={[
+                        typography.heading5,
+                        typography.semibold,
+                        { includeFontPadding: false },
+                      ]}
+                    >
+                      {dayjs(vm.dateRange.start)
+                        .subtract(1, "month")
+                        .format("MMM")
+                        .toLocaleUpperCase()}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+
+                <View style={[commonStyles.colCenter, commonStyles.flex]}>
                   <Text
-                    style={[
-                      typography.heading5,
-                      typography.semibold,
-                      { includeFontPadding: false },
-                    ]}
+                    numberOfLines={1}
+                    style={[typography.heading4, typography.lowEmphasize]}
                   >
-                    {dayjs(vm.dateRange.start)
-                      .add(1, "month")
-                      .format("MMM")
-                      .toLocaleUpperCase()}
+                    {vm.getMonthTitle().toLocaleUpperCase()}
                   </Text>
                 </View>
-                <Feather
-                  name="chevron-right"
-                  size={20}
-                  color={theme.colors.typography}
-                  style={styles.buttonNextMonth}
-                />
-              </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => vm.handleChangeMonth("next")}
+                  style={styles.buttonPrevNextMonth}
+                >
+                  <View style={[commonStyles.flex, commonStyles.itemsEnd]}>
+                    <Text
+                      style={[
+                        typography.heading5,
+                        typography.semibold,
+                        { includeFontPadding: false },
+                      ]}
+                    >
+                      {dayjs(vm.dateRange.start)
+                        .add(1, "month")
+                        .format("MMM")
+                        .toLocaleUpperCase()}
+                    </Text>
+                  </View>
+                  <Feather
+                    name="chevron-right"
+                    size={20}
+                    color={theme.colors.typography}
+                    style={styles.buttonNextMonth}
+                  />
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
+          </LinearGradient>
         </SquircleView>
       </View>
     ),
     [
       renderChartTooltip,
       theme.colors.accents.storm,
+      theme.colors.activeTint,
       theme.colors.dimmed,
       theme.colors.tint,
       theme.colors.typography,
+      theme.gradients.chartPanel,
+      theme.gradients.statCard,
       vm.chartData,
       vm.totalSpending,
     ],
@@ -460,7 +499,8 @@ export function ExpenseListView() {
 
   useEffect(() => {
     navigation.setOptions({
-      headerStyle: { backgroundColor: theme.colors.background },
+      headerTransparent: true,
+      headerStyle: { backgroundColor: "transparent" },
       headerTitleStyle: {
         ...typography.bold,
         color: theme.colors.typography,
@@ -478,36 +518,113 @@ export function ExpenseListView() {
         </TouchableOpacity>
       ),
     });
-  }, [navigation, theme.colors.background, theme.colors.typography]);
+  }, [navigation, theme.colors.typography]);
 
   const animatedSearchSheetIndex = useSharedValue<number>(0);
   const animatedSearchSheetPos = useSharedValue<number>(windowHeight);
 
   const keyExtractor = useCallback((item: ListItem) => item.id, []);
+  const listViewportStyle = useMemo(
+    () => ({
+      ...styles.listViewport,
+      paddingTop: headerHeight,
+    }),
+    [headerHeight],
+  );
 
   return (
-    <View style={commonStyles.flex}>
+    <View style={styles.screen}>
       <StatusBar animated style={statusBarStyle} />
-      <List
-        ref={vm.listRef}
-        isLoading={false}
-        isRefreshing={false}
-        listProps={{
-          renderItem,
-          data: vm.groupedExpenses,
-          keyExtractor,
-          getItemType,
-          stickyHeaderIndices: vm.stickyIndices,
-          ItemSeparatorComponent: renderListItemSeparator,
-          ListFooterComponent:
-            vm.groupedExpenses.length > 0 ? renderListFooter : null,
-          contentContainerStyle: styles.listContentContainer,
-          ListHeaderComponent: renderListHeader,
-          style: styles.list,
-        }}
-        refreshFn={vm.handlePullRefresh}
-        setPage={vm.setPage}
-      />
+      <View pointerEvents="none" style={styles.ambientBackground}>
+        <Svg
+          height="100%"
+          preserveAspectRatio="none"
+          style={styles.ambientSvg}
+          width="100%"
+        >
+          <Defs>
+            <RadialGradient
+              id={RADIAL_GLOW_ID}
+              cx="42%"
+              cy="-2%"
+              rx="118%"
+              ry="58%"
+              fx="34%"
+              fy="-8%"
+            >
+              <Stop
+                offset="0%"
+                stopColor={theme.colors.activeTint}
+                stopOpacity={isDarkTheme ? 0.32 : 0.18}
+              />
+              <Stop
+                offset="52%"
+                stopColor={theme.colors.accents.storm}
+                stopOpacity={isDarkTheme ? 0.16 : 0.1}
+              />
+              <Stop
+                offset="100%"
+                stopColor={theme.colors.background}
+                stopOpacity={0}
+              />
+            </RadialGradient>
+            <RadialGradient
+              id={RADIAL_EMITTER_ID}
+              cx="34%"
+              cy="-8%"
+              rx="34%"
+              ry="20%"
+              fx="34%"
+              fy="-8%"
+            >
+              <Stop
+                offset="0%"
+                stopColor={theme.colors.activeTint}
+                stopOpacity={isDarkTheme ? 0.82 : 0.46}
+              />
+              <Stop
+                offset="46%"
+                stopColor={theme.colors.accents.storm}
+                stopOpacity={isDarkTheme ? 0.18 : 0.1}
+              />
+              <Stop
+                offset="100%"
+                stopColor={theme.colors.background}
+                stopOpacity={0}
+              />
+            </RadialGradient>
+          </Defs>
+          <Rect height="100%" width="100%" fill={`url(#${RADIAL_GLOW_ID})`} />
+          <Rect
+            height="100%"
+            width="100%"
+            fill={`url(#${RADIAL_EMITTER_ID})`}
+          />
+        </Svg>
+      </View>
+      <View style={listViewportStyle}>
+        <List
+          ref={vm.listRef}
+          isLoading={false}
+          isRefreshing={false}
+          listProps={{
+            renderItem,
+            data: vm.groupedExpenses,
+            keyExtractor,
+            getItemType,
+            stickyHeaderIndices: vm.stickyIndices,
+            ItemSeparatorComponent: renderListItemSeparator,
+            ListFooterComponent:
+              vm.groupedExpenses.length > 0 ? renderListFooter : null,
+            contentContainerStyle: styles.listContentContainer,
+            ListHeaderComponent: renderListHeader,
+            ListHeaderComponentStyle: styles.listHeaderComponent,
+            style: styles.list,
+          }}
+          refreshFn={vm.handlePullRefresh}
+          setPage={vm.setPage}
+        />
+      </View>
 
       <AddButton
         animatedIndex={animatedSearchSheetIndex}
@@ -670,7 +787,7 @@ export function ExpenseListView() {
           >
             <View style={[commonStyles.row, commonStyles.gap]}>
               <View style={styles.containerDayTotal}>
-                <Text style={[typography.heading4, typography.bold]}>
+                <Text style={[typography.heading5, typography.bold]}>
                   {vm.openedDayDetail?.displayDate.toLocaleUpperCase()}
                 </Text>
                 <Text style={styles.headerTotalSpendText}>

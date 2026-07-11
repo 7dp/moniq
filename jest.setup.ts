@@ -16,6 +16,10 @@ jest.mock("react-native-unistyles", () => {
         storm: "#8E9BC7",
       },
     },
+    gradients: {
+      statCard: ["#FFFFFF", "#EFECFB"],
+      chartPanel: ["#FFFFFF", "#EAE5FF"],
+    },
     gap: (value: number) => value * 8,
   };
 
@@ -73,6 +77,10 @@ jest.mock("@expo/vector-icons", () => {
   };
 });
 
+jest.mock("@react-navigation/elements", () => ({
+  useHeaderHeight: () => 96,
+}));
+
 jest.mock("expo-haptics", () => ({
   ImpactFeedbackStyle: {
     Medium: "Medium",
@@ -87,6 +95,33 @@ jest.mock("expo-status-bar", () => {
 
   return {
     StatusBar: (props: any) => React.createElement(View, props),
+  };
+});
+
+jest.mock("expo-linear-gradient", () => {
+  const React = require("react");
+  const { View } = require("react-native");
+
+  return {
+    LinearGradient: (props: any) =>
+      React.createElement(View, props, props.children),
+  };
+});
+
+jest.mock("react-native-svg", () => {
+  const React = require("react");
+  const { View } = require("react-native");
+
+  const SvgComponent = (props: any) =>
+    React.createElement(View, props, props.children);
+
+  return {
+    __esModule: true,
+    default: SvgComponent,
+    Defs: SvgComponent,
+    RadialGradient: SvgComponent,
+    Rect: SvgComponent,
+    Stop: SvgComponent,
   };
 });
 

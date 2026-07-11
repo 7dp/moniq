@@ -23,9 +23,7 @@ describe("expense-list components", () => {
   it("formats item dates through the item view model", () => {
     const vm = useItemViewModel();
 
-    expect(vm.getFormattedDate("2026-07-06T10:15:00.000")).toBe(
-      "monday 6 jul, 10:15"
-    );
+    expect(vm.getFormattedDate("2026-07-06T10:15:00.000")).toBe("10:15");
   });
 
   it("renders an expense item and forwards press events", () => {
@@ -43,7 +41,7 @@ describe("expense-list components", () => {
 
     expect(getByText("Kopi")).toBeTruthy();
     expect(getByText(/^Rp\s12\.500$/)).toBeTruthy();
-    expect(getByText("monday 6 jul, 10:15")).toBeTruthy();
+    expect(getByText("10:15")).toBeTruthy();
 
     const touchable = UNSAFE_getByType(TouchableOpacity);
     fireEvent.press(touchable);

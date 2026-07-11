@@ -1,4 +1,4 @@
-import { commonStyles, spacing, typography } from "@/core/theme";
+import { commonStyles, typography } from "@/core/theme";
 import { Feather } from "@expo/vector-icons";
 import { Text, TouchableOpacity } from "react-native";
 import SquircleView from "react-native-fast-squircle";
@@ -16,7 +16,7 @@ export function SearchButton({ onPress }: Props) {
       <TouchableOpacity
         activeOpacity={0.5}
         onPress={onPress}
-        style={styles.root}
+        style={styles.touchable}
       >
         <Feather name="search" size={17} color={theme.colors.tint} />
         <Text style={styles.title}>search</Text>
@@ -28,23 +28,30 @@ export function SearchButton({ onPress }: Props) {
 const styles = StyleSheet.create((theme) => ({
   squircleContainer: {
     ...commonStyles.selfCenter,
-    borderColor: theme.colors.dimmed,
+    ...commonStyles.bg,
     borderRadius: 50,
-    borderWidth: StyleSheet.hairlineWidth,
-    elevation: 1,
     marginBottom: 7,
     overflow: "hidden",
+    boxShadow: [
+      {
+        color: theme.colors.activeTint,
+        blurRadius: 7,
+        offsetY: 1.5,
+        offsetX: 0,
+        spreadDistance: -1,
+      },
+    ],
   },
-
   title: {
     ...typography.heading5,
+    ...typography.lowEmphasize,
     fontSize: 15,
-    ...typography.description,
+    includeFontPadding: false,
   },
-  root: {
+  touchable: {
     ...commonStyles.rowCenterV,
     backgroundColor: theme.colors.foreground,
-    gap: spacing.xs,
+    gap: 5,
     paddingLeft: 13,
     paddingRight: 14,
     paddingVertical: 5,

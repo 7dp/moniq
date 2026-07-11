@@ -303,7 +303,7 @@ export function useExpenseListViewModel() {
     }
 
     bottomSheetRef.current?.dismiss();
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   }
 
   async function handleSaveExpense() {
@@ -323,13 +323,14 @@ export function useExpenseListViewModel() {
   }
 
   async function removeItem(item: Expense) {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     await expenses.remove(item);
   }
 
   async function handleItemLongPress(item: Expense) {
     Alert.alert(
       "Hapus item ini?",
-      "Btw, akan dihapus permanen ya",
+      "Item tidak akan dapat di-recover",
       [
         {
           text: "Batal",
@@ -343,11 +344,10 @@ export function useExpenseListViewModel() {
       ],
       {
         cancelable: true,
-        userInterfaceStyle: "light",
       },
     );
 
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   }
 
   function handleSheetChanges(index: number) {

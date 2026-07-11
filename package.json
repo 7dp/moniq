@@ -13,7 +13,7 @@
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
     "@gorhom/bottom-sheet": "^5.2.14",
-    "@legendapp/list": "3.0.0-beta.53",
+    "@legendapp/list": "^3.3.2",
     "@notifee/react-native": "^9.1.8",
     "@op-engineering/op-sqlite": "^15.2.2",
     "@react-navigation/native": "^7.1.18",

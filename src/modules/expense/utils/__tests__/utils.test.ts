@@ -19,12 +19,12 @@ describe("expense utils", () => {
   });
 
   it.each([
-    [today, "hari ini, 6 jul"],
-    [today.subtract(1, "day"), "kemarin, 5 jul"],
-    [today.subtract(2, "day"), "2 hari lalu, 4 jul"],
-    [today.subtract(7, "day"), "seminggu lalu, 29 jun"],
-    [today.add(1, "day"), "besok, 7 jul"],
-    [today.add(2, "day"), "lusa, 8 jul"],
+    [today, "hari ini, monday 6 jul"],
+    [today.subtract(1, "day"), "kemarin, sunday 5 jul"],
+    [today.subtract(2, "day"), "saturday 4 jul"],
+    [today.subtract(7, "day"), "minggu lalu, monday 29 jun"],
+    [today.add(1, "day"), "besok, tuesday 7 jul"],
+    [today.add(2, "day"), "wednesday 8 jul"],
   ])("formats relative day labels", (date, expected) => {
     expect(getFriendlyDay(date)).toBe(expected);
   });

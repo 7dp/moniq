@@ -144,7 +144,7 @@ describe("useExpenseListViewModel", () => {
       );
     });
     expect(Haptics.impactAsync).toHaveBeenCalledWith(
-      Haptics.ImpactFeedbackStyle.Soft
+      Haptics.ImpactFeedbackStyle.Medium
     );
   });
 
@@ -194,8 +194,13 @@ describe("useExpenseListViewModel", () => {
     });
 
     expect(expensesApi.remove).toHaveBeenCalledWith(expenseB);
-    expect(Haptics.impactAsync).toHaveBeenCalledWith(
-      Haptics.ImpactFeedbackStyle.Heavy
+    expect(Haptics.impactAsync).toHaveBeenNthCalledWith(
+      1,
+      Haptics.ImpactFeedbackStyle.Medium
+    );
+    expect(Haptics.impactAsync).toHaveBeenNthCalledWith(
+      2,
+      Haptics.ImpactFeedbackStyle.Medium
     );
   });
 
