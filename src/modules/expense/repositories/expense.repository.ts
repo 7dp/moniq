@@ -85,7 +85,6 @@ export const ExpenseRepository = {
       `SELECT COALESCE(SUM(amount), 0) as total 
       FROM expenses 
       WHERE date >= ? AND date <= ?
-      ORDER BY date ASC
       `,
       [start, end]
     );
@@ -128,13 +127,13 @@ export const ExpenseRepository = {
     SELECT e.*
     FROM expenses_fts
     JOIN expenses e ON e.id = expenses_fts.rowid
-    WHERE expenses_fts MATCH '${ftsQuery}'
+    WHERE expenses_fts MATCH ?
       AND e.date >= ?
       AND e.date <= ?
     ORDER BY bm25(expenses_fts), e.date DESC
     `;
 
-    const result = await db.execute(sql, [start, end]);
+    const result = await db.execute(sql, [ftsQuery, start, end]);
     return result.rows as Expense[];
   },
 };

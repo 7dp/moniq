@@ -181,8 +181,8 @@ describe("ExpenseRepository", () => {
     );
 
     expect(db.execute).toHaveBeenCalledWith(
-      expect.stringContaining("expenses_fts MATCH 'makan* AND siang*'"),
-      ["2025-01-01", "2025-01-31"]
+      expect.stringContaining("expenses_fts MATCH ?"),
+      ["makan* AND siang*", "2025-01-01", "2025-01-31"]
     );
     expect(data).toEqual([{ id: 1, ...mockExpense }]);
   });

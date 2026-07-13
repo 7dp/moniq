@@ -28,20 +28,26 @@ export default function App() {
   const [ready, setReady] = useState(false);
 
   async function handleOnNavigationReady() {
-    SplashScreen.hide();
+    await SplashScreen.hideAsync();
   }
 
   useEffect(() => {
-    (async () => {
-      try {
-        await initExpenses();
-        await initNotification();
-        setReady(true);
-      } catch (e) {
-        console.log(e);
-      }
-    })();
+    initExpenses()
+      .then(() => setReady(true))
+      .catch(console.error);
   }, []);
+
+  useEffect(() => {
+    if (!ready) {
+      return;
+    }
+
+    const task = requestIdleCallback(() => {
+      initNotification().catch(console.error);
+    });
+
+    return () => cancelIdleCallback(task);
+  }, [ready]);
 
   useEffect(() => {
     async function activate() {

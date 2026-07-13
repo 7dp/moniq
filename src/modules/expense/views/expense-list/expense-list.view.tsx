@@ -24,9 +24,9 @@ import { useHeaderHeight } from "@react-navigation/elements";
 import dayjs from "dayjs";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
 import { Controller } from "react-hook-form";
-import { Text, TouchableOpacity, View, ViewStyle } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import DatePicker from "react-native-date-picker";
 import SquircleView from "react-native-fast-squircle";
 import { BarChart, yAxisSides } from "react-native-gifted-charts";
@@ -57,7 +57,13 @@ const GRADIENT_END = { x: 1, y: 1 };
 const RADIAL_GLOW_ID = "expense-list-radial-glow";
 const RADIAL_EMITTER_ID = "expense-list-radial-emitter";
 
-function ListHeader({ data, onPress }: { data: Header; onPress: () => void }) {
+function ListHeader({
+  data,
+  onPress,
+}: {
+  data: Header;
+  onPress: (item: Header) => void;
+}) {
   const { theme } = useUnistyles();
 
   return (
@@ -67,7 +73,7 @@ function ListHeader({ data, onPress }: { data: Header; onPress: () => void }) {
       </Text>
 
       <TouchableOpacity
-        onPress={onPress}
+        onPress={() => onPress(data)}
         style={styles.headerTotalSpendContainer}
         hitSlop={15}
       >
@@ -89,49 +95,64 @@ export function ExpenseListView() {
   const isDarkTheme = rt.themeName === "dark";
   const datePickerTheme = isDarkTheme ? "dark" : "light";
   const statusBarStyle = isDarkTheme ? "light" : "dark";
+  const isCurrentMonth = vm.isCurrentMonth();
+  const monthTitle = vm.getMonthTitle();
+  const activeMonthShortLabel = dayjs(vm.dateRange.start)
+    .format("MMM")
+    .toLowerCase();
+  const previousMonthLabel = dayjs(vm.dateRange.start)
+    .subtract(1, "month")
+    .format("MMM")
+    .toLocaleUpperCase();
+  const nextMonthLabel = dayjs(vm.dateRange.start)
+    .add(1, "month")
+    .format("MMM")
+    .toLocaleUpperCase();
+  const shouldShowWeekNumber = vm.shouldShowWeekNumber();
+  const activeMonthRelativeLabel = shouldShowWeekNumber
+    ? ""
+    : dayjs(vm.dateRange.start).fromNow();
+  const currentMonthButtonLabel = dayjs().format("MMM").toLocaleLowerCase();
+  const weekOfMonth = vm.getWeekOfMonth();
+  const dayOfMonth = vm.getDayOfMonth();
+  // Gifted Charts animates bar heights only on mount, so remount only when chart values change.
+  const chartKey = `${vm.dateRange.start}:${vm.dateRange.end}:${vm.chartData
+    .map((item) => `${item.label}:${item.value}`)
+    .join("|")}`;
+  const isFebruary = dayjs(vm.dateRange.start).isSame(
+    dayjs().set("month", 1),
+    "month",
+  );
 
   const animationConfigs = useBottomSheetSpringConfigs({
     damping: 115,
     stiffness: 1200,
   });
 
-  const fabStyle: ViewStyle = {
-    ...styles.createExpenseFab,
-    marginBottom: vm.inset.bottom,
-  };
-
-  const renderItem = useCallback(
-    ({ item }: { item: ListItem }) => {
-      if (item.type === "header") {
-        return (
-          <ListHeader
-            data={item}
-            onPress={() => vm.handleSectionHeaderListPress(item)}
-          />
-        );
-      }
-
+  function renderItem({ item }: { item: ListItem }) {
+    if (item.type === "header") {
       return (
-        <Item
-          item={item.data}
-          onPress={vm.handleItemPress}
-          onLongPress={vm.handleItemLongPress}
-          isFirst={item.isFirst}
-          isLast={item.isLast}
-        />
+        <ListHeader data={item} onPress={vm.handleSectionHeaderListPress} />
       );
-    },
-    [
-      vm.handleItemPress,
-      vm.handleItemLongPress,
-      vm.handleSectionHeaderListPress,
-    ],
-  );
+    }
 
-  const getItemType = useCallback((item: ListItem) => item.type, []);
+    return (
+      <Item
+        item={item.data}
+        onPress={vm.handleItemPress}
+        onLongPress={vm.handleItemLongPress}
+        isFirst={item.isFirst}
+        isLast={item.isLast}
+      />
+    );
+  }
 
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
+  function getItemType(item: ListItem) {
+    return item.type;
+  }
+
+  function renderBackdrop(props: BottomSheetBackdropProps) {
+    return (
       <BottomSheetBackdrop
         {...props}
         opacity={0.6}
@@ -139,12 +160,11 @@ export function ExpenseListView() {
         disappearsOnIndex={-1}
         style={{ backgroundColor: theme.colors.activeTint }}
       />
-    ),
-    [theme.colors.activeTint],
-  );
+    );
+  }
 
-  const renderFooter = useCallback(
-    (props: BottomSheetFooterProps) => (
+  function renderFooter(props: BottomSheetFooterProps) {
+    return (
       <BottomSheetFooter {...props} bottomInset={vm.inset.bottom + spacing.s}>
         <View style={styles.footerContainer}>
           <SquircleView
@@ -169,12 +189,11 @@ export function ExpenseListView() {
           </SquircleView>
         </View>
       </BottomSheetFooter>
-    ),
-    [theme.colors.background, vm.inset.bottom, vm.handleSaveExpense],
-  );
+    );
+  }
 
-  const renderDayDetailSheetFooter = useCallback(
-    (props: BottomSheetFooterProps) => (
+  function renderDayDetailSheetFooter(props: BottomSheetFooterProps) {
+    return (
       <BottomSheetFooter {...props} bottomInset={vm.inset.bottom + spacing.s}>
         <View style={styles.footerContainer}>
           <SquircleView
@@ -199,66 +218,58 @@ export function ExpenseListView() {
           </SquircleView>
         </View>
       </BottomSheetFooter>
-    ),
-    [
-      theme.colors.background,
-      vm.inset.bottom,
-      vm.handleAddButtonPressOnDayDetailSheet,
-    ],
-  );
+    );
+  }
 
-  const renderListItemSeparator = useCallback(
-    ({ leadingItem }: { leadingItem: ListItem }) => {
-      if (leadingItem.type === "header") {
-        return null;
-      }
-      if (leadingItem.type === "item" && leadingItem.isLast) {
-        return null;
-      }
-      return <View style={styles.listItemSeparator} />;
-    },
-    [],
-  );
+  function renderListItemSeparator({ leadingItem }: { leadingItem: ListItem }) {
+    if (leadingItem.type === "header") {
+      return null;
+    }
+    if (leadingItem.type === "item" && leadingItem.isLast) {
+      return null;
+    }
+    return <View style={styles.listItemSeparator} />;
+  }
 
-  const renderListFooter = useCallback(
-    () => (
+  function renderListFooter() {
+    return (
       <View style={styles.listFooter}>
         <Text style={[typography.heading5, typography.description]}>
           sudah di akhir mutasi
         </Text>
       </View>
-    ),
-    [],
-  );
+    );
+  }
 
-  const renderChartTooltip = useCallback(
-    (item: { label: string; value: number }, index: number) => {
-      const startDate = parseInt(item.label.split("-")[0]);
-      const endDate = parseInt(
-        item.label.split("-").at(-1) ?? startDate.toString(),
-      );
-      const avgSpendPerDay = item.value / (endDate - startDate + 1);
+  function renderSearchHandle() {
+    return <SearchButton onPress={vm.handleSearchButtonPress} />;
+  }
 
-      return (
-        <SquircleView cornerSmoothing={1} style={styles.chartTooltip}>
-          <Text style={[typography.heading5, typography.light]}>
-            {getFormattedAmount(item.value)} total
-          </Text>
-          <Text style={[typography.heading5, { color: theme.colors.dimmed }]}>
-            Avg. {getFormatShortID(avgSpendPerDay)}/hari
-          </Text>
-        </SquircleView>
-      );
-    },
-    [theme.colors.dimmed],
-  );
+  function renderChartTooltip(item: { label: string; value: number }) {
+    const startDate = parseInt(item.label.split("-")[0]);
+    const endDate = parseInt(
+      item.label.split("-").at(-1) ?? startDate.toString(),
+    );
+    const avgSpendPerDay = item.value / (endDate - startDate + 1);
 
-  const renderListHeader = useCallback(
-    () => (
+    return (
+      <SquircleView cornerSmoothing={1} style={styles.chartTooltip}>
+        <Text style={[typography.heading5, typography.light]}>
+          {getFormattedAmount(item.value)} total
+        </Text>
+        <Text style={[typography.heading5, { color: theme.colors.dimmed }]}>
+          Avg. {getFormatShortID(avgSpendPerDay)}/hari
+        </Text>
+      </SquircleView>
+    );
+  }
+
+  function renderListHeader() {
+    return (
       <View style={commonStyles.gap}>
         <View style={styles.containerStats}>
           {/* Today spent */}
-          {vm.isCurrentMonth() && (
+          {isCurrentMonth && (
             <LinearGradient
               colors={theme.gradients.statCard}
               start={GRADIENT_START}
@@ -288,7 +299,7 @@ export function ExpenseListView() {
                 typography.uppercase,
               ]}
             >
-              EXP {dayjs(vm.dateRange.start).format("MMM").toLowerCase()}
+              EXP {activeMonthShortLabel}
             </Text>
             <Text style={typography.heading3}>
               {getFormatShortID(vm.dashboardStats.monthAmount)}
@@ -327,10 +338,10 @@ export function ExpenseListView() {
                     typography.uppercase,
                   ]}
                 >
-                  {vm.getMonthTitle()}
+                  {monthTitle}
                 </Text>
                 <Text style={[typography.heading5, typography.description]}>
-                  {vm.shouldShowWeekNumber() ? (
+                  {shouldShowWeekNumber ? (
                     <Text style={[typography.heading5, typography.description]}>
                       {"minggu ke "}
                       <Text
@@ -340,7 +351,7 @@ export function ExpenseListView() {
                           typography.semibold,
                         ]}
                       >
-                        {vm.getWeekOfMonth()}
+                        {weekOfMonth}
                       </Text>
                       {", hari ke "}
                       <Text
@@ -350,28 +361,23 @@ export function ExpenseListView() {
                           typography.semibold,
                         ]}
                       >
-                        {vm.getDayOfMonth()}
+                        {dayOfMonth}
                       </Text>
                     </Text>
                   ) : (
-                    dayjs(vm.dateRange.start).fromNow()
+                    activeMonthRelativeLabel
                   )}
                 </Text>
               </View>
 
-              {!vm.isCurrentMonth() && (
+              {!isCurrentMonth && (
                 <TouchableOpacity
                   onPress={vm.backToCurrentMonth}
                   style={styles.buttonCurrentMonth}
-                  hitSlop={13}
+                  hitSlop={15}
                 >
-                  <Feather
-                    name="calendar"
-                    size={14}
-                    color={theme.colors.activeTint}
-                  />
                   <Text style={styles.buttonCurrentMonthText}>
-                    back to {dayjs().format("MMM").toLocaleLowerCase()}
+                    back to {currentMonthButtonLabel}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -380,23 +386,23 @@ export function ExpenseListView() {
             <View style={styles.chartRootContainer}>
               <SquircleView style={styles.chartContainer}>
                 <BarChart
+                  key={chartKey}
                   data={vm.chartData}
-                  adjustToWidth
+                  adjustToWidth={isFebruary}
                   animationDuration={300}
                   barStyle={styles.bar}
-                  endSpacing={spacing.s}
+                  endSpacing={isFebruary ? 22.6 : 10}
                   initialSpacing={spacing.m}
                   formatYLabel={(label) => getFormatShortID(parseInt(label))}
                   frontColor={theme.colors.activeTint}
                   gradientColor={theme.colors.accents.storm}
                   height={130}
-                  barWidth={38}
-                  spacing={15}
+                  barWidth={isFebruary ? undefined : 38}
+                  spacing={isFebruary ? undefined : 15}
                   barBorderTopLeftRadius={10}
                   barBorderTopRightRadius={10}
                   isAnimated
                   leftShiftForLastIndexTooltip={75}
-                  leftShiftForTooltip={20}
                   noOfSections={4}
                   parentWidth={windowWidth - 70}
                   renderTooltip={renderChartTooltip}
@@ -420,6 +426,7 @@ export function ExpenseListView() {
                 <TouchableOpacity
                   onPress={() => vm.handleChangeMonth("prev")}
                   style={styles.buttonPrevNextMonth}
+                  hitSlop={15}
                 >
                   <Feather
                     name="chevron-left"
@@ -435,10 +442,7 @@ export function ExpenseListView() {
                         { includeFontPadding: false },
                       ]}
                     >
-                      {dayjs(vm.dateRange.start)
-                        .subtract(1, "month")
-                        .format("MMM")
-                        .toLocaleUpperCase()}
+                      {previousMonthLabel}
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -446,15 +450,16 @@ export function ExpenseListView() {
                 <View style={[commonStyles.colCenter, commonStyles.flex]}>
                   <Text
                     numberOfLines={1}
-                    style={[typography.heading4, typography.lowEmphasize]}
+                    style={[typography.heading5, typography.lowEmphasize]}
                   >
-                    {vm.getMonthTitle().toLocaleUpperCase()}
+                    {monthTitle.toLocaleUpperCase()}
                   </Text>
                 </View>
 
                 <TouchableOpacity
                   onPress={() => vm.handleChangeMonth("next")}
                   style={styles.buttonPrevNextMonth}
+                  hitSlop={15}
                 >
                   <View style={[commonStyles.flex, commonStyles.itemsEnd]}>
                     <Text
@@ -464,10 +469,7 @@ export function ExpenseListView() {
                         { includeFontPadding: false },
                       ]}
                     >
-                      {dayjs(vm.dateRange.start)
-                        .add(1, "month")
-                        .format("MMM")
-                        .toLocaleUpperCase()}
+                      {nextMonthLabel}
                     </Text>
                   </View>
                   <Feather
@@ -482,20 +484,8 @@ export function ExpenseListView() {
           </LinearGradient>
         </SquircleView>
       </View>
-    ),
-    [
-      renderChartTooltip,
-      theme.colors.accents.storm,
-      theme.colors.activeTint,
-      theme.colors.dimmed,
-      theme.colors.tint,
-      theme.colors.typography,
-      theme.gradients.chartPanel,
-      theme.gradients.statCard,
-      vm.chartData,
-      vm.totalSpending,
-    ],
-  );
+    );
+  }
 
   useEffect(() => {
     navigation.setOptions({
@@ -523,14 +513,28 @@ export function ExpenseListView() {
   const animatedSearchSheetIndex = useSharedValue<number>(0);
   const animatedSearchSheetPos = useSharedValue<number>(windowHeight);
 
-  const keyExtractor = useCallback((item: ListItem) => item.id, []);
-  const listViewportStyle = useMemo(
-    () => ({
-      ...styles.listViewport,
-      paddingTop: headerHeight,
-    }),
-    [headerHeight],
-  );
+  function keyExtractor(item: ListItem) {
+    return item.id;
+  }
+
+  const expenseListProps = {
+    renderItem,
+    data: vm.groupedExpenses,
+    keyExtractor,
+    getItemType,
+    stickyHeaderIndices: vm.stickyIndices,
+    ItemSeparatorComponent: renderListItemSeparator,
+    ListFooterComponent:
+      vm.groupedExpenses.length > 0 ? renderListFooter : null,
+    contentContainerStyle: styles.listContentContainer,
+    ListHeaderComponent: renderListHeader(),
+    ListHeaderComponentStyle: styles.listHeaderComponent,
+    style: styles.list,
+  };
+  const listViewportStyle = {
+    ...styles.listViewport,
+    paddingTop: headerHeight,
+  };
 
   return (
     <View style={styles.screen}>
@@ -607,22 +611,8 @@ export function ExpenseListView() {
           ref={vm.listRef}
           isLoading={false}
           isRefreshing={false}
-          listProps={{
-            renderItem,
-            data: vm.groupedExpenses,
-            keyExtractor,
-            getItemType,
-            stickyHeaderIndices: vm.stickyIndices,
-            ItemSeparatorComponent: renderListItemSeparator,
-            ListFooterComponent:
-              vm.groupedExpenses.length > 0 ? renderListFooter : null,
-            contentContainerStyle: styles.listContentContainer,
-            ListHeaderComponent: renderListHeader,
-            ListHeaderComponentStyle: styles.listHeaderComponent,
-            style: styles.list,
-          }}
+          listProps={expenseListProps}
           refreshFn={vm.handlePullRefresh}
-          setPage={vm.setPage}
         />
       </View>
 
@@ -638,9 +628,7 @@ export function ExpenseListView() {
         animatedPosition={animatedSearchSheetPos}
         backgroundComponent={null}
         enableBlurKeyboardOnGesture
-        handleComponent={() => (
-          <SearchButton onPress={vm.handleSearchButtonPress} />
-        )}
+        handleComponent={renderSearchHandle}
         keyboardBlurBehavior="restore"
         onChange={vm.handleSearchSheetOnChange}
         snapPoints={vm.searchSheetSnapPoints}

@@ -13,32 +13,67 @@ describe("initExpenses", () => {
     (db.execute as jest.Mock).mockResolvedValue({ rows: [] });
   });
 
-  it("creates the expense table, FTS table, triggers, and rebuilds the index", async () => {
+  it("creates the expense schema, date index, FTS sync, and runs the initial FTS rebuild once", async () => {
     await initExpenses();
 
-    expect(db.execute).toHaveBeenCalledTimes(6);
+    expect(db.execute).toHaveBeenCalledTimes(10);
     expect(db.execute).toHaveBeenNthCalledWith(
       1,
       expect.stringContaining("CREATE TABLE IF NOT EXISTS expenses")
     );
     expect(db.execute).toHaveBeenNthCalledWith(
       2,
-      expect.stringContaining("CREATE VIRTUAL TABLE IF NOT EXISTS expenses_fts")
+      expect.stringContaining("CREATE INDEX IF NOT EXISTS idx_expenses_date_desc")
     );
     expect(db.execute).toHaveBeenNthCalledWith(
       3,
-      expect.stringContaining("CREATE TRIGGER IF NOT EXISTS expenses_ai")
+      expect.stringContaining("CREATE TABLE IF NOT EXISTS app_metadata")
     );
     expect(db.execute).toHaveBeenNthCalledWith(
       4,
-      expect.stringContaining("CREATE TRIGGER IF NOT EXISTS expenses_au")
+      expect.stringContaining("CREATE VIRTUAL TABLE IF NOT EXISTS expenses_fts")
     );
     expect(db.execute).toHaveBeenNthCalledWith(
       5,
-      expect.stringContaining("CREATE TRIGGER IF NOT EXISTS expenses_ad")
+      expect.stringContaining("CREATE TRIGGER IF NOT EXISTS expenses_ai")
     );
     expect(db.execute).toHaveBeenNthCalledWith(
       6,
+      expect.stringContaining("CREATE TRIGGER IF NOT EXISTS expenses_au")
+    );
+    expect(db.execute).toHaveBeenNthCalledWith(
+      7,
+      expect.stringContaining("CREATE TRIGGER IF NOT EXISTS expenses_ad")
+    );
+    expect(db.execute).toHaveBeenNthCalledWith(
+      8,
+      expect.stringContaining("SELECT value FROM app_metadata WHERE key = ?"),
+      ["expenses_fts_rebuilt"]
+    );
+    expect(db.execute).toHaveBeenNthCalledWith(
+      9,
+      expect.stringContaining("INSERT INTO expenses_fts(expenses_fts)")
+    );
+    expect(db.execute).toHaveBeenNthCalledWith(
+      10,
+      expect.stringContaining("INSERT OR REPLACE INTO app_metadata"),
+      ["expenses_fts_rebuilt", "true"]
+    );
+  });
+
+  it("skips FTS rebuild after metadata is present", async () => {
+    (db.execute as jest.Mock).mockImplementation((sql: string) => {
+      if (sql.includes("SELECT value FROM app_metadata")) {
+        return Promise.resolve({ rows: [{ value: "true" }] });
+      }
+
+      return Promise.resolve({ rows: [] });
+    });
+
+    await initExpenses();
+
+    expect(db.execute).toHaveBeenCalledTimes(8);
+    expect(db.execute).not.toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO expenses_fts(expenses_fts)")
     );
   });

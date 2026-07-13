@@ -167,9 +167,6 @@ export const styles = StyleSheet.create((theme) => ({
     ...commonStyles.radius,
     ...commonStyles.overflowHidden,
     backgroundColor: theme.colors.foreground,
-    borderColor: theme.colors.dimmed,
-    borderWidth: StyleSheet.hairlineWidth,
-    elevation: 1,
     shadowColor: theme.colors.typography,
     shadowOffset: {
       height: 5,
@@ -179,8 +176,8 @@ export const styles = StyleSheet.create((theme) => ({
     shadowRadius: 14,
   },
   containerInfoGradient: {
-    ...commonStyles.gap,
     ...commonStyles.pad,
+    gap: spacing.m,
     paddingTop: spacing.m,
     paddingBottom: 14,
   },
@@ -229,31 +226,18 @@ export const styles = StyleSheet.create((theme) => ({
     ...commonStyles.flex,
   },
   buttonCurrentMonth: {
-    ...commonStyles.rowCenterV,
-    alignSelf: "flex-start",
-    backgroundColor: theme.colors.background,
-    borderColor: theme.colors.dimmed,
-    borderRadius: radius.s,
-    borderWidth: 1,
-    gap: spacing.xs,
-    paddingHorizontal: spacing.s,
-    paddingVertical: 6,
+    ...commonStyles.selfStart,
   },
   buttonCurrentMonthText: {
     ...typography.heading5,
     ...typography.semibold,
     color: theme.colors.activeTint,
-    fontSize: 12,
   },
   buttonPrevNextMonth: {
     ...commonStyles.row,
     alignItems: "center",
     justifyContent: "center",
     gap: 3,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: theme.colors.dimmed,
-    borderRadius: radius.s,
     width: 64,
   },
   searchInput: {
@@ -298,7 +282,7 @@ export const styles = StyleSheet.create((theme) => ({
     gap: spacing.m,
   },
   chartRootContainer: {
-    gap: spacing.m,
+    gap: spacing.s,
   },
   buttonNextMonth: {
     marginRight: spacing.xs,

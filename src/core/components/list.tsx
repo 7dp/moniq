@@ -1,4 +1,4 @@
-import React, { Dispatch, Ref, SetStateAction, useCallback } from "react";
+import React, { Dispatch, Ref, SetStateAction } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LegendList, LegendListProps, LegendListRef } from "@legendapp/list/react-native";
@@ -11,7 +11,7 @@ type Props<T> = {
   isRefreshing: boolean;
   listProps: LegendListProps<T>;
   refreshFn: () => void;
-  setPage: Dispatch<SetStateAction<number>>;
+  setPage?: Dispatch<SetStateAction<number>>;
   lastPageCondition?: boolean;
   ref?: Ref<LegendListRef>;
 };
@@ -29,19 +29,22 @@ function List<T>(props: Props<T>) {
   const { bottom } = useSafeAreaInsets();
   const { theme } = useUnistyles();
 
-  const onRefresh = useCallback(() => {
+  function onRefresh() {
     if (isLoading) {
       return;
     }
     refreshFn();
-  }, [isLoading, refreshFn]);
+  }
 
-  const loadMore = () => {
+  function loadMore() {
+    if (!setPage) {
+      return;
+    }
     if (isLoading || lastPageCondition) {
       return;
     }
     setPage((current) => current + 1);
-  };
+  }
 
   const contentContainerStyle: ViewStyle = {
     ...commonStyles.flexGrow,
@@ -66,7 +69,7 @@ function List<T>(props: Props<T>) {
           tintColor={theme.colors.tint}
         />
       }
-      onEndReached={loadMore}
+      onEndReached={setPage ? loadMore : undefined}
       recycleItems
       maintainVisibleContentPosition
       {...listProps}

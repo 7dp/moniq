@@ -1,5 +1,7 @@
 import { db } from "@/app/db";
 
+const FTS_REBUILD_METADATA_KEY = "expenses_fts_rebuilt";
+
 export async function initExpenses() {
   // table utama
   await db.execute(`
@@ -11,6 +13,18 @@ export async function initExpenses() {
       type TEXT NOT NULL,
       category TEXT NOT NULL,
       payment_method TEXT NOT NULL
+    );
+  `);
+
+  await db.execute(`
+    CREATE INDEX IF NOT EXISTS idx_expenses_date_desc
+    ON expenses(date DESC);
+  `);
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS app_metadata (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
     );
   `);
 
@@ -58,8 +72,18 @@ export async function initExpenses() {
     `
   );
 
-  // build index
-  await db.execute(`
-    INSERT INTO expenses_fts(expenses_fts) VALUES ('rebuild');
-  `);
+  const rebuildState = await db.execute(
+    `SELECT value FROM app_metadata WHERE key = ?`,
+    [FTS_REBUILD_METADATA_KEY]
+  );
+
+  if (!rebuildState.rows[0]) {
+    await db.execute(`
+      INSERT INTO expenses_fts(expenses_fts) VALUES ('rebuild');
+    `);
+    await db.execute(
+      `INSERT OR REPLACE INTO app_metadata (key, value) VALUES (?, ?)`,
+      [FTS_REBUILD_METADATA_KEY, "true"]
+    );
+  }
 }

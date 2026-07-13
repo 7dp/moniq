@@ -5,7 +5,14 @@ import BottomSheet, {
 import { LegendListRef } from "@legendapp/list/react-native";
 import dayjs from "dayjs";
 import * as Haptics from "expo-haptics";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { useForm } from "react-hook-form";
 import {
   Alert,
@@ -41,8 +48,8 @@ export type Header = {
 export type ListItem = Item | Header;
 
 export function useExpenseListViewModel() {
-  const [page, setPage] = useState(1);
   const listRef = useRef<LegendListRef>(null);
+  const lastSearchQueryRef = useRef("");
 
   const searchSheetRef = useRef<BottomSheet>(null);
   // @ts-ignore
@@ -82,52 +89,57 @@ export function useExpenseListViewModel() {
       return { groupedExpenses: [], stickyIndices: [] };
     }
 
+    const preparedExpenses = expenses.expenses.map((expense) => ({
+      data: expense,
+      timestamp: Date.parse(expense.date),
+    }));
+    let isSortedNewestFirst = true;
+
+    for (let i = 1; i < preparedExpenses.length; i++) {
+      if (preparedExpenses[i - 1].timestamp < preparedExpenses[i].timestamp) {
+        isSortedNewestFirst = false;
+        break;
+      }
+    }
+
+    const sortedExpenses = isSortedNewestFirst
+      ? preparedExpenses
+      : [...preparedExpenses].sort((a, b) => b.timestamp - a.timestamp);
+
     const grouped = new Map<
       string,
       {
         date: dayjs.Dayjs;
         dayKey: string;
-        dayTimestamp: number;
         expenses: Array<{ data: Expense; timestamp: number }>;
         totalAmount: number;
       }
     >();
 
-    for (const expense of expenses.expenses) {
-      const expenseDate = dayjs(expense.date);
+    for (const expense of sortedExpenses) {
+      const expenseDate = dayjs(expense.data.date);
       const day = expenseDate.startOf("day");
       const dayKey = day.toISOString();
       const group = grouped.get(dayKey);
-      const timestamp = expenseDate.valueOf();
 
       if (group) {
-        group.expenses.push({ data: expense, timestamp });
-        group.totalAmount += expense.amount;
+        group.expenses.push(expense);
+        group.totalAmount += expense.data.amount;
         continue;
       }
 
       grouped.set(dayKey, {
         date: day,
         dayKey,
-        dayTimestamp: day.valueOf(),
-        expenses: [{ data: expense, timestamp }],
-        totalAmount: expense.amount,
+        expenses: [expense],
+        totalAmount: expense.data.amount,
       });
     }
-
-    const sortedGroups = Array.from(grouped.values()).sort(
-      (a, b) => b.dayTimestamp - a.dayTimestamp,
-    );
 
     const result: ListItem[] = [];
     const headerIndices: number[] = [];
 
-    for (let i = 0; i < sortedGroups.length; i++) {
-      const group = sortedGroups[i];
-      const sortedExpenses = group.expenses.sort(
-        (a, b) => b.timestamp - a.timestamp,
-      );
-
+    for (const group of grouped.values()) {
       headerIndices.push(result.length);
 
       result.push({
@@ -138,14 +150,14 @@ export function useExpenseListViewModel() {
         id: `header-${group.dayKey}`,
       });
 
-      for (let j = 0; j < sortedExpenses.length; j++) {
-        const expense = sortedExpenses[j].data;
+      for (let j = 0; j < group.expenses.length; j++) {
+        const expense = group.expenses[j].data;
         result.push({
           type: "item",
           data: expense,
           id: `expense-${expense.id}`,
           isFirst: j === 0,
-          isLast: j === sortedExpenses.length - 1,
+          isLast: j === group.expenses.length - 1,
         });
       }
     }
@@ -447,13 +459,19 @@ export function useExpenseListViewModel() {
     // TODO: implement menu view
   }
 
-  function getTotalExpensesByDate(): string {
-    return getFormattedAmount(
-      expenses.expensesByASingleDay.reduce<number>(
-        (sum, item) => sum + item.amount,
-        0,
+  const totalExpensesByDate = useMemo(
+    () =>
+      getFormattedAmount(
+        expenses.expensesByASingleDay.reduce<number>(
+          (sum, item) => sum + item.amount,
+          0,
+        ),
       ),
-    );
+    [expenses.expensesByASingleDay],
+  );
+
+  function getTotalExpensesByDate(): string {
+    return totalExpensesByDate;
   }
 
   function getWeekOfMonth(date = dayjs()): number {
@@ -517,41 +535,76 @@ export function useExpenseListViewModel() {
     return dayjs(expenses.dateRange.start).isSame(dayjs(), "month");
   }
 
-  useEffect(() => {
-    const q = searchQuery.trim();
-
-    if (!q) {
+  const syncSearchResults = useEffectEvent((query: string) => {
+    if (!query) {
       expenses.refetch();
       return;
     }
 
+    lastSearchQueryRef.current = query;
+    expenses.search(query);
+  });
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+
+    if (!q) {
+      if (lastSearchQueryRef.current) {
+        lastSearchQueryRef.current = "";
+        syncSearchResults(q);
+      }
+      return;
+    }
+
     const handler = setTimeout(() => {
-      expenses.search(q);
+      syncSearchResults(q);
     }, 300);
 
     return () => clearTimeout(handler);
-  }, [searchQuery]);
+  }, [expenses.dateRange.end, expenses.dateRange.start, searchQuery]);
 
   useEffect(() => {
+    function onBackPress(): boolean {
+      if (openedSheet.main) {
+        bottomSheetRef.current?.dismiss();
+        return true;
+      }
+      if (openedSheet.dayDetail) {
+        dayDetailSheetRef.current?.dismiss();
+        return true;
+      }
+
+      return false;
+    }
+
+    function onKeyboardDidHide() {
+      if (openedSheet.main) {
+        bottomSheetRef.current?.collapse();
+        return;
+      }
+      if (openedSheet.dayDetail) {
+        dayDetailSheetRef.current?.collapse();
+      }
+    }
+
     const unsubBackHandler = BackHandler.addEventListener(
       "hardwareBackPress",
-      handleBackPress,
+      onBackPress,
     );
 
     const unsubKeyboard = Keyboard.addListener(
       "keyboardDidHide",
-      handleKeyboardDidHide,
+      onKeyboardDidHide,
     );
 
     return () => {
       unsubBackHandler.remove();
       unsubKeyboard.remove();
     };
-  }, [handleBackPress, handleKeyboardDidHide]);
+  }, [openedSheet.dayDetail, openedSheet.main]);
 
   return {
     handlePullRefresh,
-    setPage,
     listRef,
     handleSaveExpense,
     inset,
