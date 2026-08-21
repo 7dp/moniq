@@ -184,10 +184,10 @@ describe("useExpenseListViewModel", () => {
       await result.current.handleItemLongPress(expenseB);
     });
 
-    const buttons = alertSpy.mock.calls[0][2] as Array<{
+    const buttons = alertSpy.mock.calls[0][2] as {
       onPress?: () => Promise<void>;
       text: string;
-    }>;
+    }[];
 
     await act(async () => {
       await buttons.find((button) => button.text === "Hapus")?.onPress?.();

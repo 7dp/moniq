@@ -6,6 +6,7 @@ import { LegendListRef } from "@legendapp/list/react-native";
 import dayjs from "dayjs";
 import * as Haptics from "expo-haptics";
 import {
+  useCallback,
   useEffect,
   useEffectEvent,
   useMemo,
@@ -111,7 +112,7 @@ export function useExpenseListViewModel() {
       {
         date: dayjs.Dayjs;
         dayKey: string;
-        expenses: Array<{ data: Expense; timestamp: number }>;
+        expenses: { data: Expense; timestamp: number }[];
         totalAmount: number;
       }
     >();
@@ -409,7 +410,7 @@ export function useExpenseListViewModel() {
     )}`;
   }
 
-  function handleBackPress(): boolean {
+  const handleBackPress = useCallback((): boolean => {
     if (openedSheet.main) {
       bottomSheetRef.current?.dismiss();
       return true;
@@ -420,9 +421,9 @@ export function useExpenseListViewModel() {
     }
 
     return false;
-  }
+  }, [openedSheet.dayDetail, openedSheet.main]);
 
-  function handleKeyboardDidHide() {
+  const handleKeyboardDidHide = useCallback(() => {
     if (openedSheet.main) {
       bottomSheetRef.current?.collapse();
       return;
@@ -431,7 +432,7 @@ export function useExpenseListViewModel() {
       dayDetailSheetRef.current?.collapse();
       return;
     }
-  }
+  }, [openedSheet.dayDetail, openedSheet.main]);
 
   async function handleSectionHeaderListPress(item: Header) {
     openDayDetailSheet();
@@ -561,7 +562,12 @@ export function useExpenseListViewModel() {
     }, 300);
 
     return () => clearTimeout(handler);
-  }, [expenses.dateRange.end, expenses.dateRange.start, searchQuery]);
+  }, [
+    expenses.dateRange.end,
+    expenses.dateRange.start,
+    searchQuery,
+    syncSearchResults,
+  ]);
 
   useEffect(() => {
     const unsubBackHandler = BackHandler.addEventListener(

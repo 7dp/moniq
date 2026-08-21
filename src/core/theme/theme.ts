@@ -65,7 +65,10 @@ type AppBreakpoints = typeof breakpoints;
 type AppThemes = typeof appThemes;
 
 declare module "react-native-unistyles" {
+  // Unistyles requires these empty declaration-merging interfaces.
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   export interface UnistylesThemes extends AppThemes {}
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   export interface UnistylesBreakpoints extends AppBreakpoints {}
 }
 
@@ -74,8 +77,7 @@ StyleSheet.configure({
     adaptiveThemes: true,
   },
   themes: {
-    light: lightTheme,
-    dark: darkTheme,
+    ...appThemes,
   },
   breakpoints,
 });

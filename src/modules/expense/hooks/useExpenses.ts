@@ -10,6 +10,18 @@ import { Expense } from "../db";
 import { ExpenseRepository } from "../repositories";
 import { DAY_IN_A_WEEK } from "../utils";
 
+function getWeeksRangeOfMonthStr(date: string): string[] {
+  const dayOfMonth = dayjs(date).endOf("month").date();
+  const value: string[] = [];
+
+  for (let start = 1; start <= dayOfMonth; start += DAY_IN_A_WEEK) {
+    const end = Math.min(start + (DAY_IN_A_WEEK - 1), dayOfMonth);
+    value.push(start === end ? `${start}` : `${start}-${end}`);
+  }
+
+  return value;
+}
+
 export function useExpenses() {
   const { theme } = useUnistyles();
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -127,20 +139,8 @@ export function useExpenses() {
     }).then(setExpensesByASingleDay);
   }
 
-  function getWeeksRangeOfMonthStr(): string[] {
-    const dayOfMonth: number = dayjs(dateRange.end).endOf("month").date();
-    const value: string[] = [];
-
-    for (let start = 1; start <= dayOfMonth; start += DAY_IN_A_WEEK) {
-      const end = Math.min(start + (DAY_IN_A_WEEK - 1), dayOfMonth);
-      value.push(start === end ? `${start}` : `${start}-${end}`);
-    }
-
-    return value;
-  }
-
   const chartData = useMemo(() => {
-    const weeksRange = getWeeksRangeOfMonthStr();
+    const weeksRange = getWeeksRangeOfMonthStr(dateRange.end);
     const weeklyTotals = weeksRange.map(() => 0);
     const currentDate = dayjs();
     const isCurrentMonth = dayjs(dateRange.start).isSame(

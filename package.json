@@ -8,7 +8,11 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "test": "jest --watchAll",
-    "postinstall": "patch-package"
+    "test:ci": "jest --ci --runInBand --no-watchman",
+    "typecheck": "tsc --noEmit",
+    "dependencies:check": "expo install --check",
+    "postinstall": "patch-package",
+    "lint": "expo lint"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -18,20 +22,20 @@
     "@react-navigation/native": "^7.1.18",
     "@react-navigation/native-stack": "^7.3.28",
     "dayjs": "^1.11.18",
-    "expo": "55.0.23",
-    "expo-build-properties": "~55.0.13",
-    "expo-dev-client": "~55.0.32",
+    "expo": "~55.0.29",
+    "expo-build-properties": "~55.0.17",
+    "expo-dev-client": "~55.0.38",
     "expo-font": "~55.0.7",
-    "expo-haptics": "~55.0.14",
+    "expo-haptics": "~55.0.17",
     "expo-keep-awake": "~55.0.8",
-    "expo-linear-gradient": "~55.0.13",
+    "expo-linear-gradient": "~55.0.17",
     "expo-opsqlite-drizzle-studio-plugin": "^0.2.5",
-    "expo-splash-screen": "~55.0.20",
+    "expo-splash-screen": "~55.0.24",
     "expo-status-bar": "~55.0.6",
-    "expo-system-ui": "~55.0.17",
+    "expo-system-ui": "~55.0.21",
     "react": "19.2.0",
     "react-hook-form": "^7.66.0",
-    "react-native": "0.83.6",
+    "react-native": "0.83.10",
     "react-native-date-picker": "^5.0.13",
     "react-native-fast-squircle": "^1.1.1",
     "react-native-gesture-handler": "~2.30.0",
@@ -50,8 +54,10 @@
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "29.5.14",
     "@types/react": "~19.2.10",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~55.0.1",
     "jest": "~29.7.0",
-    "jest-expo": "~55.0.17",
+    "jest-expo": "~55.0.21",
     "patch-package": "^8.0.1",
     "postinstall-postinstall": "^2.1.0",
     "test-renderer": "^1.2.0",
@@ -66,5 +72,12 @@
   "private": true,
   "op-sqlite": {
     "fts5": true
+  },
+  "expo": {
+    "install": {
+      "exclude": [
+        "react-native-keyboard-controller"
+      ]
+    }
   }
 }
