@@ -40,15 +40,9 @@
         }
       ],
       "expo-system-ui",
+      "expo-build-properties",
       [
-        "expo-build-properties",
-        {
-          "android": {
-            "extraMavenRepos": [
-              "../../node_modules/@notifee/react-native/android/libs"
-            ]
-          }
-        }
+        "react-native-notify-kit",
       ]
     ]
   }
