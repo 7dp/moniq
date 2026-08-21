@@ -564,44 +564,21 @@ export function useExpenseListViewModel() {
   }, [expenses.dateRange.end, expenses.dateRange.start, searchQuery]);
 
   useEffect(() => {
-    function onBackPress(): boolean {
-      if (openedSheet.main) {
-        bottomSheetRef.current?.dismiss();
-        return true;
-      }
-      if (openedSheet.dayDetail) {
-        dayDetailSheetRef.current?.dismiss();
-        return true;
-      }
-
-      return false;
-    }
-
-    function onKeyboardDidHide() {
-      if (openedSheet.main) {
-        bottomSheetRef.current?.collapse();
-        return;
-      }
-      if (openedSheet.dayDetail) {
-        dayDetailSheetRef.current?.collapse();
-      }
-    }
-
     const unsubBackHandler = BackHandler.addEventListener(
       "hardwareBackPress",
-      onBackPress,
+      handleBackPress,
     );
 
     const unsubKeyboard = Keyboard.addListener(
       "keyboardDidHide",
-      onKeyboardDidHide,
+      handleKeyboardDidHide,
     );
 
     return () => {
       unsubBackHandler.remove();
       unsubKeyboard.remove();
     };
-  }, [openedSheet.dayDetail, openedSheet.main]);
+  }, [handleBackPress, handleKeyboardDidHide]);
 
   return {
     handlePullRefresh,
