@@ -127,7 +127,7 @@ describe("useExpenses", () => {
   });
 
   it("updates total spending when the total reactive callback fires", async () => {
-    let totalCallback: ((result: { rows: Array<{ total: number }> }) => void) |
+    let totalCallback: ((result: { rows: { total: number }[] }) => void) |
       null = null;
 
     (db.reactiveExecute as jest.Mock).mockImplementation(({ callback }) => {

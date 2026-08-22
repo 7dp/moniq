@@ -1,12 +1,12 @@
-const CATEGORIES = [
-  "Makan/minum",
-  "Transport",
-  "Tagihan",
-  "Belanja",
-  "Lifestyle",
-  "Lainnya",
-] as const;
-const PAYMENT_METHODS = ["Cash", "GoPay", "ShopeePay", "Livin"] as const;
+export type ExpenseCategory =
+  | "Makan/minum"
+  | "Transport"
+  | "Tagihan"
+  | "Belanja"
+  | "Lifestyle"
+  | "Lainnya";
+
+export type PaymentMethod = "Cash" | "GoPay" | "ShopeePay" | "Livin";
 
 export type Expense = {
   id: number;
@@ -14,6 +14,6 @@ export type Expense = {
   amount: number;
   date: string;
   type: "expense" | "income";
-  category: (typeof CATEGORIES)[number];
-  paymentMethod: (typeof PAYMENT_METHODS)[number];
+  category: ExpenseCategory;
+  paymentMethod: PaymentMethod;
 };
