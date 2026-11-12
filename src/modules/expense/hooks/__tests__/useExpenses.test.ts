@@ -1,28 +1,32 @@
-import { db } from "@/app/db";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import dayjs from "dayjs";
-import { Expense } from "../../db";
-import { ExpenseRepository } from "../../repositories";
+import type { Expense } from "../../db";
+import type { IExpenseRepository } from "../../repositories";
 import { useExpenses } from "../useExpenses";
 
-jest.mock("@/app/db", () => ({
-  db: {
-    reactiveExecute: jest.fn(() => jest.fn()),
-  },
-}));
-
-jest.mock("../../repositories", () => ({
-  ExpenseRepository: {
+// This function is Factory pattern, fyi.
+function createRepositoryMock(): jest.Mocked<IExpenseRepository> {
+  return {
     create: jest.fn(),
-    getExpensesByDateRange: jest.fn(),
-    getTotalSpendingByDateRange: jest.fn(),
-    remove: jest.fn(),
-    search: jest.fn(),
     update: jest.fn(),
-  },
-}));
+    remove: jest.fn(),
+    getTotalSpendingByDateRange: jest.fn(),
+    getExpensesByDateRange: jest.fn(),
+    search: jest.fn(),
+    watchExpensesByDateRange: jest.fn((_range, _onChange) => jest.fn()),
+    watchTotalSpendingByDateRange: jest.fn((_range, _onChange) => jest.fn()),
+  };
+}
 
 describe("useExpenses", () => {
+  let repository: jest.Mocked<IExpenseRepository>;
+
+  let watchExpensesCallback: ((expenses: Expense[]) => void) | undefined;
+  let watchTotalCallback: ((total: number) => void) | undefined;
+
+  let unsubscribeExpenses: jest.Mock;
+  let unsubscribeTotal: jest.Mock;
+
   const mockExpense: Expense = {
     id: 1,
     name: "Makan",
@@ -34,15 +38,30 @@ describe("useExpenses", () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    (db.reactiveExecute as jest.Mock).mockReturnValue(jest.fn());
-    (ExpenseRepository.getExpensesByDateRange as jest.Mock).mockResolvedValue([
-      mockExpense,
-    ]);
-    (ExpenseRepository.getTotalSpendingByDateRange as jest.Mock).mockResolvedValue(
-      20000
+    repository = createRepositoryMock();
+
+    unsubscribeExpenses = jest.fn();
+    unsubscribeTotal = jest.fn();
+
+    repository.watchExpensesByDateRange.mockImplementation(
+      (_range, onChange) => {
+        watchExpensesCallback = onChange;
+        return unsubscribeExpenses;
+      },
     );
-    (ExpenseRepository.search as jest.Mock).mockResolvedValue([mockExpense]);
+
+    repository.watchTotalSpendingByDateRange.mockImplementation(
+      (_range, onChange) => {
+        watchTotalCallback = onChange;
+        return unsubscribeTotal;
+      },
+    );
+
+    jest.clearAllMocks();
+
+    repository.getExpensesByDateRange.mockResolvedValue([mockExpense]);
+    repository.getTotalSpendingByDateRange.mockResolvedValue(20000);
+    repository.search.mockResolvedValue([mockExpense]);
   });
 
   afterEach(() => {
@@ -50,7 +69,7 @@ describe("useExpenses", () => {
   });
 
   it("fetches expenses, chart data, and total spending on mount", async () => {
-    const { result } = renderHook(() => useExpenses());
+    const { result } = renderHook(() => useExpenses(repository));
 
     await waitFor(() => {
       expect(result.current.expenses).toEqual([mockExpense]);
@@ -58,31 +77,32 @@ describe("useExpenses", () => {
       expect(result.current.chartData.length).toBeGreaterThan(0);
     });
 
-    expect(ExpenseRepository.getExpensesByDateRange).toHaveBeenCalledWith(
-      result.current.dateRange
+    expect(repository.getExpensesByDateRange).toHaveBeenCalledWith(
+      result.current.dateRange,
     );
-    expect(db.reactiveExecute).toHaveBeenCalledTimes(2);
+
+    expect(repository.watchExpensesByDateRange).toHaveBeenCalledWith(
+      result.current.dateRange,
+      expect.any(Function),
+    );
+
+    expect(repository.watchTotalSpendingByDateRange).toHaveBeenCalledWith(
+      result.current.dateRange,
+      expect.any(Function),
+    );
   });
 
   it("updates expenses when the list reactive callback fires", async () => {
-    let capturedCallback: ((result: { rows: Expense[] }) => void) | null = null;
-
-    (db.reactiveExecute as jest.Mock).mockImplementation(({ callback }) => {
-      if (!capturedCallback) {
-        capturedCallback = callback;
-      }
-      return jest.fn();
-    });
-
-    const { result } = renderHook(() => useExpenses());
-    const updatedExpense = { ...mockExpense, id: 2, name: "Minum" };
+    const { result } = renderHook(() => useExpenses(repository));
 
     await waitFor(() => {
       expect(result.current.expenses).toEqual([mockExpense]);
     });
 
+    const updatedExpense = { ...mockExpense, id: 2, name: "Minum" };
+
     await act(async () => {
-      capturedCallback?.({ rows: [updatedExpense] });
+      watchExpensesCallback?.([updatedExpense]);
     });
 
     await waitFor(() => {
@@ -101,48 +121,38 @@ describe("useExpenses", () => {
       date: "2025-01-08T10:00:00.000Z",
     };
 
-    (ExpenseRepository.getExpensesByDateRange as jest.Mock).mockResolvedValue([
+    (repository.getExpensesByDateRange as jest.Mock).mockResolvedValue([
       mockExpense,
       secondWeekExpense,
     ]);
-    (ExpenseRepository.getTotalSpendingByDateRange as jest.Mock).mockResolvedValue(
-      35000
+    (repository.getTotalSpendingByDateRange as jest.Mock).mockResolvedValue(
+      35000,
     );
 
-    const { result } = renderHook(() => useExpenses());
+    const { result } = renderHook(() => useExpenses(repository));
 
     await waitFor(() => {
       expect(result.current.chartData).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ label: "1-7", value: 20000 }),
           expect.objectContaining({ label: "8-14", value: 15000 }),
-        ])
+        ]),
       );
       expect(result.current.totalSpending).toBe(35000);
     });
 
-    expect(ExpenseRepository.getTotalSpendingByDateRange).toHaveBeenCalledTimes(
-      1
-    );
+    expect(repository.getTotalSpendingByDateRange).toHaveBeenCalledTimes(1);
   });
 
   it("updates total spending when the total reactive callback fires", async () => {
-    let totalCallback: ((result: { rows: { total: number }[] }) => void) |
-      null = null;
-
-    (db.reactiveExecute as jest.Mock).mockImplementation(({ callback }) => {
-      totalCallback = callback;
-      return jest.fn();
-    });
-
-    const { result } = renderHook(() => useExpenses());
+    const { result } = renderHook(() => useExpenses(repository));
 
     await waitFor(() => {
       expect(result.current.totalSpending).toBe(20000);
     });
 
     await act(async () => {
-      totalCallback?.({ rows: [{ total: 45000 }] });
+      watchTotalCallback?.(45000);
     });
 
     await waitFor(() => {
@@ -151,7 +161,7 @@ describe("useExpenses", () => {
   });
 
   it("delegates create, update, and remove to the repository", async () => {
-    const { result } = renderHook(() => useExpenses());
+    const { result } = renderHook(() => useExpenses(repository));
 
     await act(async () => {
       await result.current.create(mockExpense);
@@ -159,18 +169,18 @@ describe("useExpenses", () => {
       await result.current.remove(mockExpense);
     });
 
-    expect(ExpenseRepository.create).toHaveBeenCalledWith(mockExpense);
-    expect(ExpenseRepository.update).toHaveBeenCalledWith(mockExpense);
-    expect(ExpenseRepository.remove).toHaveBeenCalledWith(mockExpense);
+    expect(repository.create).toHaveBeenCalledWith(mockExpense);
+    expect(repository.update).toHaveBeenCalledWith(mockExpense);
+    expect(repository.remove).toHaveBeenCalledWith(mockExpense);
   });
 
   it("refetches expenses for the current date range", async () => {
     const updatedExpense = { ...mockExpense, name: "Minum" };
-    (ExpenseRepository.getExpensesByDateRange as jest.Mock)
+    (repository.getExpensesByDateRange as jest.Mock)
       .mockResolvedValueOnce([mockExpense])
       .mockResolvedValueOnce([updatedExpense]);
 
-    const { result } = renderHook(() => useExpenses());
+    const { result } = renderHook(() => useExpenses(repository));
 
     await waitFor(() => {
       expect(result.current.expenses).toEqual([mockExpense]);
@@ -186,47 +196,44 @@ describe("useExpenses", () => {
   });
 
   it("loads expenses for a single day and subscribes to that day range", async () => {
-    const { result } = renderHook(() => useExpenses());
+    const { result } = renderHook(() => useExpenses(repository));
 
     await act(async () => {
-      await result.current.getExpensesByASingleDay(
-        "2025-01-01T10:00:00.000Z"
-      );
+      await result.current.getExpensesByASingleDay("2025-01-01T10:00:00.000Z");
     });
 
     await waitFor(() => {
       expect(result.current.expensesByASingleDay).toEqual([mockExpense]);
     });
 
-    const lastRange =
-      (ExpenseRepository.getExpensesByDateRange as jest.Mock).mock.calls.at(-1)
-        ?.[0];
+    const lastRange = (
+      repository.getExpensesByDateRange as jest.Mock
+    ).mock.calls.at(-1)?.[0];
     expect(dayjs(lastRange.start).format("YYYY-MM-DD")).toBe("2025-01-01");
     expect(dayjs(lastRange.end).format("YYYY-MM-DD")).toBe("2025-01-01");
 
-    const daySubscription = (db.reactiveExecute as jest.Mock).mock.calls.find(
-      ([call]) => call.arguments?.[0] === lastRange.start
-    )?.[0];
-    expect(daySubscription).toEqual(
-      expect.objectContaining({
-        arguments: [lastRange.start, lastRange.end],
-      })
+    expect(repository.watchExpensesByDateRange).toHaveBeenCalledWith(
+      {
+        start: lastRange.start,
+        end: lastRange.end,
+      },
+      expect.any(Function),
     );
   });
 
   it("searches within the current date range and stores the results", async () => {
     const searchedExpense = { ...mockExpense, name: "Kopi" };
-    (ExpenseRepository.search as jest.Mock).mockResolvedValue([searchedExpense]);
+    repository.search.mockResolvedValue([searchedExpense]);
 
-    const { result } = renderHook(() => useExpenses());
+    const { result } = renderHook(() => useExpenses(repository));
 
     await act(async () => {
       await result.current.search("kopi");
     });
 
-    expect(ExpenseRepository.search).toHaveBeenCalledWith(
+    expect(repository.search).toHaveBeenCalledWith(
       result.current.dateRange,
-      "kopi"
+      "kopi",
     );
     expect(result.current.expenses).toEqual([searchedExpense]);
   });

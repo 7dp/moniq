@@ -5,6 +5,7 @@ import { Alert, LayoutChangeEvent } from "react-native";
 import { useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useExpenses } from "../../hooks";
+import { expenseRepository } from "../../repositories";
 import { getFormattedAmount, getFriendlyDay } from "../../utils";
 import {
   DEFAULT_DATE_NOTE,
@@ -46,7 +47,7 @@ export function useExpenseChatViewModel() {
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isKUom, setIsKUom] = useState(true);
-  const expenses = useExpenses();
+  const expenses = useExpenses(expenseRepository);
   const insets = useSafeAreaInsets();
   const [inputFocusTo, setInputFocusTo] = useState<
     "name" | "amount" | "chat" | null

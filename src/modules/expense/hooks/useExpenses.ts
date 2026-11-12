@@ -1,13 +1,11 @@
-import { db } from "@/app/db";
 import { typography } from "@/core/theme";
-import { QueryResult } from "@op-engineering/op-sqlite";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState } from "react";
 import { TextStyle } from "react-native";
-import { barDataItem } from "react-native-gifted-charts";
+import type { barDataItem } from "react-native-gifted-charts";
 import { useUnistyles } from "react-native-unistyles";
-import { Expense } from "../db";
-import { ExpenseRepository } from "../repositories";
+import type { Expense } from "../db";
+import type { ExpenseDateRange, IExpenseRepository } from "../repositories";
 import { DAY_IN_A_WEEK } from "../utils";
 
 function getWeeksRangeOfMonthStr(date: string): string[] {
@@ -22,24 +20,20 @@ function getWeeksRangeOfMonthStr(date: string): string[] {
   return value;
 }
 
-export function useExpenses() {
+export function useExpenses(repository: IExpenseRepository) {
   const { theme } = useUnistyles();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [monthExpenses, setMonthExpenses] = useState<Expense[]>([]);
   const [expensesByASingleDay, setExpensesByASingleDay] = useState<Expense[]>(
-    []
+    [],
   );
-  const [dateRange, setDateRange] = useState<{ start: string; end: string }>(
-    () => ({
-      // Default to current month
-      start: dayjs().startOf("month").toISOString(),
-      end: dayjs().endOf("month").toISOString(),
-    })
-  );
-  const [singleDayDateRange, setSingleDayDateRange] = useState<{
-    start: string;
-    end: string;
-  } | null>(null);
+  const [dateRange, setDateRange] = useState<ExpenseDateRange>(() => ({
+    // Default to current month
+    start: dayjs().startOf("month").toISOString(),
+    end: dayjs().endOf("month").toISOString(),
+  }));
+  const [singleDayDateRange, setSingleDayDateRange] =
+    useState<ExpenseDateRange | null>(null);
 
   const [totalSpending, setTotalSpending] = useState<number>(0);
 
@@ -49,80 +43,71 @@ export function useExpenses() {
   useEffect(() => {
     if (!singleDayDateRange) return;
 
-    const unsubscribe = db.reactiveExecute({
-      query: `SELECT * FROM expenses WHERE date >= ? AND date <= ? ORDER BY date DESC`,
-      fireOn: [{ table: "expenses" }],
-      callback: (result: QueryResult) => {
-        setExpensesByASingleDay(result.rows as Expense[]);
-      },
-      arguments: [singleDayDateRange.start, singleDayDateRange.end],
-    });
+    const unsubscribe = repository.watchExpensesByDateRange(
+      singleDayDateRange,
+      setExpensesByASingleDay,
+    );
 
     return () => unsubscribe();
-  }, [singleDayDateRange]);
+  }, [repository, singleDayDateRange]);
 
   useEffect(() => {
     // Populate expense data
-    ExpenseRepository.getExpensesByDateRange(dateRange).then((result) => {
+    repository.getExpensesByDateRange(dateRange).then((result) => {
       setExpenses(result);
       setMonthExpenses(result);
     });
 
     // Reactively update expense list and chart when expense change
-    const unsubscribe1 = db.reactiveExecute({
-      query: `SELECT * FROM expenses WHERE date >= ? AND date <= ? ORDER BY date DESC`,
-      fireOn: [{ table: "expenses" }],
-      callback: (result: QueryResult) => {
-        const rows = result.rows as Expense[];
-
-        setExpenses(rows);
-        setMonthExpenses(rows);
+    const unsubscribe1 = repository.watchExpensesByDateRange(
+      { start: dateRange.start, end: dateRange.end },
+      (expenses) => {
+        setExpenses(expenses);
+        setMonthExpenses(expenses);
       },
-      arguments: [dateRange.start, dateRange.end],
-    });
-
-    // Populate total spending
-    ExpenseRepository.getTotalSpendingByDateRange(dateRange).then(
-      setTotalSpending
     );
 
+    // Populate total spending
+    repository.getTotalSpendingByDateRange(dateRange).then(setTotalSpending);
+
     // Reactively update total spending when expense change
-    const unsubscribe2 = db.reactiveExecute({
-      query: `
-      SELECT COALESCE(SUM(amount), 0) as total 
-      FROM expenses 
-      WHERE date >= ? AND date <= ?
-      `,
-      fireOn: [{ table: "expenses" }],
-      callback: (result: QueryResult) => {
-        const value: number = parseInt(
-          result.rows[0]?.total?.toString() ?? "0"
-        );
-        setTotalSpending(value);
-      },
-      arguments: [dateRange.start, dateRange.end],
-    });
+    const unsubscribe2 = repository.watchTotalSpendingByDateRange(
+      dateRange,
+      setTotalSpending,
+    );
 
     return () => {
       unsubscribe1();
       unsubscribe2();
     };
-  }, [dateRange]);
+  }, [dateRange, repository]);
 
   async function create(expense: Omit<Expense, "id">) {
-    await ExpenseRepository.create(expense);
+    try {
+      await repository.create(expense);
+    } catch (error) {
+      console.log("create error", error);
+    }
   }
 
   async function update(expense: Expense) {
-    await ExpenseRepository.update(expense);
+    try {
+      await repository.update(expense);
+    } catch (error) {
+      console.log("update error", error);
+    }
   }
 
   async function remove(expense: Expense) {
-    await ExpenseRepository.remove(expense);
+    try {
+      await repository.remove(expense);
+    } catch (error) {
+      console.log("remove error", error);
+    }
   }
 
   async function refetch() {
-    ExpenseRepository.getExpensesByDateRange(dateRange).then((result) => {
+    repository.getExpensesByDateRange(dateRange).then((result) => {
       setExpenses(result);
       setMonthExpenses(result);
     });
@@ -133,20 +118,19 @@ export function useExpenses() {
     const endOfDay = dayjs(date).endOf("day").toISOString();
 
     setSingleDayDateRange({ start: startOfDay, end: endOfDay });
-    ExpenseRepository.getExpensesByDateRange({
-      start: startOfDay,
-      end: endOfDay,
-    }).then(setExpensesByASingleDay);
+    repository
+      .getExpensesByDateRange({
+        start: startOfDay,
+        end: endOfDay,
+      })
+      .then(setExpensesByASingleDay);
   }
 
   const chartData = useMemo(() => {
     const weeksRange = getWeeksRangeOfMonthStr(dateRange.end);
     const weeklyTotals = weeksRange.map(() => 0);
     const currentDate = dayjs();
-    const isCurrentMonth = dayjs(dateRange.start).isSame(
-      currentDate,
-      "month"
-    );
+    const isCurrentMonth = dayjs(dateRange.start).isSame(currentDate, "month");
     const todayDate = currentDate.date();
     const currentWeekLabelStyle: TextStyle = {
       ...typography.heading5,
@@ -185,7 +169,7 @@ export function useExpenses() {
   ]);
 
   async function search(query: string) {
-    await ExpenseRepository.search(dateRange, query).then(setExpenses);
+    await repository.search(dateRange, query).then(setExpenses);
   }
 
   return {

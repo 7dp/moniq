@@ -1,13 +1,13 @@
-import { ToastAndroid } from "react-native";
 import { db } from "@/app/db";
-import dayjs from "dayjs";
+import { ToastAndroid } from "react-native";
 import { Expense } from "../../db/types";
-import { ExpenseRepository } from "../expense.repository";
+import { expenseRepository } from "../expense.repository";
 
 jest.mock("@/app/db", () => ({
   db: {
     execute: jest.fn(),
     transaction: jest.fn(),
+    reactiveExecute: jest.fn(),
   },
 }));
 
@@ -33,14 +33,14 @@ describe("ExpenseRepository", () => {
   it("create() executes correct insert query", async () => {
     const txExecute = jest.fn();
     (db.transaction as jest.Mock).mockImplementation(async (fn) =>
-      fn({ execute: txExecute })
+      fn({ execute: txExecute }),
     );
 
-    await ExpenseRepository.create(mockExpense);
+    await expenseRepository.create(mockExpense);
 
     expect(txExecute).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO expenses"),
-      ["Makan", 20000, "2025-01-01", "expense", "Lainnya", "Cash"]
+      ["Makan", 20000, "2025-01-01", "expense", "Lainnya", "Cash"],
     );
   });
 
@@ -49,73 +49,42 @@ describe("ExpenseRepository", () => {
     (db.transaction as jest.Mock).mockRejectedValue(error);
     jest.spyOn(console, "error").mockImplementation(() => {});
 
-    await expect(ExpenseRepository.create(mockExpense)).resolves.toBeUndefined();
+    await expect(
+      expenseRepository.create(mockExpense),
+    ).resolves.toBeUndefined();
 
     expect(ToastAndroid.show).toHaveBeenCalledWith(
       `Maaf ada yang keliru: ${error}`,
-      ToastAndroid.LONG
+      ToastAndroid.LONG,
     );
   });
 
   it("update() executes correct update query", async () => {
     const txExecute = jest.fn();
     (db.transaction as jest.Mock).mockImplementation(async (fn) =>
-      fn({ execute: txExecute })
+      fn({ execute: txExecute }),
     );
 
-    await ExpenseRepository.update({ ...mockExpense, id: 1 });
+    await expenseRepository.update({ ...mockExpense, id: 1 });
 
     expect(txExecute).toHaveBeenCalledWith(
       expect.stringContaining("UPDATE expenses"),
-      ["Makan", 20000, "2025-01-01", 1]
+      ["Makan", 20000, "2025-01-01", 1],
     );
   });
 
   it("remove() executes correct delete query", async () => {
     const txExecute = jest.fn();
     (db.transaction as jest.Mock).mockImplementation(async (fn) =>
-      fn({ execute: txExecute })
+      fn({ execute: txExecute }),
     );
 
-    await ExpenseRepository.remove({ ...mockExpense, id: 1 });
+    await expenseRepository.remove({ ...mockExpense, id: 1 });
 
     expect(txExecute).toHaveBeenCalledWith(
       expect.stringContaining("DELETE FROM expenses"),
-      [1]
+      [1],
     );
-  });
-
-  it("getAll() calls db.execute with correct query", async () => {
-    (db.execute as jest.Mock).mockResolvedValue({
-      rows: [{ id: 1, ...mockExpense }],
-    });
-
-    const data = await ExpenseRepository.getAll();
-
-    expect(db.execute).toHaveBeenCalledWith(
-      expect.stringContaining("SELECT * FROM expenses")
-    );
-    expect(data.length).toBe(1);
-    expect(data[0].id).toBe(1);
-  });
-
-  it("getAllByDate() queries the selected day boundaries", async () => {
-    (db.execute as jest.Mock).mockResolvedValue({
-      rows: [{ id: 1, ...mockExpense }],
-    });
-
-    const data = await ExpenseRepository.getAllByDate(
-      "2025-01-01T10:00:00.000Z"
-    );
-
-    expect(db.execute).toHaveBeenCalledWith(
-      expect.stringContaining("WHERE date >= ? AND date <= ?"),
-      expect.any(Array)
-    );
-    const [, args] = (db.execute as jest.Mock).mock.calls[0];
-    expect(dayjs(args[0]).format("YYYY-MM-DD")).toBe("2025-01-01");
-    expect(dayjs(args[1]).format("YYYY-MM-DD")).toBe("2025-01-01");
-    expect(data).toEqual([{ id: 1, ...mockExpense }]);
   });
 
   it("getTotalSpendingByDateRange() returns a numeric total", async () => {
@@ -124,10 +93,10 @@ describe("ExpenseRepository", () => {
     });
 
     await expect(
-      ExpenseRepository.getTotalSpendingByDateRange({
+      expenseRepository.getTotalSpendingByDateRange({
         start: "2025-01-01",
         end: "2025-01-31",
-      })
+      }),
     ).resolves.toBe(45000);
 
     expect(db.execute).toHaveBeenCalledWith(expect.any(String), [
@@ -141,30 +110,24 @@ describe("ExpenseRepository", () => {
       rows: [{ id: 1, ...mockExpense }],
     });
 
-    const data = await ExpenseRepository.getExpensesByDateRange({
+    const data = await expenseRepository.getExpensesByDateRange({
       start: "2025-01-01",
       end: "2025-01-31",
     });
 
     expect(db.execute).toHaveBeenCalledWith(
       expect.stringContaining("ORDER BY date DESC"),
-      ["2025-01-01", "2025-01-31"]
+      ["2025-01-01", "2025-01-31"],
     );
     expect(data).toEqual([{ id: 1, ...mockExpense }]);
   });
 
-  it("toFtsQuery() tokenizes and escapes terms for prefix search", () => {
-    expect(ExpenseRepository.toFtsQuery(" kopi o'clock  ")).toBe(
-      "kopi* AND o''clock*"
-    );
-  });
-
   it("search() returns an empty result for blank queries", async () => {
     await expect(
-      ExpenseRepository.search(
+      expenseRepository.search(
         { start: "2025-01-01", end: "2025-01-31" },
-        "   "
-      )
+        "   ",
+      ),
     ).resolves.toEqual([]);
 
     expect(db.execute).not.toHaveBeenCalled();
@@ -175,15 +138,97 @@ describe("ExpenseRepository", () => {
       rows: [{ id: 1, ...mockExpense }],
     });
 
-    const data = await ExpenseRepository.search(
+    const data = await expenseRepository.search(
       { start: "2025-01-01", end: "2025-01-31" },
-      "makan siang"
+      "kopi o'clock",
     );
 
     expect(db.execute).toHaveBeenCalledWith(
       expect.stringContaining("expenses_fts MATCH ?"),
-      ["makan* AND siang*", "2025-01-01", "2025-01-31"]
+      ["kopi* AND o''clock*", "2025-01-01", "2025-01-31"],
     );
     expect(data).toEqual([{ id: 1, ...mockExpense }]);
+  });
+
+  it("watchExpensesByDateRange maps SQLite rows to expenses", () => {
+    // Arrange
+    const unsubscribe = jest.fn();
+    const callback = jest.fn();
+    (db.reactiveExecute as jest.Mock).mockReturnValue(unsubscribe);
+
+    // Act
+    const result = expenseRepository.watchExpensesByDateRange(
+      { start: "2025-01-01", end: "2025-01-31" },
+      callback,
+    );
+
+    // Assert
+    expect(result).toBe(unsubscribe);
+
+    expect(db.reactiveExecute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: expect.stringContaining(`SELECT * FROM expenses`),
+        fireOn: [{ table: "expenses" }],
+        arguments: ["2025-01-01", "2025-01-31"],
+      }),
+    );
+
+    const config = (db.reactiveExecute as jest.Mock).mock.calls.at(-1)?.[0];
+    config.callback({ rows: [{ id: 1, ...mockExpense }] });
+    expect(callback).toHaveBeenCalledWith([{ id: 1, ...mockExpense }]);
+  });
+
+  it("watchTotalSpendingByDateRange maps SQLite total to a number", () => {
+    // Arrange
+    const unsubscribe = jest.fn();
+    const callback = jest.fn();
+
+    (db.reactiveExecute as jest.Mock).mockReturnValue(unsubscribe);
+
+    // Act
+    const result = expenseRepository.watchTotalSpendingByDateRange(
+      {
+        start: "2025-01-01",
+        end: "2025-01-31",
+      },
+      callback,
+    );
+
+    // Assert
+    expect(result).toBe(unsubscribe);
+
+    const config = (db.reactiveExecute as jest.Mock).mock.calls.at(-1)?.[0];
+
+    config.callback({
+      rows: [{ total: "45000" }],
+    });
+
+    expect(callback).toHaveBeenCalledWith(45000);
+  });
+
+  it("watchTotalSpendingByDateRange emits zero when SQLite returns no rows", () => {
+    // Arrange
+    const unsubscribe = jest.fn();
+    const callback = jest.fn();
+
+    (db.reactiveExecute as jest.Mock).mockReturnValue(unsubscribe);
+
+    // Act
+    const result = expenseRepository.watchTotalSpendingByDateRange(
+      {
+        start: "2025-01-01",
+        end: "2025-01-31",
+      },
+      callback,
+    );
+
+    // Assert
+    expect(result).toBe(unsubscribe);
+
+    const config = (db.reactiveExecute as jest.Mock).mock.calls.at(-1)?.[0];
+
+    config.callback({ rows: [] });
+
+    expect(callback).toHaveBeenCalledWith(0);
   });
 });

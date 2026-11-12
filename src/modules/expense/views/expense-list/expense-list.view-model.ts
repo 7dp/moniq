@@ -24,6 +24,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Expense } from "../../db";
 import { useExpenses } from "../../hooks";
+import { expenseRepository } from "../../repositories";
 import { DAY_IN_A_WEEK, getFormattedAmount, getFriendlyDay } from "../../utils";
 
 const THOUSAND = 1000;
@@ -83,7 +84,7 @@ export function useExpenseListViewModel() {
   });
 
   const inset = useSafeAreaInsets();
-  const expenses = useExpenses();
+  const expenses = useExpenses(expenseRepository);
 
   const { groupedExpenses, stickyIndices } = useMemo(() => {
     if (!expenses.expenses || expenses.expenses.length === 0) {
