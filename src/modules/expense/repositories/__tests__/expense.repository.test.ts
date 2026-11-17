@@ -1,5 +1,4 @@
 import { db } from "@/app/db";
-import { ToastAndroid } from "react-native";
 import { Expense } from "../../db/types";
 import { expenseRepository } from "../expense.repository";
 
@@ -23,7 +22,6 @@ describe("ExpenseRepository", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.spyOn(ToastAndroid, "show").mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -44,19 +42,17 @@ describe("ExpenseRepository", () => {
     );
   });
 
-  it("create() reports transaction failures without throwing", async () => {
+  it("create() translates transaction failures into repository errors", async () => {
     const error = new Error("database locked");
     (db.transaction as jest.Mock).mockRejectedValue(error);
-    jest.spyOn(console, "error").mockImplementation(() => {});
 
     await expect(
       expenseRepository.create(mockExpense),
-    ).resolves.toBeUndefined();
-
-    expect(ToastAndroid.show).toHaveBeenCalledWith(
-      `Maaf ada yang keliru: ${error}`,
-      ToastAndroid.LONG,
-    );
+    ).rejects.toMatchObject({
+      name: "ExpenseRepositoryError",
+      code: "CREATE_FAILED",
+      cause: error,
+    });
   });
 
   it("update() executes correct update query", async () => {

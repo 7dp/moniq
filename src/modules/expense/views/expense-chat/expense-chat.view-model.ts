@@ -1,9 +1,10 @@
 import dayjs from "dayjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Alert, LayoutChangeEvent } from "react-native";
+import { Alert, LayoutChangeEvent, ToastAndroid } from "react-native";
 import { useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getExpenseErrorMessage } from "../../errors";
 import { useExpenses } from "../../hooks";
 import { expenseRepository } from "../../repositories";
 import { getFormattedAmount, getFriendlyDay } from "../../utils";
@@ -45,7 +46,6 @@ export function useExpenseChatViewModel() {
   const [composerValue, setComposerValue] = useState("");
   const [parsedDraft, setParsedDraft] = useState<ExpenseChatDraft | null>(null);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const [isKUom, setIsKUom] = useState(true);
   const expenses = useExpenses(expenseRepository);
   const insets = useSafeAreaInsets();
@@ -76,7 +76,7 @@ export function useExpenseChatViewModel() {
         date: watchedDate,
       })
     : null;
-  const isSaveDisabled = !validation?.isValid || isSaving;
+  const isSaveDisabled = !validation?.isValid || expenses.isSaving;
   const previewNotes = validation
     ? [
         ...(parsedDraft?.parseNotes.includes(DEFAULT_DATE_NOTE) &&
@@ -233,9 +233,7 @@ export function useExpenseChatViewModel() {
       return;
     }
 
-    if (isSaving) return;
-
-    setIsSaving(true);
+    if (expenses.isSaving) return;
 
     try {
       await expenses.create({
@@ -258,8 +256,8 @@ export function useExpenseChatViewModel() {
         },
       ]);
       clearDraft();
-    } finally {
-      setIsSaving(false);
+    } catch (error) {
+      ToastAndroid.show(getExpenseErrorMessage(error), ToastAndroid.LONG);
     }
   }
 
@@ -281,7 +279,7 @@ export function useExpenseChatViewModel() {
     isDatePickerOpen,
     isKUom,
     isSaveDisabled,
-    isSaving,
+    isSaving: expenses.isSaving,
     messages,
     normalizeFormAmount,
     onInputLayout,

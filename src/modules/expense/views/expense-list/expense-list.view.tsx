@@ -536,6 +536,22 @@ export function ExpenseListView() {
     paddingTop: headerHeight,
   };
 
+  if (vm.loadError) {
+    return (
+      <View style={[styles.screen, commonStyles.colCenter]}>
+        <StatusBar animated style={statusBarStyle} />
+        <Text style={[typography.heading3, typography.description]}>
+          Data expense gagal dimuat.
+        </Text>
+        <TouchableOpacity onPress={vm.retryLoad}>
+          <Text style={[typography.description, typography.semibold]}>
+            Retry
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <StatusBar animated style={statusBarStyle} />
@@ -609,8 +625,8 @@ export function ExpenseListView() {
       <View style={listViewportStyle}>
         <List
           ref={vm.listRef}
-          isLoading={false}
-          isRefreshing={false}
+          isLoading={vm.isLoading}
+          isRefreshing={vm.isLoading}
           listProps={expenseListProps}
           refreshFn={vm.handlePullRefresh}
         />

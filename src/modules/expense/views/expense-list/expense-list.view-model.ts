@@ -20,9 +20,11 @@ import {
   BackHandler,
   Keyboard,
   TextInputKeyPressEvent,
+  ToastAndroid,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Expense } from "../../db";
+import { getExpenseErrorMessage } from "../../errors";
 import { useExpenses } from "../../hooks";
 import { expenseRepository } from "../../repositories";
 import { DAY_IN_A_WEEK, getFormattedAmount, getFriendlyDay } from "../../utils";
@@ -299,25 +301,36 @@ export function useExpenseListViewModel() {
       : parseFloat(amount);
 
     if (editedItem) {
-      await expenses.update({
-        ...editedItem,
-        name,
-        amount: properAmount,
-        date: isoDate,
-      });
-    } else {
-      await expenses.create({
-        name,
-        amount: properAmount,
-        date: isoDate,
-        type: "expense",
-        category: "Lainnya",
-        paymentMethod: "Cash",
-      });
-    }
+      try {
+        await expenses.update({
+          ...editedItem,
+          name,
+          amount: properAmount,
+          date: isoDate,
+        });
 
-    bottomSheetRef.current?.dismiss();
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        bottomSheetRef.current?.dismiss();
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      } catch (error) {
+        ToastAndroid.show(getExpenseErrorMessage(error), ToastAndroid.LONG);
+      }
+    } else {
+      try {
+        await expenses.create({
+          name,
+          amount: properAmount,
+          date: isoDate,
+          type: "expense",
+          category: "Lainnya",
+          paymentMethod: "Cash",
+        });
+
+        bottomSheetRef.current?.dismiss();
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      } catch (error) {
+        ToastAndroid.show(getExpenseErrorMessage(error), ToastAndroid.LONG);
+      }
+    }
   }
 
   async function handleSaveExpense() {
@@ -338,7 +351,11 @@ export function useExpenseListViewModel() {
 
   async function removeItem(item: Expense) {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await expenses.remove(item);
+    try {
+      await expenses.remove(item);
+    } catch (error) {
+      ToastAndroid.show(getExpenseErrorMessage(error), ToastAndroid.LONG);
+    }
   }
 
   async function handleItemLongPress(item: Expense) {
@@ -641,5 +658,8 @@ export function useExpenseListViewModel() {
     setSearchQuery,
     searchQuery,
     isCurrentMonth,
+    loadError: expenses.loadError,
+    retryLoad: expenses.refetch,
+    isLoading: expenses.isLoading,
   };
 }

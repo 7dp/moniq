@@ -5,7 +5,15 @@ import { TextStyle } from "react-native";
 import type { barDataItem } from "react-native-gifted-charts";
 import { useUnistyles } from "react-native-unistyles";
 import type { Expense } from "../db";
-import type { ExpenseDateRange, IExpenseRepository } from "../repositories";
+import {
+  isExpenseRepositoryError,
+  type ExpenseRepositoryError,
+} from "../errors";
+import type {
+  ExpenseDateRange,
+  IExpenseRepository,
+  Unsubscribe,
+} from "../repositories";
 import { DAY_IN_A_WEEK } from "../utils";
 
 function getWeeksRangeOfMonthStr(date: string): string[] {
@@ -37,80 +45,187 @@ export function useExpenses(repository: IExpenseRepository) {
 
   const [totalSpending, setTotalSpending] = useState<number>(0);
 
-  /**
-   * Listen on clicked day expenses change
-   */
+  const [loadError, setLoadError] = useState<ExpenseRepositoryError | null>(
+    null,
+  );
+  const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Listen on clicked day expenses change
   useEffect(() => {
     if (!singleDayDateRange) return;
 
-    const unsubscribe = repository.watchExpensesByDateRange(
-      singleDayDateRange,
-      setExpensesByASingleDay,
-    );
+    let unsubscribe: Unsubscribe | undefined;
 
-    return () => unsubscribe();
+    try {
+      unsubscribe = repository.watchExpensesByDateRange(
+        singleDayDateRange,
+        setExpensesByASingleDay,
+      );
+    } catch (error) {
+      if (isExpenseRepositoryError(error)) {
+        setLoadError(error);
+      }
+      throw error;
+    }
+
+    return () => unsubscribe?.();
   }, [repository, singleDayDateRange]);
 
+  // Populate expenses
   useEffect(() => {
-    // Populate expense data
-    repository.getExpensesByDateRange(dateRange).then((result) => {
-      setExpenses(result);
-      setMonthExpenses(result);
-    });
+    let active = true;
 
-    // Reactively update expense list and chart when expense change
-    const unsubscribe1 = repository.watchExpensesByDateRange(
-      { start: dateRange.start, end: dateRange.end },
-      (expenses) => {
-        setExpenses(expenses);
-        setMonthExpenses(expenses);
-      },
-    );
+    async function loadExpenses() {
+      setIsLoading(true);
+      setLoadError(null);
 
-    // Populate total spending
-    repository.getTotalSpendingByDateRange(dateRange).then(setTotalSpending);
+      try {
+        const result = await repository.getExpensesByDateRange(dateRange);
 
-    // Reactively update total spending when expense change
-    const unsubscribe2 = repository.watchTotalSpendingByDateRange(
-      dateRange,
-      setTotalSpending,
-    );
+        if (!active) return;
+
+        setExpenses(result);
+        setMonthExpenses(result);
+      } catch (error) {
+        if (!active) return;
+
+        if (isExpenseRepositoryError(error)) {
+          setLoadError(error);
+        }
+        throw error;
+      } finally {
+        if (!active) return;
+
+        setIsLoading(false);
+      }
+    }
+
+    loadExpenses();
 
     return () => {
-      unsubscribe1();
-      unsubscribe2();
+      active = false;
     };
   }, [dateRange, repository]);
 
+  // Populate total spending
+  useEffect(() => {
+    async function loadTotalSpending() {
+      setLoadError(null);
+
+      try {
+        const total = await repository.getTotalSpendingByDateRange(dateRange);
+        setTotalSpending(total);
+      } catch (error) {
+        if (isExpenseRepositoryError(error)) {
+          setLoadError(error);
+        }
+        throw error;
+      }
+    }
+
+    loadTotalSpending();
+  }, [repository, dateRange]);
+
+  // Update expenses list and chart on expenses change
+  useEffect(() => {
+    let unsubscribe: Unsubscribe | undefined;
+
+    setLoadError(null);
+
+    try {
+      unsubscribe = repository.watchExpensesByDateRange(
+        { start: dateRange.start, end: dateRange.end },
+        (expenses) => {
+          setExpenses(expenses);
+          setMonthExpenses(expenses);
+        },
+      );
+    } catch (error) {
+      if (isExpenseRepositoryError(error)) {
+        setLoadError(error);
+      }
+      throw error;
+    }
+
+    return () => unsubscribe?.();
+  }, [repository, dateRange]);
+
+  // Update total spending on expenses change
+  useEffect(() => {
+    let unsubscribe: Unsubscribe | undefined;
+
+    setLoadError(null);
+
+    try {
+      unsubscribe = repository.watchTotalSpendingByDateRange(
+        dateRange,
+        setTotalSpending,
+      );
+    } catch (error) {
+      if (isExpenseRepositoryError(error)) {
+        setLoadError(error);
+      }
+      throw error;
+    }
+
+    return () => {
+      unsubscribe?.();
+    };
+  }, [repository, dateRange]);
+
   async function create(expense: Omit<Expense, "id">) {
+    setIsSaving(true);
+
     try {
       await repository.create(expense);
     } catch (error) {
-      console.log("create error", error);
+      throw error;
+    } finally {
+      setIsSaving(false);
     }
   }
 
   async function update(expense: Expense) {
+    setIsSaving(true);
+
     try {
       await repository.update(expense);
     } catch (error) {
-      console.log("update error", error);
+      throw error;
+    } finally {
+      setIsSaving(false);
     }
   }
 
   async function remove(expense: Expense) {
+    setIsSaving(true);
+
     try {
       await repository.remove(expense);
     } catch (error) {
-      console.log("remove error", error);
+      throw error;
+    } finally {
+      setIsSaving(false);
     }
   }
 
   async function refetch() {
-    repository.getExpensesByDateRange(dateRange).then((result) => {
-      setExpenses(result);
-      setMonthExpenses(result);
-    });
+    setIsLoading(true);
+    setLoadError(null);
+
+    try {
+      const expenses = await repository.getExpensesByDateRange(dateRange);
+      setExpenses(expenses);
+      setMonthExpenses(expenses);
+    } catch (error) {
+      if (isExpenseRepositoryError(error)) {
+        setLoadError(error);
+      }
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   async function getExpensesByASingleDay(date: string) {
@@ -118,12 +233,19 @@ export function useExpenses(repository: IExpenseRepository) {
     const endOfDay = dayjs(date).endOf("day").toISOString();
 
     setSingleDayDateRange({ start: startOfDay, end: endOfDay });
-    repository
-      .getExpensesByDateRange({
+
+    try {
+      const expenses = await repository.getExpensesByDateRange({
         start: startOfDay,
         end: endOfDay,
-      })
-      .then(setExpensesByASingleDay);
+      });
+      setExpensesByASingleDay(expenses);
+    } catch (error) {
+      if (isExpenseRepositoryError(error)) {
+        setLoadError(error);
+      }
+      throw error;
+    }
   }
 
   const chartData = useMemo(() => {
@@ -169,7 +291,12 @@ export function useExpenses(repository: IExpenseRepository) {
   ]);
 
   async function search(query: string) {
-    await repository.search(dateRange, query).then(setExpenses);
+    try {
+      const expenses = await repository.search(dateRange, query);
+      setExpenses(expenses);
+    } catch (error) {
+      throw error;
+    }
   }
 
   return {
@@ -185,5 +312,8 @@ export function useExpenses(repository: IExpenseRepository) {
     dateRange,
     setDateRange,
     search,
+    loadError,
+    isSaving,
+    isLoading,
   };
 }
