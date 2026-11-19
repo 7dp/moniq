@@ -2,36 +2,11 @@ import { db as database } from "@/app/db";
 import { QueryResult } from "@op-engineering/op-sqlite";
 import { Expense } from "../db";
 import { ExpenseRepositoryError } from "../errors";
-
-export type ExpenseDateRange = {
-  start: string;
-  end: string;
-};
-export type Unsubscribe = () => void;
-
-export interface IExpenseRepository {
-  create(expense: Omit<Expense, "id">): Promise<void>;
-  update(expense: Expense): Promise<void>;
-  remove(expense: Expense): Promise<void>;
-
-  getTotalSpendingByDateRange({
-    start,
-    end,
-  }: ExpenseDateRange): Promise<number>;
-
-  getExpensesByDateRange({ start, end }: ExpenseDateRange): Promise<Expense[]>;
-  search({ start, end }: ExpenseDateRange, query: string): Promise<Expense[]>;
-
-  watchExpensesByDateRange(
-    range: ExpenseDateRange,
-    onChange: (expenses: Expense[]) => void,
-  ): Unsubscribe;
-
-  watchTotalSpendingByDateRange(
-    range: ExpenseDateRange,
-    onChange: (total: number) => void,
-  ): Unsubscribe;
-}
+import {
+  ExpenseDateRange,
+  IExpenseRepository,
+  Unsubscribe,
+} from "./expense.repository.interface";
 
 export class SqliteExpenseRepository implements IExpenseRepository {
   constructor(private readonly db: typeof database) {}
