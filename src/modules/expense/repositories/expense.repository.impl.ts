@@ -1,15 +1,11 @@
-import { db as database } from "@/app/db";
-import { QueryResult } from "@op-engineering/op-sqlite";
-import { Expense } from "../db";
+import type { DB, QueryResult } from "@op-engineering/op-sqlite";
+import type { Expense } from "../db";
+import type { ExpenseDateRange } from "../domain";
 import { ExpenseRepositoryError } from "../errors";
-import {
-  ExpenseDateRange,
-  IExpenseRepository,
-  Unsubscribe,
-} from "./expense.repository.interface";
+import { ExpenseRepository, Unsubscribe } from "./expense.repository.interface";
 
-export class SqliteExpenseRepository implements IExpenseRepository {
-  constructor(private readonly db: typeof database) {}
+export class SqliteExpenseRepository implements ExpenseRepository {
+  constructor(private readonly db: DB) {}
 
   async create(expense: Omit<Expense, "id">): Promise<void> {
     try {
@@ -215,6 +211,3 @@ export class SqliteExpenseRepository implements IExpenseRepository {
     }
   }
 }
-
-export const expenseRepository: IExpenseRepository =
-  new SqliteExpenseRepository(database);

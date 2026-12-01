@@ -1,3 +1,4 @@
+import { appDependencies } from "@/app/dependencies";
 import { useNavigation } from "@/app/navigator";
 import { commonStyles, typography } from "@/core/theme";
 import {
@@ -17,14 +18,18 @@ import {
 } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useUnistyles } from "react-native-unistyles";
+import { useExpenseErrorToast } from "../hooks";
 import { styles } from "./expense-chat.styles";
 import { useExpenseChatViewModel } from "./expense-chat.view-model";
 
 export function ExpenseChatView() {
   const { theme, rt } = useUnistyles();
-  const vm = useExpenseChatViewModel();
-  const navigation = useNavigation();
   const datePickerTheme = rt.themeName === "dark" ? "dark" : "light";
+  const navigation = useNavigation();
+
+  const vm = useExpenseChatViewModel(appDependencies.expense.repository);
+
+  useExpenseErrorToast(vm.actionError);
 
   useEffect(() => {
     navigation.setOptions({

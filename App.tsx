@@ -1,3 +1,4 @@
+import { initializeApp } from "@/app/bootstrap";
 import { db } from "@/app/db";
 import { Navigation } from "@/app/navigator";
 import dayjs from "dayjs";
@@ -7,6 +8,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useDrizzleStudio } from "expo-opsqlite-drizzle-studio-plugin";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
+import { Text, TouchableOpacity, View } from "react-native";
 
 import { initNotification } from "@/app/notification";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -14,7 +16,6 @@ import * as SplashScreen from "expo-splash-screen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { initExpenses } from "@/modules/expense/db";
 
 dayjs.locale("id");
 dayjs.extend(isoWeek);
@@ -25,20 +26,40 @@ SplashScreen.preventAutoHideAsync();
 export default function App() {
   useDrizzleStudio(db);
 
-  const [ready, setReady] = useState(false);
+  const [bootstrapStatus, setBootstrapStatus] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
+  const [bootstrapAttempt, setBootstrapAttempt] = useState(0);
 
   async function handleOnNavigationReady() {
     await SplashScreen.hideAsync();
   }
 
   useEffect(() => {
-    initExpenses()
-      .then(() => setReady(true))
-      .catch(console.error);
-  }, []);
+    let active = true;
+
+    setBootstrapStatus("loading");
+
+    initializeApp()
+      .then(() => {
+        if (active) {
+          setBootstrapStatus("ready");
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+
+        setBootstrapStatus("error");
+        void SplashScreen.hideAsync();
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [bootstrapAttempt]);
 
   useEffect(() => {
-    if (!ready) {
+    if (bootstrapStatus !== "ready") {
       return;
     }
 
@@ -47,7 +68,7 @@ export default function App() {
     });
 
     return () => cancelIdleCallback(task);
-  }, [ready]);
+  }, [bootstrapStatus]);
 
   useEffect(() => {
     async function activate() {
@@ -65,7 +86,28 @@ export default function App() {
     };
   }, []);
 
-  if (!ready) return null;
+  if (bootstrapStatus === "loading") return null;
+
+  if (bootstrapStatus === "error") {
+    return (
+      <View
+        style={{
+          alignItems: "center",
+          flex: 1,
+          justifyContent: "center",
+          padding: 24,
+        }}
+      >
+        <Text>Moniq gagal menyiapkan database.</Text>
+        <TouchableOpacity
+          onPress={() => setBootstrapAttempt((attempt) => attempt + 1)}
+          style={{ marginTop: 16, padding: 12 }}
+        >
+          <Text>Retry</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <SafeAreaProvider>

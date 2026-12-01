@@ -1,6 +1,5 @@
 import { db } from "@/app/db";
-
-const FTS_REBUILD_METADATA_KEY = "expenses_fts_rebuilt";
+import { migrateExpenses } from "./migrate";
 
 export async function initExpenses() {
   // table utama
@@ -53,12 +52,17 @@ export async function initExpenses() {
     `
     CREATE TRIGGER IF NOT EXISTS expenses_au
     AFTER UPDATE ON expenses BEGIN
-      UPDATE expenses_fts
-      SET
-        name = new.name,
-        category = new.category,
-        payment_method = new.payment_method
-      WHERE rowid = new.id;
+      INSERT INTO expenses_fts(
+        expenses_fts,
+        rowid,
+        name,
+        category,
+        payment_method
+      )
+      VALUES ('delete', old.id, old.name, old.category, old.payment_method);
+
+      INSERT INTO expenses_fts(rowid, name, category, payment_method)
+      VALUES (new.id, new.name, new.category, new.payment_method);
     END;
     `
   );
@@ -67,23 +71,17 @@ export async function initExpenses() {
     `
     CREATE TRIGGER IF NOT EXISTS expenses_ad
     AFTER DELETE ON expenses BEGIN
-      DELETE FROM expenses_fts WHERE rowid = old.id;
+      INSERT INTO expenses_fts(
+        expenses_fts,
+        rowid,
+        name,
+        category,
+        payment_method
+      )
+      VALUES ('delete', old.id, old.name, old.category, old.payment_method);
     END;
     `
   );
 
-  const rebuildState = await db.execute(
-    `SELECT value FROM app_metadata WHERE key = ?`,
-    [FTS_REBUILD_METADATA_KEY]
-  );
-
-  if (!rebuildState.rows[0]) {
-    await db.execute(`
-      INSERT INTO expenses_fts(expenses_fts) VALUES ('rebuild');
-    `);
-    await db.execute(
-      `INSERT OR REPLACE INTO app_metadata (key, value) VALUES (?, ?)`,
-      [FTS_REBUILD_METADATA_KEY, "true"]
-    );
-  }
+  await migrateExpenses();
 }

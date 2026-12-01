@@ -12,14 +12,24 @@ export function SearchButton({ onPress }: Props) {
   const { theme } = useUnistyles();
 
   return (
-    <SquircleView style={styles.squircleContainer}>
+    <SquircleView
+      style={[
+        commonStyles.selfCenter,
+        commonStyles.bg,
+        styles.squircleContainer,
+      ]}
+    >
       <TouchableOpacity
         activeOpacity={0.5}
         onPress={onPress}
-        style={styles.touchable}
+        style={[commonStyles.rowCenterV, styles.touchable]}
       >
         <Feather name="search" size={17} color={theme.colors.tint} />
-        <Text style={styles.title}>search</Text>
+        <Text
+          style={[typography.heading5, typography.lowEmphasize, styles.title]}
+        >
+          search
+        </Text>
       </TouchableOpacity>
     </SquircleView>
   );
@@ -27,8 +37,6 @@ export function SearchButton({ onPress }: Props) {
 
 const styles = StyleSheet.create((theme) => ({
   squircleContainer: {
-    ...commonStyles.selfCenter,
-    ...commonStyles.bg,
     borderRadius: 50,
     marginBottom: 7,
     overflow: "hidden",
@@ -43,13 +51,10 @@ const styles = StyleSheet.create((theme) => ({
     ],
   },
   title: {
-    ...typography.heading5,
-    ...typography.lowEmphasize,
     fontSize: 15,
     includeFontPadding: false,
   },
   touchable: {
-    ...commonStyles.rowCenterV,
     backgroundColor: theme.colors.foreground,
     gap: 5,
     paddingLeft: 13,

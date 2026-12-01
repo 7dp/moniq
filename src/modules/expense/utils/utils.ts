@@ -13,6 +13,14 @@ export function getFriendlyDay(date: dayjs.Dayjs): string {
   return date.format("dddd D MMM").toLowerCase();
 }
 
+export function getFriendlyDateLabel(dateStr: string) {
+  const date = dayjs(dateStr);
+
+  return `${getFriendlyDay(date).split(",").at(0)?.trim()}, ${date.format(
+    "HH:mm",
+  )}`;
+}
+
 export function getFormattedAmount(amount: number) {
   return Intl.NumberFormat("id-ID", {
     style: "currency",

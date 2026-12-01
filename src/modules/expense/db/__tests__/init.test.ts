@@ -4,6 +4,9 @@ import { initExpenses } from "../init";
 jest.mock("@/app/db", () => ({
   db: {
     execute: jest.fn(),
+    transaction: jest.fn(async (callback) =>
+      callback({ execute: jest.requireMock("@/app/db").db.execute }),
+    ),
   },
 }));
 
@@ -13,10 +16,9 @@ describe("initExpenses", () => {
     (db.execute as jest.Mock).mockResolvedValue({ rows: [] });
   });
 
-  it("creates the expense schema, date index, FTS sync, and runs the initial FTS rebuild once", async () => {
+  it("creates the expense schema and runs pending FTS migrations", async () => {
     await initExpenses();
 
-    expect(db.execute).toHaveBeenCalledTimes(10);
     expect(db.execute).toHaveBeenNthCalledWith(
       1,
       expect.stringContaining("CREATE TABLE IF NOT EXISTS expenses")
@@ -47,24 +49,25 @@ describe("initExpenses", () => {
     );
     expect(db.execute).toHaveBeenNthCalledWith(
       8,
-      expect.stringContaining("SELECT value FROM app_metadata WHERE key = ?"),
-      ["expenses_fts_rebuilt"]
+      expect.stringContaining("CREATE TABLE IF NOT EXISTS schema_migrations")
     );
     expect(db.execute).toHaveBeenNthCalledWith(
       9,
-      expect.stringContaining("INSERT INTO expenses_fts(expenses_fts)")
+      expect.stringContaining("SELECT version FROM schema_migrations")
     );
-    expect(db.execute).toHaveBeenNthCalledWith(
-      10,
-      expect.stringContaining("INSERT OR REPLACE INTO app_metadata"),
-      ["expenses_fts_rebuilt", "true"]
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(db.execute).toHaveBeenCalledWith(
+      expect.stringContaining("DROP TRIGGER IF EXISTS expenses_au")
+    );
+    expect(db.execute).toHaveBeenCalledWith(
+      expect.stringContaining("INSERT INTO expenses_fts(expenses_fts)")
     );
   });
 
-  it("skips FTS rebuild after metadata is present", async () => {
+  it("skips applied migrations", async () => {
     (db.execute as jest.Mock).mockImplementation((sql: string) => {
-      if (sql.includes("SELECT value FROM app_metadata")) {
-        return Promise.resolve({ rows: [{ value: "true" }] });
+      if (sql.includes("SELECT version FROM schema_migrations")) {
+        return Promise.resolve({ rows: [{ version: 1 }] });
       }
 
       return Promise.resolve({ rows: [] });
@@ -72,7 +75,7 @@ describe("initExpenses", () => {
 
     await initExpenses();
 
-    expect(db.execute).toHaveBeenCalledTimes(8);
+    expect(db.transaction).not.toHaveBeenCalled();
     expect(db.execute).not.toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO expenses_fts(expenses_fts)")
     );

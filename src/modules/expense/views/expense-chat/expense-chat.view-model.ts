@@ -1,94 +1,62 @@
-import dayjs from "dayjs";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
-import { Alert, LayoutChangeEvent, ToastAndroid } from "react-native";
+import { Alert, LayoutChangeEvent } from "react-native";
 import { useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getExpenseErrorMessage } from "../../errors";
-import { useExpenses } from "../../hooks";
-import { expenseRepository } from "../../repositories";
-import { getFormattedAmount, getFriendlyDay } from "../../utils";
-import {
-  DEFAULT_DATE_NOTE,
-  parseExpenseMessage,
-  validateDraft,
-} from "./parser";
-import { ExpenseChatDraft, ExpenseChatValidation } from "./types";
-
-export type ChatMessage = {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-};
-
-type ExpenseChatFormValues = {
-  name: string;
-  amount: string;
-  date: string;
-};
+import { toNewExpense } from "../../domain";
+import { useExpenseActions } from "../../hooks";
+import type { ExpenseWriter } from "../../repositories";
+import { getFormattedAmount, getFriendlyDateLabel } from "../../utils";
+import { useExpenseChatConversation } from "./useExpenseChatConversation";
+import { useExpenseChatDraft } from "./useExpenseChatDraft";
 
 export type ChatScrollRef = {
   scrollToEnd: (options?: { animated?: boolean }) => void;
 };
 
-export function useExpenseChatViewModel() {
-  const EXAMPLE_PROMPTS = [
-    "kopi susu 25rb tadi pagi",
-    "makan siang 45 ribu kemarin",
-    "grab 18k tadi malam",
-  ];
+const EXAMPLE_PROMPTS = [
+  "kopi susu 25rb tadi pagi",
+  "makan siang 45 ribu kemarin",
+  "grab 18k tadi malam",
+];
 
-  const THOUSAND = 1000;
-  const COMPOSER_PLACEHOLDER = "contoh: kopi 25rb tadi pagi";
+const COMPOSER_PLACEHOLDER = "contoh: kopi 25rb tadi pagi";
 
+export function useExpenseChatViewModel(repository: ExpenseWriter) {
   const scrollViewRef = useRef<ChatScrollRef | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [composerValue, setComposerValue] = useState("");
-  const [parsedDraft, setParsedDraft] = useState<ExpenseChatDraft | null>(null);
-  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-  const [isKUom, setIsKUom] = useState(true);
-  const expenses = useExpenses(expenseRepository);
+
   const insets = useSafeAreaInsets();
   const [inputFocusTo, setInputFocusTo] = useState<
     "name" | "amount" | "chat" | null
   >(null);
 
-  const form = useForm<ExpenseChatFormValues>({
-    defaultValues: {
-      name: "",
-      amount: "",
-      date: getDefaultDateString(),
-    },
-    mode: "onTouched",
-  });
+  const expenseActions = useExpenseActions(repository);
 
-  const { getValues, reset, setValue, watch } = form;
-  const watchedName = watch("name");
-  const watchedAmount = watch("amount");
-  const watchedDate = watch("date");
-  const normalizedAmount = normalizeFormAmount(watchedAmount, isKUom);
+  const {
+    form,
+    parsedDraft,
+    isDatePickerOpen,
+    setIsDatePickerOpen,
+    isKUom,
+    applyDraft,
+    clearDraft,
+    handleToggleAmountUnit,
+    watchedName,
+    watchedAmount,
+    watchedDate,
+    validation,
+    previewNotes,
+    pickerDate,
+  } = useExpenseChatDraft();
 
-  const validation: ExpenseChatValidation | null = parsedDraft
-    ? validateDraft({
-        ...parsedDraft,
-        name: watchedName,
-        amount: normalizedAmount?.toString() ?? watchedAmount,
-        date: watchedDate,
-      })
-    : null;
-  const isSaveDisabled = !validation?.isValid || expenses.isSaving;
-  const previewNotes = validation
-    ? [
-        ...(parsedDraft?.parseNotes.includes(DEFAULT_DATE_NOTE) &&
-        watchedDate === parsedDraft.date
-          ? [DEFAULT_DATE_NOTE]
-          : []),
-        ...validation.parseNotes,
-      ]
-    : [];
-  const pickerDate = dayjs(watchedDate).isValid()
-    ? dayjs(watchedDate).toDate()
-    : new Date();
+  const {
+    messages,
+    composerValue,
+    setComposerValue,
+    handleSend,
+    addAssistantMessage,
+  } = useExpenseChatConversation({ applyDraft });
+
+  const isSaveDisabled = !validation?.isValid || expenseActions.isSaving;
 
   const extraContentPadding = useSharedValue(0);
 
@@ -111,120 +79,6 @@ export function useExpenseChatViewModel() {
     return () => clearTimeout(timer);
   }, [messages, parsedDraft, watchedAmount, watchedDate, watchedName]);
 
-  function buildAssistantMessage(draft: ExpenseChatDraft) {
-    if (draft.missingFields.length > 0) {
-      return "Aku sudah isi sebagian draft-nya. Lengkapi dulu sebelum disimpan ya.";
-    }
-
-    if (draft.parseNotes.length > 0) {
-      return "Draft expense sudah siap. Cek sekali lagi sebelum simpan ya.";
-    }
-
-    return "Siap, draft expense-nya sudah kebaca. Tinggal cek lalu simpan.";
-  }
-
-  function getDefaultDateString() {
-    return dayjs().toISOString();
-  }
-
-  function getFriendlyDateLabel(dateStr: string) {
-    const date = dayjs(dateStr);
-    return `${getFriendlyDay(date).split(",").at(0)?.trim()}, ${date.format(
-      "HH:mm",
-    )}`;
-  }
-
-  function formatThousandsInput(value: number) {
-    const amountInThousands = value / THOUSAND;
-
-    if (Number.isInteger(amountInThousands)) {
-      return amountInThousands.toString();
-    }
-
-    return amountInThousands.toString().replace(/(\.\d*?)0+$/, "$1");
-  }
-
-  function normalizeRpInput(rawValue: string) {
-    const digitsOnly = rawValue.trim().replace(/[.,]/g, "");
-    if (!digitsOnly) return null;
-
-    const parsed = parseInt(digitsOnly, 10);
-    return Number.isNaN(parsed) ? null : parsed;
-  }
-
-  function normalizeKInput(rawValue: string) {
-    const normalized = rawValue.trim().replace(",", ".");
-    if (!normalized) return null;
-
-    const parsed = parseFloat(normalized);
-    return Number.isNaN(parsed) ? null : Math.round(parsed * THOUSAND);
-  }
-
-  function normalizeFormAmount(rawValue: string, isKUom: boolean) {
-    return isKUom ? normalizeKInput(rawValue) : normalizeRpInput(rawValue);
-  }
-
-  function formatAmountForInput(amount: number, isKUom: boolean) {
-    return isKUom ? formatThousandsInput(amount) : amount.toString();
-  }
-
-  function buildFormValuesFromDraft(
-    draft: ExpenseChatDraft,
-    isKUom: boolean,
-  ): ExpenseChatFormValues {
-    return {
-      name: draft.name,
-      amount: draft.amount
-        ? formatAmountForInput(Number(draft.amount), isKUom)
-        : "",
-      date: draft.date,
-    };
-  }
-
-  function clearDraft() {
-    setParsedDraft(null);
-    setIsDatePickerOpen(false);
-    setIsKUom(true);
-    reset({ name: "", amount: "", date: getDefaultDateString() });
-  }
-
-  function handleSend(message = composerValue) {
-    const value = message.trim();
-    if (!value) return;
-
-    const nextDraft = parseExpenseMessage(value);
-    const createdAt = Date.now();
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `${createdAt}-user`,
-        role: "user",
-        text: value,
-      },
-      {
-        id: `${createdAt}-assistant`,
-        role: "assistant",
-        text: buildAssistantMessage(nextDraft),
-      },
-    ]);
-    setParsedDraft(nextDraft);
-    reset(buildFormValuesFromDraft(nextDraft, isKUom));
-    setComposerValue("");
-  }
-
-  function handleToggleAmountUnit() {
-    const nextIsKUom = !isKUom;
-    const currentAmount = getValues("amount");
-    const currentAmountValue = normalizeFormAmount(currentAmount, isKUom);
-
-    setIsKUom(nextIsKUom);
-
-    if (currentAmountValue !== null) {
-      setValue("amount", formatAmountForInput(currentAmountValue, nextIsKUom));
-    }
-  }
-
   async function handleSave() {
     if (!parsedDraft || !validation) return;
 
@@ -233,43 +87,36 @@ export function useExpenseChatViewModel() {
       return;
     }
 
-    if (expenses.isSaving) return;
+    if (expenseActions.isSaving) return;
 
     try {
-      await expenses.create({
+      const values = {
         name: validation.normalizedDraft.name,
-        amount: Number(validation.normalizedDraft.amount),
+        amount: validation.normalizedDraft.amount,
         date: validation.normalizedDraft.date,
-        type: "expense",
-        category: "Lainnya",
-        paymentMethod: "Cash",
-      });
+      };
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `${Date.now()}-assistant-saved`,
-          role: "assistant",
-          text: `Tersimpan: ${validation.normalizedDraft.name} ${getFormattedAmount(
-            Number(validation.normalizedDraft.amount),
-          )}.`,
-        },
-      ]);
+      await expenseActions.create(toNewExpense(values, isKUom));
+
+      addAssistantMessage(
+        `Tersimpan: ${validation.normalizedDraft.name} ${getFormattedAmount(
+          Number(validation.normalizedDraft.amount),
+        )}.`,
+        "assistant-saved",
+      );
+
       clearDraft();
-    } catch (error) {
-      ToastAndroid.show(getExpenseErrorMessage(error), ToastAndroid.LONG);
+    } catch {
+      // Error sudah disimpan oleh useExpenseActions.actionError.
     }
   }
 
   return {
-    buildAssistantMessage,
-    buildFormValuesFromDraft,
     COMPOSER_PLACEHOLDER,
     composerValue,
     EXAMPLE_PROMPTS,
     extraContentPadding,
     form,
-    getDefaultDateString,
     getFriendlyDateLabel,
     handleSave,
     handleSend,
@@ -279,9 +126,8 @@ export function useExpenseChatViewModel() {
     isDatePickerOpen,
     isKUom,
     isSaveDisabled,
-    isSaving: expenses.isSaving,
+    isSaving: expenseActions.isSaving,
     messages,
-    normalizeFormAmount,
     onInputLayout,
     parsedDraft,
     pickerDate,
@@ -291,5 +137,6 @@ export function useExpenseChatViewModel() {
     setInputFocusTo,
     setIsDatePickerOpen,
     validation,
+    actionError: expenseActions.actionError,
   };
 }

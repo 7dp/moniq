@@ -1,3 +1,4 @@
+import { appDependencies } from "@/app/dependencies";
 import { useNavigation } from "@/app/navigator";
 import { List } from "@/core/components";
 import {
@@ -37,7 +38,9 @@ import {
 } from "react-native-safe-area-context";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useUnistyles } from "react-native-unistyles";
+import type { ExpenseListHeader, ExpenseListRow } from "../../domain";
 import { getFormatShortID, getFormattedAmount } from "../../utils";
+import { useExpenseErrorToast } from "../hooks";
 import {
   AddButton,
   ExpenseDraftFields,
@@ -46,11 +49,7 @@ import {
 } from "./components";
 import { SearchButton } from "./components/search-button";
 import { styles } from "./expense-list.styles";
-import {
-  Header,
-  ListItem,
-  useExpenseListViewModel,
-} from "./expense-list.view-model";
+import { useExpenseListViewModel } from "./expense-list.view-model";
 
 const GRADIENT_START = { x: 0, y: 0 };
 const GRADIENT_END = { x: 1, y: 1 };
@@ -61,8 +60,8 @@ function ListHeader({
   data,
   onPress,
 }: {
-  data: Header;
-  onPress: (item: Header) => void;
+  data: ExpenseListHeader;
+  onPress: (item: ExpenseListHeader) => void;
 }) {
   const { theme } = useUnistyles();
 
@@ -87,14 +86,21 @@ function ListHeader({
 }
 
 export function ExpenseListView() {
-  const { theme, rt } = useUnistyles();
-  const vm = useExpenseListViewModel();
+  const vm = useExpenseListViewModel(appDependencies.expense.repository);
+
+  useExpenseErrorToast(vm.actionError);
+
   const navigation = useNavigation();
   const headerHeight = useHeaderHeight();
   const { bottom: bottomInset } = useSafeAreaInsets();
+  const animatedSearchSheetIndex = useSharedValue<number>(0);
+  const animatedSearchSheetPos = useSharedValue<number>(windowHeight);
+
+  const { theme, rt } = useUnistyles();
   const isDarkTheme = rt.themeName === "dark";
   const datePickerTheme = isDarkTheme ? "dark" : "light";
   const statusBarStyle = isDarkTheme ? "light" : "dark";
+
   const isCurrentMonth = vm.isCurrentMonth();
   const monthTitle = vm.getMonthTitle();
   const activeMonthShortLabel = dayjs(vm.dateRange.start)
@@ -129,7 +135,30 @@ export function ExpenseListView() {
     stiffness: 1200,
   });
 
-  function renderItem({ item }: { item: ListItem }) {
+  useEffect(() => {
+    navigation.setOptions({
+      headerTransparent: true,
+      headerStyle: { backgroundColor: "transparent" },
+      headerTitleStyle: {
+        ...typography.bold,
+        color: theme.colors.typography,
+      },
+      headerRight: () => (
+        <TouchableOpacity
+          onPress={() => navigation.navigate("ExpenseChat")}
+          hitSlop={12}
+        >
+          <Octicons
+            name="comment-discussion"
+            size={20}
+            color={theme.colors.typography}
+          />
+        </TouchableOpacity>
+      ),
+    });
+  }, [navigation, theme.colors.typography]);
+
+  function renderItem({ item }: { item: ExpenseListRow }) {
     if (item.type === "header") {
       return (
         <ListHeader data={item} onPress={vm.handleSectionHeaderListPress} />
@@ -147,7 +176,7 @@ export function ExpenseListView() {
     );
   }
 
-  function getItemType(item: ListItem) {
+  function getItemType(item: ExpenseListRow) {
     return item.type;
   }
 
@@ -221,7 +250,11 @@ export function ExpenseListView() {
     );
   }
 
-  function renderListItemSeparator({ leadingItem }: { leadingItem: ListItem }) {
+  function renderListItemSeparator({
+    leadingItem,
+  }: {
+    leadingItem: ExpenseListRow;
+  }) {
     if (leadingItem.type === "header") {
       return null;
     }
@@ -317,7 +350,7 @@ export function ExpenseListView() {
               AVG/HARI
             </Text>
             <Text style={typography.heading3}>
-              {getFormatShortID(vm.dashboardStats.averageDailyAmount)}
+              {getFormatShortID(vm.dashboardStats.avgDailyAmount)}
             </Text>
           </LinearGradient>
         </View>
@@ -487,33 +520,7 @@ export function ExpenseListView() {
     );
   }
 
-  useEffect(() => {
-    navigation.setOptions({
-      headerTransparent: true,
-      headerStyle: { backgroundColor: "transparent" },
-      headerTitleStyle: {
-        ...typography.bold,
-        color: theme.colors.typography,
-      },
-      headerRight: () => (
-        <TouchableOpacity
-          onPress={() => navigation.navigate("ExpenseChat")}
-          hitSlop={12}
-        >
-          <Octicons
-            name="comment-discussion"
-            size={20}
-            color={theme.colors.typography}
-          />
-        </TouchableOpacity>
-      ),
-    });
-  }, [navigation, theme.colors.typography]);
-
-  const animatedSearchSheetIndex = useSharedValue<number>(0);
-  const animatedSearchSheetPos = useSharedValue<number>(windowHeight);
-
-  function keyExtractor(item: ListItem) {
+  function keyExtractor(item: ExpenseListRow) {
     return item.id;
   }
 
@@ -531,10 +538,8 @@ export function ExpenseListView() {
     ListHeaderComponentStyle: styles.listHeaderComponent,
     style: styles.list,
   };
-  const listViewportStyle = {
-    ...styles.listViewport,
-    paddingTop: headerHeight,
-  };
+
+  const listViewportStyle = [styles.listViewport, { paddingTop: headerHeight }];
 
   if (vm.loadError) {
     return (
@@ -814,21 +819,29 @@ export function ExpenseListView() {
             </View>
 
             <View style={styles.expenseListByDateContainer}>
-              {vm.expensesByASingleDay.map((item, index, arr) => {
-                const isFirst = index === 0;
-                const isLast = index === arr.length - 1;
+              {vm.isDayDetailLoading ? (
+                <Text style={typography.description}>Memuat expense...</Text>
+              ) : vm.dayDetailLoadError ? (
+                <Text style={typography.description}>
+                  Data expense hari ini gagal dimuat.
+                </Text>
+              ) : (
+                vm.expensesByASingleDay.map((item, index, arr) => {
+                  const isFirst = index === 0;
+                  const isLast = index === arr.length - 1;
 
-                return (
-                  <Item
-                    key={item.id}
-                    item={item}
-                    onPress={vm.handleItemPress}
-                    onLongPress={vm.handleItemLongPress}
-                    isFirst={isFirst}
-                    isLast={isLast}
-                  />
-                );
-              })}
+                  return (
+                    <Item
+                      key={item.id}
+                      item={item}
+                      onPress={vm.handleItemPress}
+                      onLongPress={vm.handleItemLongPress}
+                      isFirst={isFirst}
+                      isLast={isLast}
+                    />
+                  );
+                })
+              )}
             </View>
 
             <View />

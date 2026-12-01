@@ -69,7 +69,10 @@ export function AddButton({
 
   return (
     <Animated.View onLayout={handleOnLayout} style={containerStyle}>
-      <SquircleView cornerSmoothing={0.8} style={styles.fab}>
+      <SquircleView
+        cornerSmoothing={0.8}
+        style={[commonStyles.overflowHidden, styles.fab]}
+      >
         <TouchableOpacity
           style={[commonStyles.colCenter, commonStyles.flex]}
           onPress={onPress}
@@ -97,7 +100,6 @@ const styles = StyleSheet.create((theme) => ({
     ],
   },
   fab: {
-    ...commonStyles.overflowHidden,
     borderRadius: 10,
     backgroundColor: theme.colors.accents.storm,
     height: 56,
@@ -109,6 +111,5 @@ const styles = StyleSheet.create((theme) => ({
     },
     shadowOpacity: 0.2,
     shadowRadius: 5,
-    
   },
 }));

@@ -1,8 +1,12 @@
 import React, { Dispatch, Ref, SetStateAction } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { LegendList, LegendListProps, LegendListRef } from "@legendapp/list/react-native";
-import { RefreshControl, Text, View, ViewStyle } from "react-native";
+import {
+  LegendList,
+  LegendListProps,
+  LegendListRef,
+} from "@legendapp/list/react-native";
+import { RefreshControl, Text, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 import { commonStyles, spacing, typography } from "../theme";
 
@@ -46,11 +50,6 @@ function List<T>(props: Props<T>) {
     setPage((current) => current + 1);
   }
 
-  const contentContainerStyle: ViewStyle = {
-    ...commonStyles.flexGrow,
-    paddingBottom: bottom || spacing.l,
-  };
-
   return (
     <LegendList
       ref={ref}
@@ -74,7 +73,8 @@ function List<T>(props: Props<T>) {
       maintainVisibleContentPosition
       {...listProps}
       contentContainerStyle={[
-        contentContainerStyle,
+        commonStyles.flexGrow,
+        { paddingBottom: bottom || spacing.l },
         listProps.contentContainerStyle,
       ]}
     />

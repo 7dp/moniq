@@ -2,7 +2,7 @@ import dayjs, { Dayjs } from "dayjs";
 import type {
   ExpenseChatDraft,
   ExpenseChatValidation,
-} from "./types";
+} from "./expense-chat.types";
 
 type AmountInfo = {
   match: string | null;
@@ -142,7 +142,11 @@ function extractDateInfo(message: string, now: Dayjs): DateInfo {
   };
 }
 
-function inferName(message: string, amountInfo: AmountInfo, dateInfo: DateInfo) {
+function inferName(
+  message: string,
+  amountInfo: AmountInfo,
+  dateInfo: DateInfo,
+) {
   let value = message;
 
   if (amountInfo.match) {
@@ -185,7 +189,7 @@ export function buildDraft(message: string, now = dayjs()): ExpenseChatDraft {
   for (const phrase of [...dateInfo.matchedPhrases, ...dateInfo.matchedTimes]) {
     amountTarget = amountTarget.replace(
       new RegExp(escapeRegex(phrase), "i"),
-      " "
+      " ",
     );
   }
 
@@ -221,14 +225,14 @@ export function buildDraft(message: string, now = dayjs()): ExpenseChatDraft {
 
 export function parseExpenseMessage(
   message: string,
-  now = dayjs()
+  now = dayjs(),
 ): ExpenseChatDraft {
   return buildDraft(message, now);
 }
 
 export function validateDraft(
   draft: ExpenseChatDraft,
-  now = dayjs()
+  now = dayjs(),
 ): ExpenseChatValidation {
   const name = normalizeWhitespace(draft.name);
   const amountValue = parseAmount(draft.amount);

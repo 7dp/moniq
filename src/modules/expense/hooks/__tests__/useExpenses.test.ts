@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import dayjs from "dayjs";
 import type { Expense } from "../../db";
-import type { IExpenseRepository } from "../../repositories";
-import { useExpenses } from "../useExpenses";
+import type { ExpenseRepository } from "../../repositories";
+import { useExpenseList } from "../useExpenseList";
 
 // This function is Factory pattern, fyi.
-function createRepositoryMock(): jest.Mocked<IExpenseRepository> {
+function createRepositoryMock(): jest.Mocked<ExpenseRepository> {
   return {
     create: jest.fn(),
     update: jest.fn(),
@@ -19,7 +19,7 @@ function createRepositoryMock(): jest.Mocked<IExpenseRepository> {
 }
 
 describe("useExpenses", () => {
-  let repository: jest.Mocked<IExpenseRepository>;
+  let repository: jest.Mocked<ExpenseRepository>;
 
   let watchExpensesCallback: ((expenses: Expense[]) => void) | undefined;
   let watchTotalCallback: ((total: number) => void) | undefined;
@@ -69,10 +69,10 @@ describe("useExpenses", () => {
   });
 
   it("fetches expenses, chart data, and total spending on mount", async () => {
-    const { result } = renderHook(() => useExpenses(repository));
+    const { result } = renderHook(() => useExpenseList(repository));
 
     await waitFor(() => {
-      expect(result.current.expenses).toEqual([mockExpense]);
+      expect(result.current.visibleExpenses).toEqual([mockExpense]);
       expect(result.current.totalSpending).toBe(20000);
       expect(result.current.chartData.length).toBeGreaterThan(0);
     });
@@ -93,10 +93,10 @@ describe("useExpenses", () => {
   });
 
   it("updates expenses when the list reactive callback fires", async () => {
-    const { result } = renderHook(() => useExpenses(repository));
+    const { result } = renderHook(() => useExpenseList(repository));
 
     await waitFor(() => {
-      expect(result.current.expenses).toEqual([mockExpense]);
+      expect(result.current.visibleExpenses).toEqual([mockExpense]);
     });
 
     const updatedExpense = { ...mockExpense, id: 2, name: "Minum" };
@@ -106,7 +106,7 @@ describe("useExpenses", () => {
     });
 
     await waitFor(() => {
-      expect(result.current.expenses).toEqual([updatedExpense]);
+      expect(result.current.visibleExpenses).toEqual([updatedExpense]);
     });
   });
 
@@ -129,7 +129,7 @@ describe("useExpenses", () => {
       35000,
     );
 
-    const { result } = renderHook(() => useExpenses(repository));
+    const { result } = renderHook(() => useExpenseList(repository));
 
     await waitFor(() => {
       expect(result.current.chartData).toEqual(
@@ -145,7 +145,7 @@ describe("useExpenses", () => {
   });
 
   it("updates total spending when the total reactive callback fires", async () => {
-    const { result } = renderHook(() => useExpenses(repository));
+    const { result } = renderHook(() => useExpenseList(repository));
 
     await waitFor(() => {
       expect(result.current.totalSpending).toBe(20000);
@@ -161,7 +161,7 @@ describe("useExpenses", () => {
   });
 
   it("delegates create, update, and remove to the repository", async () => {
-    const { result } = renderHook(() => useExpenses(repository));
+    const { result } = renderHook(() => useExpenseList(repository));
 
     await act(async () => {
       await result.current.create(mockExpense);
@@ -180,10 +180,10 @@ describe("useExpenses", () => {
       .mockResolvedValueOnce([mockExpense])
       .mockResolvedValueOnce([updatedExpense]);
 
-    const { result } = renderHook(() => useExpenses(repository));
+    const { result } = renderHook(() => useExpenseList(repository));
 
     await waitFor(() => {
-      expect(result.current.expenses).toEqual([mockExpense]);
+      expect(result.current.visibleExpenses).toEqual([mockExpense]);
     });
 
     await act(async () => {
@@ -191,12 +191,12 @@ describe("useExpenses", () => {
     });
 
     await waitFor(() => {
-      expect(result.current.expenses).toEqual([updatedExpense]);
+      expect(result.current.visibleExpenses).toEqual([updatedExpense]);
     });
   });
 
   it("loads expenses for a single day and subscribes to that day range", async () => {
-    const { result } = renderHook(() => useExpenses(repository));
+    const { result } = renderHook(() => useExpenseList(repository));
 
     await act(async () => {
       await result.current.getExpensesByASingleDay("2025-01-01T10:00:00.000Z");
@@ -225,7 +225,7 @@ describe("useExpenses", () => {
     const searchedExpense = { ...mockExpense, name: "Kopi" };
     repository.search.mockResolvedValue([searchedExpense]);
 
-    const { result } = renderHook(() => useExpenses(repository));
+    const { result } = renderHook(() => useExpenseList(repository));
 
     await act(async () => {
       await result.current.search("kopi");
@@ -235,6 +235,6 @@ describe("useExpenses", () => {
       result.current.dateRange,
       "kopi",
     );
-    expect(result.current.expenses).toEqual([searchedExpense]);
+    expect(result.current.visibleExpenses).toEqual([searchedExpense]);
   });
 });

@@ -31,6 +31,8 @@ export const Item = memo(function Item(props: Props) {
       onPress={handleOnPress}
       onLongPress={handleLongPress}
       style={[
+        commonStyles.gap,
+        commonStyles.rowCenterV,
         style.root,
         isFirst && style.firstItemStyle,
         isLast && style.lastItemStyle,
@@ -38,18 +40,18 @@ export const Item = memo(function Item(props: Props) {
       delayLongPress={350}
     >
       <View style={commonStyles.flex}>
-        <Text style={style.nameText}>{item.name}</Text>
-        <Text style={style.dateText}>{vm.getFormattedDate(item.date)}</Text>
+        <Text style={typography.heading4}>{item.name}</Text>
+        <Text style={[typography.heading5, typography.description]}>
+          {vm.getFormattedDate(item.date)}
+        </Text>
       </View>
-      <Text style={style.amountText}>{getFormattedAmount(item.amount)}</Text>
+      <Text style={typography.heading5}>{getFormattedAmount(item.amount)}</Text>
     </TouchableOpacity>
   );
 });
 
 const style = StyleSheet.create((theme) => ({
   root: {
-    ...commonStyles.gap,
-    ...commonStyles.rowCenterV,
     backgroundColor: theme.colors.foreground,
     paddingHorizontal: spacing.l,
     paddingVertical: spacing.m,
@@ -62,15 +64,5 @@ const style = StyleSheet.create((theme) => ({
     borderBottomLeftRadius: radius.md,
     borderBottomRightRadius: radius.md,
     marginBottom: spacing.m,
-  },
-  dateText: {
-    ...typography.heading5,
-    ...typography.description,
-  },
-  nameText: {
-    ...typography.heading4,
-  },
-  amountText: {
-    ...typography.heading5,
   },
 }));

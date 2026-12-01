@@ -1,6 +1,6 @@
 import { db } from "@/app/db";
 import { Expense } from "../../db/types";
-import { expenseRepository } from "../expense.repository";
+import { expenseRepository } from "../expense.repository.impl";
 
 jest.mock("@/app/db", () => ({
   db: {

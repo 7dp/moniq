@@ -3,7 +3,7 @@ import {
   parseAmount,
   parseExpenseMessage,
   validateDraft,
-} from "../parser";
+} from "../../../domain/expense-chat.parser";
 
 describe("expense-chat parser", () => {
   const now = dayjs("2026-04-23T10:15:00.000Z");
