@@ -10,6 +10,16 @@ import { RefreshControl, Text, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 import { commonStyles, spacing, typography } from "../theme";
 
+function ListEmptyComponent() {
+  return (
+    <View style={[commonStyles.colCenter, commonStyles.flex]}>
+      <Text style={[typography.heading3, typography.description]}>
+        data kamu masih kosong
+      </Text>
+    </View>
+  );
+}
+
 type Props<T> = {
   isLoading: boolean;
   isRefreshing: boolean;
@@ -30,36 +40,26 @@ function List<T>(props: Props<T>) {
     lastPageCondition = false,
     ref,
   } = props;
+
   const { bottom } = useSafeAreaInsets();
   const { theme } = useUnistyles();
 
   function onRefresh() {
-    if (isLoading) {
-      return;
+    if (!isLoading) {
+      refreshFn();
     }
-    refreshFn();
   }
 
   function loadMore() {
-    if (!setPage) {
-      return;
-    }
-    if (isLoading || lastPageCondition) {
-      return;
-    }
+    if (!setPage || isLoading || lastPageCondition) return;
+
     setPage((current) => current + 1);
   }
 
   return (
     <LegendList
       ref={ref}
-      ListEmptyComponent={
-        <View style={[commonStyles.colCenter, commonStyles.flex]}>
-          <Text style={[typography.heading3, typography.description]}>
-            data kamu masih kosong
-          </Text>
-        </View>
-      }
+      ListEmptyComponent={ListEmptyComponent}
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}
@@ -68,7 +68,7 @@ function List<T>(props: Props<T>) {
           tintColor={theme.colors.tint}
         />
       }
-      onEndReached={setPage ? loadMore : undefined}
+      onEndReached={loadMore}
       recycleItems
       maintainVisibleContentPosition
       {...listProps}
