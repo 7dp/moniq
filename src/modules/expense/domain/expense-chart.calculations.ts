@@ -1,5 +1,5 @@
 import dayjs, { type Dayjs } from "dayjs";
-import type { Expense } from "../db";
+import type { Expense } from "./expense";
 import { DAY_IN_A_WEEK } from "../utils";
 
 export type ExpenseChartPoint = {

@@ -1,24 +1,31 @@
 import type { DB, QueryResult } from "@op-engineering/op-sqlite";
-import type { Expense } from "../db";
-import type { ExpenseDateRange } from "../domain";
+import type { Expense, ExpenseDateRange } from "../domain";
+import type { ExpenseRow } from "../db";
 import { ExpenseRepositoryError } from "../errors";
 import { ExpenseRepository, Unsubscribe } from "./expense.repository.interface";
+import {
+  updatedExpenseDomainToRow,
+  expenseRowToDomain,
+  expenseDomainToRow,
+} from "./expense.mapper";
 
 export class SqliteExpenseRepository implements ExpenseRepository {
   constructor(private readonly db: DB) {}
 
   async create(expense: Omit<Expense, "id">): Promise<void> {
     try {
+      const row = expenseDomainToRow(expense);
+
       await this.db.transaction(async (tx) => {
         await tx.execute(
           `INSERT INTO expenses (name, amount, date, type, category, payment_method) VALUES (?, ?, ?, ?, ?, ?)`,
           [
-            expense.name,
-            expense.amount,
-            expense.date,
-            expense.type,
-            expense.category,
-            expense.paymentMethod,
+            row.name,
+            row.amount,
+            row.date,
+            row.type,
+            row.category,
+            row.payment_method,
           ],
         );
       });
@@ -33,6 +40,8 @@ export class SqliteExpenseRepository implements ExpenseRepository {
 
   async update(expense: Expense): Promise<void> {
     try {
+      const row = updatedExpenseDomainToRow(expense);
+
       await this.db.transaction(async (tx) => {
         await tx.execute(
           `UPDATE expenses
@@ -42,7 +51,7 @@ export class SqliteExpenseRepository implements ExpenseRepository {
               date = ?
             WHERE id = ?
           `,
-          [expense.name, expense.amount, expense.date, expense.id],
+          [row.name, row.amount, row.date, row.id],
         );
       });
     } catch (cause) {
@@ -107,7 +116,7 @@ export class SqliteExpenseRepository implements ExpenseRepository {
         [start, end],
       );
 
-      return result.rows as Expense[];
+      return (result.rows as ExpenseRow[]).map(expenseRowToDomain);
     } catch (cause) {
       throw new ExpenseRepositoryError(
         "READ_FAILED",
@@ -146,7 +155,7 @@ export class SqliteExpenseRepository implements ExpenseRepository {
     `;
 
       const result = await this.db.execute(sql, [ftsQuery, start, end]);
-      return result.rows as Expense[];
+      return (result.rows as ExpenseRow[]).map(expenseRowToDomain);
     } catch (cause) {
       throw new ExpenseRepositoryError(
         "SEARCH_FAILED",
@@ -165,7 +174,7 @@ export class SqliteExpenseRepository implements ExpenseRepository {
         query: `SELECT * FROM expenses WHERE date >= ? AND date <= ? ORDER BY date DESC`,
         fireOn: [{ table: "expenses" }],
         callback: (result: QueryResult) => {
-          onChange(result.rows as Expense[]);
+          onChange((result.rows as ExpenseRow[]).map(expenseRowToDomain));
         },
         arguments: [range.start, range.end],
       });

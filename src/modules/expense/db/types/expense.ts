@@ -1,19 +1,9 @@
-export type ExpenseCategory =
-  | "Makan/minum"
-  | "Transport"
-  | "Tagihan"
-  | "Belanja"
-  | "Lifestyle"
-  | "Lainnya";
-
-export type PaymentMethod = "Cash" | "GoPay" | "ShopeePay" | "Livin";
-
-export type Expense = {
+export type ExpenseRow = {
   id: number;
   name: string;
   amount: number;
   date: string;
   type: "expense" | "income";
-  category: ExpenseCategory;
-  paymentMethod: PaymentMethod;
+  category: string;
+  payment_method: string;
 };

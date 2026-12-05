@@ -1,4 +1,4 @@
-import type { Expense } from "../db";
+import type { Expense } from "./expense";
 
 type ExpenseListItem = {
   type: "item";

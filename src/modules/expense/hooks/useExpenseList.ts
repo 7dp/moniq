@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Expense } from "../db";
-import type { ExpenseDateRange } from "../domain";
+import type { Expense, ExpenseDateRange } from "../domain";
 import {
   isExpenseRepositoryError,
   type ExpenseRepositoryError,

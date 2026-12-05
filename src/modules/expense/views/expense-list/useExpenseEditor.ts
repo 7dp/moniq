@@ -1,8 +1,7 @@
 import dayjs from "dayjs";
 import { useReducer, useState } from "react";
 import { useForm } from "react-hook-form";
-import type { Expense } from "../../db";
-import type { ExpenseFormValues } from "../../domain";
+import type { Expense, ExpenseFormValues } from "../../domain";
 
 const THOUSAND = 1000;
 

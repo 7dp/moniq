@@ -1,5 +1,5 @@
 import type { Dayjs } from "dayjs";
-import type { Expense } from "../db";
+import type { Expense } from "./expense";
 
 export function calculateTodayAmount(
   expenses: Expense[],

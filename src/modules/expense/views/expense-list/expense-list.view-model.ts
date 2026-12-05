@@ -14,7 +14,6 @@ import {
 import type { barDataItem } from "react-native-gifted-charts";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUnistyles } from "react-native-unistyles";
-import type { Expense } from "../../db";
 import {
   calculateAvgDailyAmount,
   calculateExpenseChartPoints,
@@ -23,6 +22,7 @@ import {
   toNewExpense,
   toUpdatedExpense,
   type ExpenseListHeader,
+  type Expense,
 } from "../../domain";
 import {
   useExpenseActions,

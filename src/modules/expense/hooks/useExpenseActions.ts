@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type Expense } from "../db";
+import { type Expense } from "../domain";
 import { type ExpenseWriter } from "../repositories";
 
 export function useExpenseActions(repository: ExpenseWriter) {

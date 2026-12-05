@@ -1,5 +1,4 @@
-import { Expense } from "../db";
-import type { ExpenseDateRange } from "../domain";
+import type { Expense, ExpenseDateRange } from "../domain";
 
 export type Unsubscribe = () => void;
 

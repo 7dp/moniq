@@ -1,5 +1,5 @@
 import { commonStyles, radius, spacing, typography } from "@/core/theme";
-import { Expense } from "@/modules/expense/db";
+import type { Expense } from "@/modules/expense/domain";
 import { getFormattedAmount } from "@/modules/expense/utils";
 import React, { memo } from "react";
 import { Text, TouchableOpacity, View } from "react-native";

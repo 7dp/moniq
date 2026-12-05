@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import type { Expense } from "../db";
+import type { Expense } from "./expense";
 import { getFriendlyDay } from "../utils"; // FIXME: ask gpt to evaluate this penempatan
 import type { ExpenseListRow } from "./expense-list.types";
 
