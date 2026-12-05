@@ -1,5 +1,4 @@
-import { db } from "@/app/db";
-import type { Transaction } from "@op-engineering/op-sqlite";
+import type { DB, Transaction } from "@op-engineering/op-sqlite";
 import {
   FIX_EXPENSE_FTS_TRIGGERS_NAME,
   FIX_EXPENSE_FTS_TRIGGERS_VERSION,
@@ -20,8 +19,8 @@ const migrations: ExpenseMigration[] = [
   },
 ];
 
-export async function migrateExpenses() {
-  await db.execute(`
+export async function migrateExpenses(database: DB) {
+  await database.execute(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       version INTEGER PRIMARY KEY,
       name TEXT NOT NULL,
@@ -29,7 +28,7 @@ export async function migrateExpenses() {
     );
   `);
 
-  const result = await db.execute(
+  const result = await database.execute(
     `SELECT version FROM schema_migrations ORDER BY version ASC`,
   );
   const appliedVersions = new Set(
@@ -41,7 +40,7 @@ export async function migrateExpenses() {
       continue;
     }
 
-    await db.transaction(async (tx) => {
+    await database.transaction(async (tx) => {
       await migration.up(tx);
       await tx.execute(
         `

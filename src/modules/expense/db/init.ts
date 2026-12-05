@@ -1,9 +1,9 @@
-import { db } from "@/app/db";
+import type { DB } from "@op-engineering/op-sqlite";
 import { migrateExpenses } from "./migrate";
 
-export async function initExpenses() {
+export async function initExpenses(database: DB) {
   // table utama
-  await db.execute(`
+  await database.execute(`
     CREATE TABLE IF NOT EXISTS expenses (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -15,12 +15,12 @@ export async function initExpenses() {
     );
   `);
 
-  await db.execute(`
+  await database.execute(`
     CREATE INDEX IF NOT EXISTS idx_expenses_date_desc
     ON expenses(date DESC);
   `);
 
-  await db.execute(`
+  await database.execute(`
     CREATE TABLE IF NOT EXISTS app_metadata (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
@@ -28,7 +28,7 @@ export async function initExpenses() {
   `);
 
   // FTS table (content-linked)
-  await db.execute(`
+  await database.execute(`
     CREATE VIRTUAL TABLE IF NOT EXISTS expenses_fts
     USING fts5(
       name,
@@ -40,7 +40,7 @@ export async function initExpenses() {
   `);
 
   // trigger sync
-  await db.execute(`
+  await database.execute(`
     CREATE TRIGGER IF NOT EXISTS expenses_ai
     AFTER INSERT ON expenses BEGIN
       INSERT INTO expenses_fts(rowid, name, category, payment_method)
@@ -48,7 +48,7 @@ export async function initExpenses() {
     END;
   `);
 
-  await db.execute(
+  await database.execute(
     `
     CREATE TRIGGER IF NOT EXISTS expenses_au
     AFTER UPDATE ON expenses BEGIN
@@ -67,7 +67,7 @@ export async function initExpenses() {
     `
   );
 
-  await db.execute(
+  await database.execute(
     `
     CREATE TRIGGER IF NOT EXISTS expenses_ad
     AFTER DELETE ON expenses BEGIN
@@ -83,5 +83,5 @@ export async function initExpenses() {
     `
   );
 
-  await migrateExpenses();
+  await migrateExpenses(database);
 }
