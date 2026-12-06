@@ -10,7 +10,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useDrizzleStudio } from "expo-opsqlite-drizzle-studio-plugin";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 
 import { initNotification } from "@/app/notification";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -48,11 +48,12 @@ export default function App() {
           setBootstrapStatus("ready");
         }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!active) return;
 
+        console.error("App bootstrap failed:", error);
         setBootstrapStatus("error");
-        void SplashScreen.hideAsync();
+        void SplashScreen.hideAsync().catch(console.error);
       });
 
     return () => {
@@ -88,7 +89,21 @@ export default function App() {
     };
   }, []);
 
-  if (bootstrapStatus === "loading") return null;
+  if (bootstrapStatus === "loading") {
+    return (
+      <View
+        style={{
+          alignItems: "center",
+          flex: 1,
+          justifyContent: "center",
+          padding: 24,
+        }}
+      >
+        <ActivityIndicator />
+        <Text style={{ marginTop: 12 }}>Menyiapkan aplikasi...</Text>
+      </View>
+    );
+  }
 
   if (bootstrapStatus === "error") {
     return (
