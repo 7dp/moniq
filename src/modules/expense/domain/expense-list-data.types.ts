@@ -8,12 +8,11 @@ type ExpenseListItem = {
   isLast: boolean;
 };
 
-export type ExpenseListHeader = {
+export type ExpenseListGroupHeader = {
   type: "header";
   date: string;
-  displayDate: string;
   totalAmount: number;
   id: string;
 };
 
-export type ExpenseListRow = ExpenseListItem | ExpenseListHeader;
+export type ExpenseListDataRow = ExpenseListItem | ExpenseListGroupHeader;

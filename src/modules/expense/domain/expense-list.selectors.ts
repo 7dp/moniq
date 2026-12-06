@@ -1,12 +1,11 @@
 import dayjs from "dayjs";
 import type { Expense } from "./expense";
-import { getFriendlyDay } from "../utils"; // FIXME: ask gpt to evaluate this penempatan
-import type { ExpenseListRow } from "./expense-list.types";
+import type { ExpenseListDataRow } from "./expense-list-data.types";
 
 export function selectExpenseList(expenses: Expense[]) {
   if (expenses.length === 0) {
     return {
-      groupedExpenses: [] as ExpenseListRow[],
+      groupedExpenses: [] as ExpenseListDataRow[],
       stickyIndices: [] as number[],
     };
   }
@@ -58,7 +57,7 @@ export function selectExpenseList(expenses: Expense[]) {
     });
   }
 
-  const result: ExpenseListRow[] = [];
+  const result: ExpenseListDataRow[] = [];
   const headerIndices: number[] = [];
 
   for (const group of grouped.values()) {
@@ -66,7 +65,6 @@ export function selectExpenseList(expenses: Expense[]) {
 
     result.push({
       type: "header",
-      displayDate: getFriendlyDay(group.date),
       date: group.dayKey,
       totalAmount: group.totalAmount,
       id: `header-${group.dayKey}`,

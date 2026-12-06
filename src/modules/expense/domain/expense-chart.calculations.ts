@@ -1,6 +1,6 @@
 import dayjs, { type Dayjs } from "dayjs";
 import type { Expense } from "./expense";
-import { DAY_IN_A_WEEK } from "../utils";
+import { DAY_IN_A_WEEK } from "./expense.constants";
 
 export type ExpenseChartPoint = {
   label: string;

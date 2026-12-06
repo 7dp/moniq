@@ -39,8 +39,6 @@ export function getFormatShortID(num: number) {
   return `${num}`;
 }
 
-export const DAY_IN_A_WEEK = 7;
-
 /**
  * Current week (Mon–Sun), UTC ISO string
  */

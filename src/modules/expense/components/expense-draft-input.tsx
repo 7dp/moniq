@@ -2,7 +2,7 @@ import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import React, { Ref } from "react";
 import { TextInput, TextInputProps } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
-import { styles } from "../expense-list.styles";
+import { styles } from "./expense-draft.styles";
 
 type ExpenseDraftInputVariant = "default" | "date";
 

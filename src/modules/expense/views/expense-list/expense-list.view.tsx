@@ -1,4 +1,4 @@
-import { appDependencies } from "@/app/dependencies";
+import { useAppDependencies } from "@/app/dependencies-provider";
 import { useNavigation } from "@/app/navigator";
 import { List } from "@/core/components";
 import {
@@ -8,6 +8,10 @@ import {
   windowHeight,
   windowWidth,
 } from "@/core/theme";
+import {
+  ExpenseDraftFields,
+  ExpenseDraftInput,
+} from "../../components";
 import { Feather, Octicons } from "@expo/vector-icons";
 import BottomSheet, {
   BottomSheetBackdrop,
@@ -38,18 +42,13 @@ import {
 } from "react-native-safe-area-context";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useUnistyles } from "react-native-unistyles";
-import type { ExpenseListHeader, ExpenseListRow } from "../../domain";
 import { getFormatShortID, getFormattedAmount } from "../../utils";
 import { useExpenseErrorToast } from "../hooks";
-import {
-  AddButton,
-  ExpenseDraftFields,
-  ExpenseDraftInput,
-  Item,
-} from "./components";
+import { AddButton, Item } from "./components";
 import { SearchButton } from "./components/search-button";
 import { styles } from "./expense-list.styles";
 import { useExpenseListViewModel } from "./expense-list.view-model";
+import type { ExpenseListHeader, ExpenseListRow } from "./expense-list.types";
 
 const GRADIENT_START = { x: 0, y: 0 };
 const GRADIENT_END = { x: 1, y: 1 };
@@ -86,7 +85,8 @@ function ListHeader({
 }
 
 export function ExpenseListView() {
-  const vm = useExpenseListViewModel(appDependencies.expense.repository);
+  const { expense } = useAppDependencies();
+  const vm = useExpenseListViewModel(expense.repository);
 
   useExpenseErrorToast(vm.actionError);
 

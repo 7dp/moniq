@@ -1,10 +1,9 @@
 import React from "react";
 import { Text, TextInput, TouchableOpacity } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
-import { Expense } from "@/modules/expense/db";
+import type { Expense } from "@/modules/expense/domain";
+import { ExpenseDraftFields, ExpenseDraftInput } from "@/modules/expense/components";
 import { AddButton } from "../add-button";
-import { ExpenseDraftFields } from "../expense-draft-fields";
-import { ExpenseDraftInput } from "../expense-draft-input";
 import { Item } from "../item.view";
 import { useItemViewModel } from "../item.view-model";
 import { SearchButton } from "../search-button";

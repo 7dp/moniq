@@ -21,8 +21,8 @@ import {
   selectExpenseList,
   toNewExpense,
   toUpdatedExpense,
-  type ExpenseListHeader,
   type Expense,
+  type ExpenseListDataRow,
 } from "../../domain";
 import {
   useExpenseActions,
@@ -37,6 +37,7 @@ import { useExpenseEditor } from "./useExpenseEditor";
 import { useExpenseMonthNavigation } from "./useExpenseMonthNavigation";
 import { useExpenseSearch } from "./useExpenseSearch";
 import { useExpenseSheets } from "./useExpenseSheets";
+import type { ExpenseListHeader, ExpenseListRow } from "./expense-list.types";
 
 export function useExpenseListViewModel(repository: ExpenseRepository) {
   const listRef = useRef<LegendListRef>(null);
@@ -99,8 +100,17 @@ export function useExpenseListViewModel(repository: ExpenseRepository) {
     setDateRange,
   });
 
-  const { groupedExpenses, stickyIndices } = useMemo(
-    () => selectExpenseList(expenseList.visibleExpenses),
+  const { groupedExpenses, stickyIndices } = useMemo(() => {
+    const selected = selectExpenseList(expenseList.visibleExpenses);
+    const rows: ExpenseListRow[] = selected.groupedExpenses.map(
+      (row: ExpenseListDataRow) =>
+        row.type === "header"
+          ? { ...row, displayDate: getFriendlyDay(dayjs(row.date)) }
+          : row,
+    );
+
+    return { groupedExpenses: rows, stickyIndices: selected.stickyIndices };
+  },
     [expenseList.visibleExpenses],
   );
 

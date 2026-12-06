@@ -1,4 +1,4 @@
-import type { ExpenseRow } from "../db";
+import type { ExpenseRow } from "../db/types";
 import type { Expense } from "../domain";
 
 export function expenseRowToDomain(row: ExpenseRow): Expense {

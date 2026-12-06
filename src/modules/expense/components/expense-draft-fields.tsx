@@ -3,7 +3,7 @@ import { Feather } from "@expo/vector-icons";
 import React, { ReactNode } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
-import { styles } from "../expense-list.styles";
+import { styles } from "./expense-draft.styles";
 
 type ExpenseDraftFieldsProps = {
   nameInput: ReactNode;
@@ -14,7 +14,6 @@ type ExpenseDraftFieldsProps = {
   onAmountUnitPress?: () => void;
 };
 
-// TODO: remove this abstraction and just use Compound Component concept
 export function ExpenseDraftFields({
   nameInput,
   amountInput,

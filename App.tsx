@@ -1,5 +1,7 @@
 import { initializeApp } from "@/app/bootstrap";
 import { db } from "@/app/db";
+import { appDependencies } from "@/app/dependencies";
+import { AppDependenciesProvider } from "@/app/dependencies-provider";
 import { Navigation } from "@/app/navigator";
 import dayjs from "dayjs";
 import "dayjs/locale/id";
@@ -110,13 +112,15 @@ export default function App() {
   }
 
   return (
-    <SafeAreaProvider>
-      <KeyboardProvider>
-        <StatusBar style="auto" />
-        <GestureHandlerRootView>
-          <Navigation onReady={handleOnNavigationReady} />
-        </GestureHandlerRootView>
-      </KeyboardProvider>
-    </SafeAreaProvider>
+    <AppDependenciesProvider dependencies={appDependencies}>
+      <SafeAreaProvider>
+        <KeyboardProvider>
+          <StatusBar style="auto" />
+          <GestureHandlerRootView>
+            <Navigation onReady={handleOnNavigationReady} />
+          </GestureHandlerRootView>
+        </KeyboardProvider>
+      </SafeAreaProvider>
+    </AppDependenciesProvider>
   );
 }

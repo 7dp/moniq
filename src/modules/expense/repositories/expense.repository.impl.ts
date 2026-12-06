@@ -1,6 +1,6 @@
 import type { DB, QueryResult } from "@op-engineering/op-sqlite";
 import type { Expense, ExpenseDateRange } from "../domain";
-import type { ExpenseRow } from "../db";
+import type { ExpenseRow } from "../db/types";
 import { ExpenseRepositoryError } from "../errors";
 import { ExpenseRepository, Unsubscribe } from "./expense.repository.interface";
 import {

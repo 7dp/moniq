@@ -1,10 +1,10 @@
-import { appDependencies } from "@/app/dependencies";
+import { useAppDependencies } from "@/app/dependencies-provider";
 import { useNavigation } from "@/app/navigator";
 import { commonStyles, typography } from "@/core/theme";
 import {
   ExpenseDraftFields,
   ExpenseDraftInput,
-} from "@/modules/expense/views/expense-list/components";
+} from "../../components";
 import { Ionicons } from "@expo/vector-icons";
 import dayjs from "dayjs";
 import React, { useEffect } from "react";
@@ -27,7 +27,8 @@ export function ExpenseChatView() {
   const datePickerTheme = rt.themeName === "dark" ? "dark" : "light";
   const navigation = useNavigation();
 
-  const vm = useExpenseChatViewModel(appDependencies.expense.repository);
+  const { expense } = useAppDependencies();
+  const vm = useExpenseChatViewModel(expense.repository);
 
   useExpenseErrorToast(vm.actionError);
 
