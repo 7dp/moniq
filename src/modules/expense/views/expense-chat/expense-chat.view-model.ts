@@ -1,5 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ElementRef,
+} from "react";
 import { Alert, LayoutChangeEvent } from "react-native";
+import { KeyboardChatScrollView } from "react-native-keyboard-controller";
 import { useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toNewExpense } from "../../domain";
@@ -8,10 +15,6 @@ import type { ExpenseWriter } from "../../repositories";
 import { getFormattedAmount, getFriendlyDateLabel } from "../../utils";
 import { useExpenseChatConversation } from "./useExpenseChatConversation";
 import { useExpenseChatDraft } from "./useExpenseChatDraft";
-
-export type ChatScrollRef = {
-  scrollToEnd: (options?: { animated?: boolean }) => void;
-};
 
 const EXAMPLE_PROMPTS = [
   "kopi susu 25rb tadi pagi",
@@ -22,7 +25,7 @@ const EXAMPLE_PROMPTS = [
 const COMPOSER_PLACEHOLDER = "contoh: kopi 25rb tadi pagi";
 
 export function useExpenseChatViewModel(repository: ExpenseWriter) {
-  const scrollViewRef = useRef<ChatScrollRef | null>(null);
+  const scrollViewRef = useRef<ElementRef<typeof KeyboardChatScrollView>>(null);
 
   const insets = useSafeAreaInsets();
   const [inputFocusTo, setInputFocusTo] = useState<

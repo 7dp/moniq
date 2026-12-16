@@ -107,18 +107,9 @@ export const styles = StyleSheet.create((theme) => ({
     ...typography.heading5,
     ...typography.lowEmphasize,
   },
-  filterExpensesText: {
-    ...typography.heading4,
-    ...typography.semibold,
-  },
   headerTotalSpendContainer: {
     ...commonStyles.rowCenterV,
     gap: spacing["2xs"],
-  },
-  filterExpensesContainer: {
-    ...commonStyles.rowCenterV,
-    ...commonStyles.selfStart,
-    gap: spacing.xs,
   },
   expenseListByDateContainer: {
     backgroundColor: theme.colors.background,

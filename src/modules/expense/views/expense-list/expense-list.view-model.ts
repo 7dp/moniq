@@ -1,9 +1,15 @@
 import type { Feedback } from "@/app/feedback";
 import { typography } from "@/core/theme";
-import BottomSheet, { SNAP_POINT_TYPE } from "@gorhom/bottom-sheet";
+import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import type { LegendListRef } from "@legendapp/list/react-native";
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type ElementRef,
+} from "react";
 import {
   Alert,
   BackHandler,
@@ -27,17 +33,17 @@ import {
 import {
   useExpenseActions,
   useExpenseDateRange,
-  useExpenseDayDetails,
   useExpenseList,
   useExpenseTotalSpending,
 } from "../../hooks";
 import type { ExpenseRepository } from "../../repositories";
-import { getFormattedAmount, getFriendlyDay } from "../../utils";
+import { getFriendlyDay } from "../../utils";
 import { useExpenseEditor } from "./useExpenseEditor";
+import { useExpenseDayDetail } from "./useExpenseDayDetail";
 import { useExpenseMonthNavigation } from "./useExpenseMonthNavigation";
-import { useExpenseSearch } from "./useExpenseSearch";
+import { useExpenseSearchSheet } from "./useExpenseSearchSheet";
 import { useExpenseSheets } from "./useExpenseSheets";
-import type { ExpenseListHeader, ExpenseListRow } from "./expense-list.types";
+import type { ExpenseListRow } from "./expense-list.types";
 
 export function useExpenseListViewModel(
   repository: ExpenseRepository,
@@ -45,18 +51,10 @@ export function useExpenseListViewModel(
 ) {
   const listRef = useRef<LegendListRef>(null);
 
-  const searchSheetRef = useRef<BottomSheet>(null);
-  // @ts-ignore
-  const searchInputRef = useRef<BottomSheetTextInput>(null);
-  const [searchSheetIndex, setSearchSheetIndex] = useState(0);
-
-  // @ts-ignore
-  const inputExpenseNameRef = useRef<BottomSheetTextInput>(null);
-  // @ts-ignore
-  const inputExpenseAmountRef = useRef<BottomSheetTextInput>(null);
-
-  const [openedDayDetail, setOpenedDayDetail] =
-    useState<ExpenseListHeader | null>(null);
+  const inputExpenseNameRef =
+    useRef<ElementRef<typeof BottomSheetTextInput>>(null);
+  const inputExpenseAmountRef =
+    useRef<ElementRef<typeof BottomSheetTextInput>>(null);
 
   const {
     form,
@@ -90,9 +88,14 @@ export function useExpenseListViewModel(
 
   const expenseActions = useExpenseActions(repository);
 
-  const dayDetails = useExpenseDayDetails(repository);
+  const dayDetail = useExpenseDayDetail({
+    repository,
+    openDayDetailSheet,
+    openEditorSheet: openSheet,
+    setExpenseDate,
+  });
 
-  const { searchQuery, setSearchQuery } = useExpenseSearch({
+  const searchSheet = useExpenseSearchSheet({
     search: expenseList.search,
     dateRangeStart: dateRange.start,
     dateRangeEnd: dateRange.end,
@@ -113,9 +116,7 @@ export function useExpenseListViewModel(
     );
 
     return { groupedExpenses: rows, stickyIndices: selected.stickyIndices };
-  },
-    [expenseList.visibleExpenses],
-  );
+  }, [expenseList.visibleExpenses]);
 
   const todayAmount = calculateTodayAmount(
     expenseList.visibleExpenses,
@@ -166,54 +167,12 @@ export function useExpenseListViewModel(
     theme.colors.accents.storm,
   ]);
 
-  const searchSheetSnapPoints = useMemo(
-    () => [inset.bottom + 40],
-    [inset.bottom],
-  );
-
   async function handlePullRefresh() {
     await expenseList.refetch();
   }
 
   async function retryLoad() {
     await Promise.all([expenseList.refetch(), totals.refetch()]);
-  }
-
-  function openSearchSheet() {
-    searchSheetRef.current?.expand();
-    setTimeout(() => {
-      searchInputRef.current?.focus();
-    }, 200);
-  }
-
-  function closeSearchSheet() {
-    if (Keyboard.isVisible()) {
-      Keyboard.dismiss();
-    }
-    searchInputRef.current?.blur();
-    searchSheetRef.current?.collapse();
-  }
-
-  function handleSearchButtonPress() {
-    if (searchSheetIndex === 0) {
-      openSearchSheet();
-    } else {
-      closeSearchSheet();
-    }
-  }
-
-  function handleSearchSheetOnChange(
-    index: number,
-    _pos: number,
-    _t: SNAP_POINT_TYPE,
-  ) {
-    setSearchSheetIndex(index);
-    if (index === 0) {
-      if (Keyboard.isVisible()) {
-        Keyboard.dismiss();
-      }
-      searchInputRef.current?.blur();
-    }
   }
 
   function focusToAmountInput() {
@@ -327,7 +286,7 @@ export function useExpenseListViewModel(
       setMainSheetOpen(true);
 
       // make sure date-time match current time
-      if (!editedItem && !openedDayDetail) {
+      if (!editedItem && !dayDetail.openedDayDetail) {
         setExpenseDate(dayjs().toISOString());
       }
     }
@@ -392,44 +351,6 @@ export function useExpenseListViewModel(
     openedSheet.main,
   ]);
 
-  async function handleSectionHeaderListPress(item: ExpenseListHeader) {
-    openDayDetailSheet();
-    setOpenedDayDetail(item);
-    await dayDetails.loadByDate(dayjs(item.date));
-  }
-
-  function handleAddButtonPressOnDayDetailSheet() {
-    openSheet();
-
-    if (openedDayDetail?.date) {
-      const now = dayjs();
-      const anotherDayWithCurrentTime = dayjs(openedDayDetail.date)
-        .hour(now.hour())
-        .minute(now.minute())
-        .second(now.second())
-        .millisecond(now.millisecond())
-        .toISOString();
-
-      setExpenseDate(anotherDayWithCurrentTime);
-    }
-  }
-
-  function handleFilterExpenseByDatePress() {
-    // TODO: implement menu view
-  }
-
-  const totalExpensesByDate = useMemo(
-    () =>
-      getFormattedAmount(
-        dayDetails.expenses.reduce<number>((sum, item) => sum + item.amount, 0),
-      ),
-    [dayDetails.expenses],
-  );
-
-  function getTotalExpensesByDate(): string {
-    return totalExpensesByDate;
-  }
-
   useEffect(() => {
     const unsubBackHandler = BackHandler.addEventListener(
       "hardwareBackPress",
@@ -474,32 +395,19 @@ export function useExpenseListViewModel(
     getFriendlyDateFormat,
     handleBackPress,
     handleKeyboardDidHide,
-    handleSectionHeaderListPress,
     dayDetailSheetRef,
-    openedDayDetail,
-    handleFilterExpenseByDatePress,
-    expensesByASingleDay: dayDetails.expenses,
-    getTotalExpensesByDate,
-    handleAddButtonPressOnDayDetailSheet,
     handleDayDetailSheetChanges,
     chartData,
     dashboardStats,
     totalSpending: totals.totalSpending,
     handleOnBackspacePressWhenExpenseInputAmountEmpty,
     dateRange,
-    dayDetailLoadError: dayDetails.loadError,
-    isDayDetailLoading: dayDetails.isLoading,
-    searchSheetRef,
-    searchInputRef,
-    searchSheetSnapPoints,
-    handleSearchSheetOnChange,
-    handleSearchButtonPress,
-    setSearchQuery,
-    searchQuery,
     loadError: expenseList.loadError ?? totals.loadError,
     retryLoad,
     isLoading: expenseList.isLoading || totals.isLoading,
     actionError: expenseActions.actionError,
+    ...dayDetail,
+    ...searchSheet,
     ...monthNavigation,
   };
 }

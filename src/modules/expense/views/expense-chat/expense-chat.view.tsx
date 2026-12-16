@@ -1,10 +1,7 @@
 import { useAppDependencies } from "@/app/dependencies-provider";
 import { useNavigation } from "@/app/navigator";
 import { commonStyles, typography } from "@/core/theme";
-import {
-  ExpenseDraftFields,
-  ExpenseDraftInput,
-} from "../../components";
+import { ExpenseDraftFields, ExpenseDraftInput } from "../../components";
 import { Ionicons } from "@expo/vector-icons";
 import dayjs from "dayjs";
 import React, { useEffect } from "react";
@@ -187,7 +184,6 @@ export function ExpenseChatView() {
     <SafeAreaView edges={["bottom"]} style={styles.screen}>
       <View style={commonStyles.flex}>
         <KeyboardChatScrollView
-          // @ts-ignore
           ref={vm.scrollViewRef}
           contentContainerStyle={[
             styles.content,
