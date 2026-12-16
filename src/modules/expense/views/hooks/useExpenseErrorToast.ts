@@ -1,11 +1,9 @@
+import type { Feedback } from "@/app/feedback";
 import { useEffect } from "react";
-import { ToastAndroid } from "react-native";
 import { getExpenseErrorMessage } from "../../errors";
 
-export function useExpenseErrorToast(error: unknown) {
+export function useExpenseErrorToast(error: unknown, feedback: Feedback) {
   useEffect(() => {
-    if (!error) return;
-
-    ToastAndroid.show(getExpenseErrorMessage(error), ToastAndroid.LONG);
-  }, [error]);
+    if (error) feedback.showError(getExpenseErrorMessage(error));
+  }, [error, feedback]);
 }

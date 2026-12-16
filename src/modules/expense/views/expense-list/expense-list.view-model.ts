@@ -1,8 +1,8 @@
+import type { Feedback } from "@/app/feedback";
 import { typography } from "@/core/theme";
 import BottomSheet, { SNAP_POINT_TYPE } from "@gorhom/bottom-sheet";
 import type { LegendListRef } from "@legendapp/list/react-native";
 import dayjs from "dayjs";
-import * as Haptics from "expo-haptics";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -39,7 +39,10 @@ import { useExpenseSearch } from "./useExpenseSearch";
 import { useExpenseSheets } from "./useExpenseSheets";
 import type { ExpenseListHeader, ExpenseListRow } from "./expense-list.types";
 
-export function useExpenseListViewModel(repository: ExpenseRepository) {
+export function useExpenseListViewModel(
+  repository: ExpenseRepository,
+  feedback: Feedback,
+) {
   const listRef = useRef<LegendListRef>(null);
 
   const searchSheetRef = useRef<BottomSheet>(null);
@@ -255,7 +258,7 @@ export function useExpenseListViewModel(repository: ExpenseRepository) {
         );
 
         bottomSheetRef.current?.dismiss();
-        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        await feedback.haptic();
       } catch {
         // Error sudah disimpan oleh useExpenseActions.actionError.
       }
@@ -264,7 +267,7 @@ export function useExpenseListViewModel(repository: ExpenseRepository) {
         await expenseActions.create(toNewExpense(values, isKUom));
 
         bottomSheetRef.current?.dismiss();
-        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        await feedback.haptic();
       } catch {
         // Error sudah disimpan oleh useExpenseActions.actionError.
       }
@@ -281,7 +284,7 @@ export function useExpenseListViewModel(repository: ExpenseRepository) {
   }
 
   async function removeItem(item: Expense) {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await feedback.haptic();
     try {
       await expenseActions.remove(item);
     } catch {
@@ -309,7 +312,7 @@ export function useExpenseListViewModel(repository: ExpenseRepository) {
       },
     );
 
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await feedback.haptic();
   }
 
   function handleSheetChanges(index: number) {

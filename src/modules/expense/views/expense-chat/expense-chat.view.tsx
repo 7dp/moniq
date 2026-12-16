@@ -27,10 +27,10 @@ export function ExpenseChatView() {
   const datePickerTheme = rt.themeName === "dark" ? "dark" : "light";
   const navigation = useNavigation();
 
-  const { expense } = useAppDependencies();
+  const { expense, feedback } = useAppDependencies();
   const vm = useExpenseChatViewModel(expense.repository);
 
-  useExpenseErrorToast(vm.actionError);
+  useExpenseErrorToast(vm.actionError, feedback);
 
   useEffect(() => {
     navigation.setOptions({

@@ -85,10 +85,10 @@ function ListHeader({
 }
 
 export function ExpenseListView() {
-  const { expense } = useAppDependencies();
-  const vm = useExpenseListViewModel(expense.repository);
+  const { expense, feedback } = useAppDependencies();
+  const vm = useExpenseListViewModel(expense.repository, feedback);
 
-  useExpenseErrorToast(vm.actionError);
+  useExpenseErrorToast(vm.actionError, feedback);
 
   const navigation = useNavigation();
   const headerHeight = useHeaderHeight();
