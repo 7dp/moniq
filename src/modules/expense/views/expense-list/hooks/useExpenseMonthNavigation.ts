@@ -1,6 +1,6 @@
 import dayjs, { type Dayjs } from "dayjs";
 import type { Dispatch, SetStateAction } from "react";
-import { DAY_IN_A_WEEK, type ExpenseDateRange } from "../../domain";
+import { DAY_IN_A_WEEK, type ExpenseDateRange } from "../../../domain";
 
 type Params = {
   dateRange: ExpenseDateRange;
