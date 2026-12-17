@@ -1,14 +1,13 @@
-import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
-import React, { Ref, type ElementRef } from "react";
-import { TextInput, TextInputProps } from "react-native";
+import type { Ref } from "react";
+import { TextInput, type TextInputProps } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 import { styles } from "./expense-draft.styles";
 
 type ExpenseDraftInputVariant = "default" | "date";
 
 type Props = TextInputProps & {
-  inputComponent: typeof TextInput | typeof BottomSheetTextInput;
-  ref?: Ref<TextInput> | Ref<ElementRef<typeof BottomSheetTextInput>> | null;
+  inputComponent: typeof TextInput;
+  ref?: Ref<TextInput> | null;
   variant?: ExpenseDraftInputVariant;
 };
 
@@ -30,14 +29,5 @@ export function ExpenseDraftInput({
     ...restProps,
   };
 
-  if (InputComponent === BottomSheetTextInput) {
-    return (
-      <BottomSheetTextInput
-        {...inputProps}
-        ref={ref as Ref<ElementRef<typeof BottomSheetTextInput>>}
-      />
-    );
-  }
-
-  return <TextInput {...inputProps} ref={ref as Ref<TextInput>} />;
+  return <InputComponent {...inputProps} ref={ref} />;
 }

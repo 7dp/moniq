@@ -63,7 +63,9 @@ export function ExpenseListView() {
   const headerHeight = useHeaderHeight();
   const { bottom: bottomInset } = useSafeAreaInsets();
   const animatedSearchSheetIndex = useSharedValue<number>(0);
-  const animatedSearchSheetPos = useSharedValue<number>(windowHeight);
+  const animatedSearchSheetPos = useSharedValue<number>(
+    windowHeight - bottomInset - 40
+  );
 
   const { theme, rt } = useUnistyles();
   const isDarkTheme = rt.themeName === "dark";
@@ -148,6 +150,7 @@ export function ExpenseListView() {
     keyExtractor,
     getItemType,
     stickyHeaderIndices: vm.stickyIndices,
+    keyboardShouldPersistTaps: "handled" as const,
     ItemSeparatorComponent: renderListItemSeparator,
     ListFooterComponent:
       vm.groupedExpenses.length > 0 ? renderListFooter : null,
@@ -256,9 +259,11 @@ export function ExpenseListView() {
       </View>
 
       <AddButton
-        animatedIndex={animatedSearchSheetIndex}
         animatedPosition={animatedSearchSheetPos}
-        onPress={vm.openSheet}
+        onPress={() => {
+          vm.closeSearchSheet();
+          vm.openSheet();
+        }}
       />
 
       <ExpenseSearchSheet
@@ -268,9 +273,6 @@ export function ExpenseListView() {
       />
 
       <ExpenseListModals vm={vm} />
-
-      {/* Manually add bottom safe-area */}
-      <View style={[commonStyles.bg, { height: bottomInset }]} />
     </View>
   );
 }

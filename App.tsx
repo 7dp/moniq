@@ -3,6 +3,7 @@ import { db } from "@/app/db";
 import { appDependencies } from "@/app/dependencies";
 import { AppDependenciesProvider } from "@/app/dependencies-provider";
 import { Navigation } from "@/app/navigator";
+import { BottomSheetProvider } from "@swmansion/react-native-bottom-sheet";
 import dayjs from "dayjs";
 import "dayjs/locale/id";
 import isoWeek from "dayjs/plugin/isoWeek";
@@ -131,8 +132,10 @@ export default function App() {
       <SafeAreaProvider>
         <KeyboardProvider>
           <StatusBar style="auto" />
-          <GestureHandlerRootView>
-            <Navigation onReady={handleOnNavigationReady} />
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <BottomSheetProvider>
+              <Navigation onReady={handleOnNavigationReady} />
+            </BottomSheetProvider>
           </GestureHandlerRootView>
         </KeyboardProvider>
       </SafeAreaProvider>

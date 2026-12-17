@@ -1,9 +1,3 @@
-import {
-  BottomSheetBackdrop,
-  BottomSheetBackdropProps,
-  BottomSheetModalProvider,
-  useBottomSheetSpringConfigs,
-} from "@gorhom/bottom-sheet";
 import { useUnistyles } from "react-native-unistyles";
 import {
   ExpenseDayDetailSheet,
@@ -18,34 +12,16 @@ type Model = ExpenseEditorModel & ExpenseDayDetailModel;
 
 export function ExpenseListModals({ vm }: { vm: Model }) {
   const { theme } = useUnistyles();
-  const animationConfigs = useBottomSheetSpringConfigs({
-    damping: 115,
-    stiffness: 1200,
-  });
-  function renderBackdrop(props: BottomSheetBackdropProps) {
-    return (
-      <BottomSheetBackdrop
-        {...props}
-        opacity={0.6}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        style={{ backgroundColor: theme.colors.activeTint }}
-      />
-    );
-  }
+  const scrimColor = `${theme.colors.activeTint}99`;
 
   return (
-    <BottomSheetModalProvider>
+    <>
+      <ExpenseDayDetailSheet vm={vm} scrimColor={scrimColor} />
       <ExpenseEditorSheet
         vm={vm}
-        animationConfigs={animationConfigs}
-        renderBackdrop={renderBackdrop}
+        scrimColor={theme.colors.activeTint}
+        scrimOpacity={vm.dayDetailSheetIndex > 0 ? 0.4 : 0.6}
       />
-      <ExpenseDayDetailSheet
-        vm={vm}
-        animationConfigs={animationConfigs}
-        renderBackdrop={renderBackdrop}
-      />
-    </BottomSheetModalProvider>
+    </>
   );
 }

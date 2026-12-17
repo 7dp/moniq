@@ -1,19 +1,12 @@
 import type { Feedback } from "@/app/feedback";
 import { typography } from "@/core/theme";
-import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import type { LegendListRef } from "@legendapp/list/react-native";
 import dayjs from "dayjs";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  type ElementRef,
-} from "react";
+import { useMemo, useRef } from "react";
 import {
   Alert,
-  BackHandler,
   Keyboard,
+  TextInput,
   type TextInputKeyPressEvent,
   type TextStyle,
 } from "react-native";
@@ -49,14 +42,12 @@ import {
 
 export function useExpenseListViewModel(
   repository: ExpenseRepository,
-  feedback: Feedback,
+  feedback: Feedback
 ) {
   const listRef = useRef<LegendListRef>(null);
 
-  const inputExpenseNameRef =
-    useRef<ElementRef<typeof BottomSheetTextInput>>(null);
-  const inputExpenseAmountRef =
-    useRef<ElementRef<typeof BottomSheetTextInput>>(null);
+  const inputExpenseNameRef = useRef<TextInput>(null);
+  const inputExpenseAmountRef = useRef<TextInput>(null);
 
   const {
     form,
@@ -71,13 +62,12 @@ export function useExpenseListViewModel(
   } = useExpenseEditor();
 
   const {
-    bottomSheetRef,
-    dayDetailSheetRef,
-    openedSheet,
+    mainSheetIndex,
+    dayDetailSheetIndex,
     openSheet,
     openDayDetailSheet,
-    setMainSheetOpen,
-    setDayDetailSheetOpen,
+    setMainSheetIndex,
+    setDayDetailSheetIndex,
   } = useExpenseSheets();
 
   const { theme } = useUnistyles();
@@ -114,7 +104,7 @@ export function useExpenseListViewModel(
       (row: ExpenseListDataRow) =>
         row.type === "header"
           ? { ...row, displayDate: getFriendlyDay(dayjs(row.date)) }
-          : row,
+          : row
     );
 
     return { groupedExpenses: rows, stickyIndices: selected.stickyIndices };
@@ -123,13 +113,13 @@ export function useExpenseListViewModel(
   const todayAmount = calculateTodayAmount(
     expenseList.visibleExpenses,
     dayjs(dateRange.start),
-    dayjs(),
+    dayjs()
   );
 
   const avgDailyAmount = calculateAvgDailyAmount(
     dayjs(dateRange.start),
     totals.totalSpending,
-    dayjs(),
+    dayjs()
   );
 
   const dashboardStats = useMemo(() => {
@@ -145,7 +135,7 @@ export function useExpenseListViewModel(
       expenseList.allMonthExpenses,
       dayjs(dateRange.start),
       dayjs(dateRange.end),
-      dayjs(),
+      dayjs()
     );
 
     const currentWeekLabelStyle: TextStyle[] = [
@@ -183,11 +173,11 @@ export function useExpenseListViewModel(
 
   function handleAmountInputOnSubmitEditing() {
     inputExpenseAmountRef.current?.blur();
-    bottomSheetRef.current?.collapse();
+    Keyboard.dismiss();
   }
 
   function handleOnBackspacePressWhenExpenseInputAmountEmpty(
-    event: TextInputKeyPressEvent,
+    event: TextInputKeyPressEvent
   ) {
     if (
       form.getValues("amount").length === 0 &&
@@ -212,26 +202,19 @@ export function useExpenseListViewModel(
       date: isoDate,
     };
 
-    if (editedItem) {
-      try {
+    try {
+      if (editedItem) {
         await expenseActions.update(
-          toUpdatedExpense(editedItem, values, isKUom),
+          toUpdatedExpense(editedItem, values, isKUom)
         );
-
-        bottomSheetRef.current?.dismiss();
-        await feedback.haptic();
-      } catch {
-        // Error sudah disimpan oleh useExpenseActions.actionError.
-      }
-    } else {
-      try {
+      } else {
         await expenseActions.create(toNewExpense(values, isKUom));
-
-        bottomSheetRef.current?.dismiss();
-        await feedback.haptic();
-      } catch {
-        // Error sudah disimpan oleh useExpenseActions.actionError.
       }
+
+      handleEditorSheetIndexChange(0);
+      await feedback.haptic();
+    } catch {
+      // Error sudah disimpan oleh useExpenseActions.actionError.
     }
   }
 
@@ -241,6 +224,11 @@ export function useExpenseListViewModel(
 
   function handleItemPress(item: Expense) {
     editExpense(item);
+    openSheet();
+  }
+
+  function openNewSheet() {
+    setExpenseDate(dayjs().toISOString());
     openSheet();
   }
 
@@ -270,32 +258,26 @@ export function useExpenseListViewModel(
       ],
       {
         cancelable: true,
-      },
+      }
     );
 
     await feedback.haptic();
   }
 
-  function handleSheetChanges(index: number) {
-    if (index === -1) {
-      setMainSheetOpen(false);
-      resetEditor();
-
-      if (Keyboard.isVisible()) {
-        Keyboard.dismiss();
-      }
-    } else {
-      setMainSheetOpen(true);
-
-      // make sure date-time match current time
-      if (!editedItem && !dayDetail.openedDayDetail) {
-        setExpenseDate(dayjs().toISOString());
-      }
+  function handleEditorSheetIndexChange(index: number) {
+    if (index === 0) {
+      inputExpenseNameRef.current?.blur();
+      inputExpenseAmountRef.current?.blur();
+      Keyboard.dismiss();
     }
+    setMainSheetIndex(index);
   }
 
-  function handleDayDetailSheetChanges(index: number) {
-    setDayDetailSheetOpen(index !== -1);
+  function handleSheetChanges(index: number) {
+    if (index === 0) {
+      resetEditor();
+      if (Keyboard.isVisible()) Keyboard.dismiss();
+    }
   }
 
   function openDatePicker() {
@@ -309,66 +291,15 @@ export function useExpenseListViewModel(
   function confirmDateSelection(date: Date) {
     setExpenseDate(dayjs(date).format());
     closeDatePicker();
-    bottomSheetRef.current?.collapse();
+    Keyboard.dismiss();
   }
 
   function getFriendlyDateFormat(dateStr: string) {
     const date = dayjs(dateStr);
     return `${getFriendlyDay(date).split(",").at(0)?.trim()}, ${date.format(
-      "HH:mm",
+      "HH:mm"
     )}`;
   }
-
-  const handleBackPress = useCallback((): boolean => {
-    if (openedSheet.main) {
-      bottomSheetRef.current?.dismiss();
-      return true;
-    }
-    if (openedSheet.dayDetail) {
-      dayDetailSheetRef.current?.dismiss();
-      return true;
-    }
-
-    return false;
-  }, [
-    bottomSheetRef,
-    dayDetailSheetRef,
-    openedSheet.dayDetail,
-    openedSheet.main,
-  ]);
-
-  const handleKeyboardDidHide = useCallback(() => {
-    if (openedSheet.main) {
-      bottomSheetRef.current?.collapse();
-      return;
-    }
-    if (openedSheet.dayDetail) {
-      dayDetailSheetRef.current?.collapse();
-      return;
-    }
-  }, [
-    bottomSheetRef,
-    dayDetailSheetRef,
-    openedSheet.dayDetail,
-    openedSheet.main,
-  ]);
-
-  useEffect(() => {
-    const unsubBackHandler = BackHandler.addEventListener(
-      "hardwareBackPress",
-      handleBackPress,
-    );
-
-    const unsubKeyboard = Keyboard.addListener(
-      "keyboardDidHide",
-      handleKeyboardDidHide,
-    );
-
-    return () => {
-      unsubBackHandler.remove();
-      unsubKeyboard.remove();
-    };
-  }, [handleBackPress, handleKeyboardDidHide]);
 
   return {
     handlePullRefresh,
@@ -378,8 +309,9 @@ export function useExpenseListViewModel(
     groupedExpenses,
     stickyIndices,
     handleItemPress,
-    bottomSheetRef,
-    openSheet,
+    mainSheetIndex,
+    handleEditorSheetIndexChange,
+    openSheet: openNewSheet,
     handleSheetChanges,
     inputExpenseAmountRef,
     inputExpenseNameRef,
@@ -395,10 +327,8 @@ export function useExpenseListViewModel(
     closeDatePicker,
     confirmDateSelection,
     getFriendlyDateFormat,
-    handleBackPress,
-    handleKeyboardDidHide,
-    dayDetailSheetRef,
-    handleDayDetailSheetChanges,
+    dayDetailSheetIndex,
+    setDayDetailSheetIndex,
     chartData,
     dashboardStats,
     totalSpending: totals.totalSpending,

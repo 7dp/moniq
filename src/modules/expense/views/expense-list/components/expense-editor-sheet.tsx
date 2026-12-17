@@ -1,19 +1,19 @@
 import { spacing, typography } from "@/core/theme";
 import { Feather } from "@expo/vector-icons";
-import {
-  BottomSheetBackdropProps,
-  BottomSheetFooter,
-  BottomSheetFooterProps,
-  BottomSheetModal,
-  BottomSheetTextInput,
-  BottomSheetView,
-} from "@gorhom/bottom-sheet";
+import { ModalBottomSheet } from "@swmansion/react-native-bottom-sheet";
 import dayjs from "dayjs";
-import { ComponentProps } from "react";
 import { Controller } from "react-hook-form";
-import { Text, TouchableOpacity, View } from "react-native";
+import {
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import DatePicker from "react-native-date-picker";
 import SquircleView from "react-native-fast-squircle";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useUnistyles } from "react-native-unistyles";
 import { ExpenseDraftFields, ExpenseDraftInput } from "../../../components";
 import { styles } from "../expense-list.styles";
@@ -21,7 +21,8 @@ import type { useExpenseListViewModel } from "../expense-list.view-model";
 
 export type ExpenseEditorModel = Pick<
   ReturnType<typeof useExpenseListViewModel>,
-  | "bottomSheetRef"
+  | "mainSheetIndex"
+  | "handleEditorSheetIndexChange"
   | "closeDatePicker"
   | "confirmDateSelection"
   | "editedItem"
@@ -43,64 +44,53 @@ export type ExpenseEditorModel = Pick<
 
 type Props = {
   vm: ExpenseEditorModel;
-  animationConfigs: ComponentProps<typeof BottomSheetModal>["animationConfigs"];
-  renderBackdrop: (props: BottomSheetBackdropProps) => React.ReactElement;
+  scrimColor: string;
+  scrimOpacity: number;
 };
 
-export function ExpenseEditorSheet({
-  vm,
-  animationConfigs,
-  renderBackdrop,
-}: Props) {
+export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
   const { theme, rt } = useUnistyles();
   const datePickerTheme = rt.themeName === "dark" ? "dark" : "light";
-  function renderFooter(props: BottomSheetFooterProps) {
-    return (
-      <BottomSheetFooter {...props} bottomInset={vm.inset.bottom + spacing.s}>
-        <View style={styles.footerContainer}>
-          <SquircleView
-            cornerSmoothing={1}
-            style={styles.confirmExpenseButtonRounded}
-          >
-            <TouchableOpacity
-              style={styles.confirmExpenseButton}
-              onPress={vm.handleSaveExpense}
-            >
-              <View style={styles.confirmExpenseButtonContent}>
-                <Text style={[typography.heading3, typography.light]}>
-                  simpan
-                </Text>
-                <Feather
-                  name="check"
-                  size={22}
-                  color={theme.colors.background}
-                />
-              </View>
-            </TouchableOpacity>
-          </SquircleView>
-        </View>
-      </BottomSheetFooter>
-    );
-  }
+  const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
+  const bottomInset = vm.inset.bottom;
+  const keyboardPaddingStyle = useAnimatedStyle(() => ({
+    paddingBottom: Math.max(bottomInset, -keyboardHeight.value) + spacing.s,
+  }));
 
   return (
     <>
-      <BottomSheetModal
-        ref={vm.bottomSheetRef}
-        animationConfigs={animationConfigs}
-        backdropComponent={renderBackdrop}
-        backgroundStyle={{ backgroundColor: theme.colors.background }}
-        onChange={vm.handleSheetChanges}
-        handleStyle={{ paddingVertical: spacing.m }}
-        handleIndicatorStyle={{
-          backgroundColor: theme.colors.dimmed,
-          width: 40,
-        }}
-        footerComponent={renderFooter}
-        stackBehavior="switch"
-        topInset={spacing.l}
+      <ModalBottomSheet
+        lazy
+        settleDuration={350}
+        animateContentHeight={false}
+        detents={[
+          0,
+          {
+            value: "content",
+            scrimOpacity,
+          },
+        ]}
+        index={vm.mainSheetIndex}
+        onIndexChange={vm.handleEditorSheetIndexChange}
+        onCloseRequest={() => vm.handleEditorSheetIndexChange(0)}
+        onSettle={vm.handleSheetChanges}
+        scrimColor={scrimColor}
+        surface={<View style={styles.sheetSurface} />}
+        surfaceStyle={{ borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
       >
-        <BottomSheetView style={styles.sheetView}>
+        <View style={styles.sheetHandle}>
+          <View
+            style={[
+              styles.sheetHandleIndicator,
+              { backgroundColor: theme.colors.dimmed },
+            ]}
+          />
+        </View>
+        <ScrollView
+          contentContainerStyle={styles.sheetView}
+          keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0 }}
+        >
           <Text style={[typography.heading2]}>
             {vm.editedItem ? "edit expense" : "expense baru"}
           </Text>
@@ -120,7 +110,7 @@ export function ExpenseEditorSheet({
                   }) => (
                     <ExpenseDraftInput
                       ref={vm.inputExpenseNameRef}
-                      inputComponent={BottomSheetTextInput}
+                      inputComponent={TextInput}
                       autoFocus
                       defaultValue={defaultValues?.name}
                       onBlur={onBlur}
@@ -145,7 +135,7 @@ export function ExpenseEditorSheet({
                   }) => (
                     <ExpenseDraftInput
                       ref={vm.inputExpenseAmountRef}
-                      inputComponent={BottomSheetTextInput}
+                      inputComponent={TextInput}
                       defaultValue={defaultValues?.amount}
                       keyboardType="decimal-pad"
                       onBlur={onBlur}
@@ -169,7 +159,7 @@ export function ExpenseEditorSheet({
                   render={({ field: { value } }) => (
                     <ExpenseDraftInput
                       editable={false}
-                      inputComponent={BottomSheetTextInput}
+                      inputComponent={TextInput}
                       readOnly
                       placeholder="Kapan?"
                       value={vm.getFriendlyDateFormat(value)}
@@ -183,10 +173,31 @@ export function ExpenseEditorSheet({
           </View>
 
           <View />
-          <View />
-          <View />
-        </BottomSheetView>
-      </BottomSheetModal>
+        </ScrollView>
+
+        <Animated.View style={[styles.footerContainer, keyboardPaddingStyle]}>
+          <SquircleView
+            cornerSmoothing={1}
+            style={styles.confirmExpenseButtonRounded}
+          >
+            <TouchableOpacity
+              style={styles.confirmExpenseButton}
+              onPress={vm.handleSaveExpense}
+            >
+              <View style={styles.confirmExpenseButtonContent}>
+                <Text style={[typography.heading3, typography.light]}>
+                  simpan
+                </Text>
+                <Feather
+                  name="check"
+                  size={22}
+                  color={theme.colors.background}
+                />
+              </View>
+            </TouchableOpacity>
+          </SquircleView>
+        </Animated.View>
+      </ModalBottomSheet>
 
       <DatePicker
         modal

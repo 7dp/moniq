@@ -1,49 +1,25 @@
-import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { useRef, useState } from "react";
-
-type OpenedSheet = {
-  main: boolean;
-  dayDetail: boolean;
-};
+import { useState } from "react";
 
 export function useExpenseSheets() {
-  const bottomSheetRef = useRef<BottomSheetModal>(null);
-  const dayDetailSheetRef = useRef<BottomSheetModal>(null);
-
-  const [openedSheet, setOpenedSheet] = useState<OpenedSheet>({
-    main: false,
-    dayDetail: false,
-  });
+  const [mainSheetIndex, setMainSheetIndex] = useState(0);
+  const [dayDetailSheetIndex, setDayDetailSheetIndex] = useState(0);
 
   function openSheet() {
-    bottomSheetRef.current?.present();
+    // ModalBottomSheet places the newly opened editor above day detail.
+    // Keep day detail mounted so dismissing the editor restores its list.
+    setMainSheetIndex(1);
   }
 
   function openDayDetailSheet() {
-    dayDetailSheetRef.current?.present();
-  }
-
-  function setMainSheetOpen(isOpen: boolean) {
-    setOpenedSheet((current) => ({
-      ...current,
-      main: isOpen,
-    }));
-  }
-
-  function setDayDetailSheetOpen(isOpen: boolean) {
-    setOpenedSheet((current) => ({
-      ...current,
-      dayDetail: isOpen,
-    }));
+    setDayDetailSheetIndex(1);
   }
 
   return {
-    bottomSheetRef,
-    dayDetailSheetRef,
-    openedSheet,
+    mainSheetIndex,
+    dayDetailSheetIndex,
+    setMainSheetIndex,
+    setDayDetailSheetIndex,
     openSheet,
     openDayDetailSheet,
-    setMainSheetOpen,
-    setDayDetailSheetOpen,
   };
 }
