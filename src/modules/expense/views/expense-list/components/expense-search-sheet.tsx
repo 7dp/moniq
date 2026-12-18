@@ -53,7 +53,7 @@ export function ExpenseSearchSheet({
           ref={vm.searchInputRef}
           cursorColor={theme.colors.accents.storm}
           onChangeText={vm.setSearchQuery}
-          placeholder="Search item"
+          placeholder="cari expense"
           placeholderTextColor={theme.colors.tint}
           returnKeyType="search"
           selectionColor={theme.colors.accents.storm}

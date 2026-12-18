@@ -43,7 +43,7 @@ import {
 
 export function useExpenseListViewModel(
   repository: ExpenseRepository,
-  feedback: Feedback
+  feedback: Feedback,
 ) {
   const listRef = useRef<LegendListRef>(null);
 
@@ -105,7 +105,7 @@ export function useExpenseListViewModel(
       (row: ExpenseListDataRow) =>
         row.type === "header"
           ? { ...row, displayDate: getFriendlyDay(dayjs(row.date)) }
-          : row
+          : row,
     );
 
     return { groupedExpenses: rows, stickyIndices: selected.stickyIndices };
@@ -114,13 +114,13 @@ export function useExpenseListViewModel(
   const todayAmount = calculateTodayAmount(
     expenseList.visibleExpenses,
     dayjs(dateRange.start),
-    dayjs()
+    dayjs(),
   );
 
   const avgDailyAmount = calculateAvgDailyAmount(
     dayjs(dateRange.start),
     totals.totalSpending,
-    dayjs()
+    dayjs(),
   );
 
   const dashboardStats = useMemo(() => {
@@ -136,7 +136,7 @@ export function useExpenseListViewModel(
       expenseList.allMonthExpenses,
       dayjs(dateRange.start),
       dayjs(dateRange.end),
-      dayjs()
+      dayjs(),
     );
 
     const currentWeekLabelStyle: TextStyle[] = [
@@ -178,7 +178,7 @@ export function useExpenseListViewModel(
   }
 
   function handleOnBackspacePressWhenExpenseInputAmountEmpty(
-    event: TextInputKeyPressEvent
+    event: TextInputKeyPressEvent,
   ) {
     if (
       form.getValues("amount").length === 0 &&
@@ -206,7 +206,7 @@ export function useExpenseListViewModel(
     try {
       if (editedItem) {
         await expenseActions.update(
-          toUpdatedExpense(editedItem, values, isKUom)
+          toUpdatedExpense(editedItem, values, isKUom),
         );
       } else {
         await expenseActions.create(toNewExpense(values, isKUom));
@@ -216,7 +216,7 @@ export function useExpenseListViewModel(
       await feedback.haptic();
     } catch (error) {
       if (error instanceof InvalidExpenseAmountError) {
-        Alert.alert("Nominal tidak valid", error.message);
+        Alert.alert("nominal tidak valid", error.message);
       }
       // Repository errors are shown by useExpenseErrorToast.
     }
@@ -224,7 +224,7 @@ export function useExpenseListViewModel(
 
   async function handleSaveExpense() {
     await form.handleSubmit(handleOnSaveExpenseValid, () => {
-      Alert.alert("Periksa expense", "Nama dan nominal harus valid.");
+      Alert.alert("periksa expense", "nama dan nominal harus valid.");
     })();
   }
 
@@ -249,22 +249,22 @@ export function useExpenseListViewModel(
 
   async function handleItemLongPress(item: Expense) {
     Alert.alert(
-      "Hapus item ini?",
-      "Item tidak akan dapat di-recover",
+      "hapus item ini?",
+      "item tidak bisa dikembalikan setelah dihapus",
       [
         {
-          text: "Batal",
+          text: "batal",
           style: "cancel",
         },
         {
-          text: "Hapus",
+          text: "hapus",
           style: "destructive",
           onPress: async () => await removeItem(item),
         },
       ],
       {
         cancelable: true,
-      }
+      },
     );
 
     await feedback.haptic();
@@ -303,7 +303,7 @@ export function useExpenseListViewModel(
   function getFriendlyDateFormat(dateStr: string) {
     const date = dayjs(dateStr);
     return `${getFriendlyDay(date).split(",").at(0)?.trim()}, ${date.format(
-      "HH:mm"
+      "HH:mm",
     )}`;
   }
 

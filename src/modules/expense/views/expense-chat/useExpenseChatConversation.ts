@@ -17,14 +17,14 @@ export function useExpenseChatConversation({ applyDraft }: Params) {
 
   function buildAssistantMessage(draft: ExpenseChatDraft) {
     if (draft.missingFields.length > 0) {
-      return "Aku sudah isi sebagian draft-nya. Lengkapi dulu sebelum disimpan ya.";
+      return "aku sudah isi sebagian draft-nya. lengkapi dulu sebelum disimpan ya.";
     }
 
     if (draft.parseNotes.length > 0) {
-      return "Draft expense sudah siap. Cek sekali lagi sebelum simpan ya.";
+      return "draft expense sudah siap. cek sekali lagi sebelum simpan ya.";
     }
 
-    return "Siap, draft expense-nya sudah kebaca. Tinggal cek lalu simpan.";
+    return "siap, draft expense-nya sudah kebaca. tinggal cek lalu simpan.";
   }
 
   function handleSend(message = composerValue) {

@@ -117,7 +117,7 @@ export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
                       onBlur={onBlur}
                       onChangeText={onChange}
                       onSubmitEditing={vm.focusToAmountInput}
-                      placeholder="Beli apa?"
+                      placeholder="beli apa?"
                       returnKeyType="next"
                       submitBehavior="submit"
                       value={value}
@@ -145,7 +145,7 @@ export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
                         vm.handleOnBackspacePressWhenExpenseInputAmountEmpty
                       }
                       onSubmitEditing={vm.handleAmountInputOnSubmitEditing}
-                      placeholder="Bayar berapa?"
+                      placeholder="bayar berapa?"
                       returnKeyType="done"
                       value={value}
                     />
@@ -166,7 +166,7 @@ export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
                       editable={false}
                       inputComponent={TextInput}
                       readOnly
-                      placeholder="Kapan?"
+                      placeholder="kapan?"
                       value={vm.getFriendlyDateFormat(value)}
                       variant="date"
                     />

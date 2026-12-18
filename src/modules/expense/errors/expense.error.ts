@@ -29,21 +29,21 @@ export function isExpenseRepositoryError(
 
 export function getExpenseErrorMessage(error: unknown): string {
   if (!isExpenseRepositoryError(error)) {
-    return "Terjadi kesalahan yang tidak terduga.";
+    return "terjadi kesalahan yang tidak terduga.";
   }
 
   switch (error.code) {
     case "CREATE_FAILED":
-      return "Expense gagal dibuat.";
+      return "expense gagal dibuat.";
     case "UPDATE_FAILED":
-      return "Expense gagal diupdate.";
+      return "expense gagal diupdate.";
     case "REMOVE_FAILED":
-      return "Expense gagal dihapus.";
+      return "expense gagal dihapus.";
     case "READ_FAILED":
-      return "Data expense gagal dimuat.";
+      return "data expense gagal dimuat.";
     case "SEARCH_FAILED":
-      return "Pencarian expense gagal.";
+      return "pencarian expense gagal.";
     case "WATCH_FAILED":
-      return "Sinkronisasi data expense gagal.";
+      return "sinkronisasi data expense gagal.";
   }
 }

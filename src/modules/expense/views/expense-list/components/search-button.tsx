@@ -28,7 +28,7 @@ export function SearchButton({ onPress }: Props) {
         <Text
           style={[typography.heading5, typography.lowEmphasize, styles.title]}
         >
-          search
+          cari
         </Text>
       </TouchableOpacity>
     </SquircleView>

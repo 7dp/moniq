@@ -82,7 +82,7 @@ export function ExpenseDayDetailSheet({ vm, scrimColor }: Props) {
     setContentSize((current) =>
       current.date === openedDate && current.height === height
         ? current
-        : { date: openedDate, height }
+        : { date: openedDate, height },
     );
   }
 
@@ -122,20 +122,20 @@ export function ExpenseDayDetailSheet({ vm, scrimColor }: Props) {
         <View style={[commonStyles.row, commonStyles.gap]}>
           <View style={styles.containerDayTotal}>
             <Text style={[typography.heading5, typography.bold]}>
-              {vm.openedDayDetail?.displayDate.toLocaleUpperCase()}
+              {vm.openedDayDetail?.displayDate}
             </Text>
             <Text style={styles.headerTotalSpendText}>
-              {vm.totalExpensesByDate} TOTAL
+              {vm.totalExpensesByDate} total
             </Text>
           </View>
         </View>
 
         <View style={styles.expenseListByDateContainer}>
           {vm.isDayDetailLoading ? (
-            <Text style={typography.description}>Memuat expense...</Text>
+            <Text style={typography.description}>memuat expense...</Text>
           ) : vm.dayDetailLoadError ? (
             <Text style={typography.description}>
-              Data expense hari ini gagal dimuat.
+              data expense hari ini gagal dimuat.
             </Text>
           ) : (
             vm.expensesByASingleDay.map((item, index, arr) => {

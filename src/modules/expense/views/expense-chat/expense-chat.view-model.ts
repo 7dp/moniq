@@ -71,7 +71,7 @@ export function useExpenseChatViewModel(repository: ExpenseWriter) {
         duration: 250,
       });
     },
-    [extraContentPadding]
+    [extraContentPadding],
   );
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export function useExpenseChatViewModel(repository: ExpenseWriter) {
     if (!parsedDraft || !validation) return;
 
     if (!validation.isValid) {
-      Alert.alert("Draft belum siap", validation.parseNotes.join("\n"));
+      Alert.alert("draft belum siap", validation.parseNotes.join("\n"));
       return;
     }
 
@@ -102,16 +102,16 @@ export function useExpenseChatViewModel(repository: ExpenseWriter) {
       await expenseActions.create(toNewExpense(values, isKUom));
 
       addAssistantMessage(
-        `Tersimpan: ${validation.normalizedDraft.name} ${getFormattedAmount(
-          Number(validation.normalizedDraft.amount)
+        `tersimpan: ${validation.normalizedDraft.name} ${getFormattedAmount(
+          Number(validation.normalizedDraft.amount),
         )}.`,
-        "assistant-saved"
+        "assistant-saved",
       );
 
       clearDraft();
     } catch (error) {
       if (error instanceof InvalidExpenseAmountError) {
-        Alert.alert("Nominal tidak valid", error.message);
+        Alert.alert("nominal tidak valid", error.message);
       }
       // Repository errors are shown by useExpenseErrorToast.
     }

@@ -42,10 +42,10 @@ export function ExpenseChatView() {
     return (
       <View style={styles.emptyState}>
         <Text style={typography.heading2}>
-          Tulis expense seperti kamu chat biasa
+          tulis expense seperti kamu chat biasa
         </Text>
         <Text style={[typography.heading5, typography.description]}>
-          Aku akan bantu ubah jadi draft expense yang bisa kamu cek dulu sebelum
+          aku akan bantu ubah jadi draft expense yang bisa kamu cek dulu sebelum
           disimpan.
         </Text>
         <View style={styles.examplesContainer}>
@@ -85,7 +85,7 @@ export function ExpenseChatView() {
                     onBlur={onBlur}
                     onFocus={(e) => vm.setInputFocusTo("name")}
                     onChangeText={onChange}
-                    placeholder="Beli apa?"
+                    placeholder="beli apa?"
                     value={value}
                   />
                 )}
@@ -103,7 +103,7 @@ export function ExpenseChatView() {
                     onBlur={onBlur}
                     onFocus={(e) => vm.setInputFocusTo("amount")}
                     onChangeText={onChange}
-                    placeholder="Bayar berapa?"
+                    placeholder="bayar berapa?"
                     value={value}
                   />
                 )}
@@ -118,7 +118,7 @@ export function ExpenseChatView() {
                   <ExpenseDraftInput
                     editable={false}
                     inputComponent={TextInput}
-                    placeholder="Kapan?"
+                    placeholder="kapan?"
                     value={vm.getFriendlyDateLabel(value)}
                     variant="date"
                   />

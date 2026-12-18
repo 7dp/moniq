@@ -32,18 +32,18 @@ type DashboardModel = Pick<
 export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
   const { theme } = useUnistyles();
   const isCurrentMonth = vm.isCurrentMonth();
-  const monthTitle = vm.getMonthTitle();
+  const monthTitle = vm.getMonthTitle().toLocaleLowerCase();
   const activeMonthShortLabel = dayjs(vm.dateRange.start)
     .format("MMM")
     .toLowerCase();
   const previousMonthLabel = dayjs(vm.dateRange.start)
     .subtract(1, "month")
     .format("MMM")
-    .toLocaleUpperCase();
+    .toLocaleLowerCase();
   const nextMonthLabel = dayjs(vm.dateRange.start)
     .add(1, "month")
     .format("MMM")
-    .toLocaleUpperCase();
+    .toLocaleLowerCase();
   const shouldShowWeekNumber = vm.shouldShowWeekNumber();
   const activeMonthRelativeLabel = shouldShowWeekNumber
     ? ""
@@ -73,7 +73,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
           {getFormattedAmount(item.value)} total
         </Text>
         <Text style={[typography.heading5, { color: theme.colors.dimmed }]}>
-          Avg. {getFormatShortID(avgSpendPerDay)}/hari
+          rata-rata {getFormatShortID(avgSpendPerDay)}/hari
         </Text>
       </SquircleView>
     );
@@ -92,7 +92,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
               style={styles.cardMonthStats}
             >
               <Text style={[typography.heading5, typography.lowEmphasize]}>
-                EXP HARI INI
+                HARI INI
               </Text>
               <Text style={typography.heading3}>
                 {getFormatShortID(vm.dashboardStats.todayAmount)}
@@ -114,7 +114,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
                 typography.uppercase,
               ]}
             >
-              EXP {activeMonthShortLabel}
+              BULAN {activeMonthShortLabel}
             </Text>
             <Text style={typography.heading3}>
               {getFormatShortID(vm.dashboardStats.monthAmount)}
@@ -129,7 +129,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
             style={styles.cardMonthStats}
           >
             <Text style={[typography.heading5, typography.lowEmphasize]}>
-              AVG/HARI
+              RATA-RATA
             </Text>
             <Text style={typography.heading3}>
               {getFormatShortID(vm.dashboardStats.avgDailyAmount)}
@@ -146,13 +146,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
           >
             <View style={styles.containerMonthHeader}>
               <View style={styles.containerMonthTitle}>
-                <Text
-                  style={[
-                    typography.heading4,
-                    typography.bold,
-                    typography.uppercase,
-                  ]}
-                >
+                <Text style={[typography.heading4, typography.bold]}>
                   {monthTitle}
                 </Text>
                 <Text style={[typography.heading5, typography.description]}>
@@ -192,7 +186,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
                   hitSlop={15}
                 >
                   <Text style={styles.buttonCurrentMonthText}>
-                    back to {currentMonthButtonLabel}
+                    balik ke {currentMonthButtonLabel}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -267,7 +261,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
                     numberOfLines={1}
                     style={[typography.heading5, typography.lowEmphasize]}
                   >
-                    {monthTitle.toLocaleUpperCase()}
+                    {monthTitle}
                   </Text>
                 </View>
 

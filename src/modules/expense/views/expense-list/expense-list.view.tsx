@@ -35,9 +35,7 @@ function ListHeader({
 
   return (
     <View style={styles.headerContainer}>
-      <Text style={styles.headerDateText}>
-        {data.displayDate.toLocaleUpperCase()}
-      </Text>
+      <Text style={styles.headerDateText}>{data.displayDate}</Text>
 
       <TouchableOpacity
         onPress={() => onPress(data)}
@@ -45,7 +43,7 @@ function ListHeader({
         hitSlop={15}
       >
         <Text style={styles.headerTotalSpendText}>
-          {getFormattedAmount(data.totalAmount)} TOTAL
+          {getFormattedAmount(data.totalAmount)} total
         </Text>
         <Feather name="chevron-right" size={20} color={theme.colors.tint} />
       </TouchableOpacity>
@@ -64,7 +62,7 @@ export function ExpenseListView() {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const animatedSearchSheetIndex = useSharedValue<number>(0);
   const animatedSearchSheetPos = useSharedValue<number>(
-    windowHeight - bottomInset - 40
+    windowHeight - bottomInset - 40,
   );
 
   const { theme, rt } = useUnistyles();
@@ -167,11 +165,11 @@ export function ExpenseListView() {
       <View style={[styles.screen, commonStyles.colCenter]}>
         <StatusBar animated style={statusBarStyle} />
         <Text style={[typography.heading3, typography.description]}>
-          Data expense gagal dimuat.
+          data expense gagal dimuat.
         </Text>
         <TouchableOpacity onPress={vm.retryLoad}>
           <Text style={[typography.description, typography.semibold]}>
-            Retry
+            coba lagi
           </Text>
         </TouchableOpacity>
       </View>

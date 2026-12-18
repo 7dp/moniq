@@ -36,9 +36,9 @@ const TIME_PATTERNS = [
 ];
 
 export const DEFAULT_DATE_NOTE =
-  "Tanggal tidak disebut, jadi aku pakai waktu sekarang.";
-const MISSING_NAME_NOTE = "Nama expense belum kebaca.";
-const MISSING_AMOUNT_NOTE = "Nominal expense belum kebaca.";
+  "tanggal tidak disebut, jadi aku pakai waktu sekarang.";
+const MISSING_NAME_NOTE = "nama expense belum kebaca.";
+const MISSING_AMOUNT_NOTE = "nominal expense belum kebaca.";
 
 function normalizeWhitespace(value: string) {
   return value.replace(/\s+/g, " ").trim();
@@ -242,12 +242,12 @@ export function validateDraft(
 
   if (!name) {
     missingFields.push("name");
-    parseNotes.push("Nama expense wajib diisi.");
+    parseNotes.push("nama expense wajib diisi.");
   }
 
   if (amountValue === null) {
     missingFields.push("amount");
-    parseNotes.push("Nominal harus berupa angka yang valid.");
+    parseNotes.push("nominal harus berupa angka yang valid.");
   }
 
   const date = parsedDate.isValid()
@@ -255,7 +255,7 @@ export function validateDraft(
     : now.toISOString();
 
   if (!parsedDate.isValid()) {
-    parseNotes.push("Tanggal tidak valid, cek lagi sebelum simpan.");
+    parseNotes.push("tanggal tidak valid, cek lagi sebelum simpan.");
   }
 
   return {
