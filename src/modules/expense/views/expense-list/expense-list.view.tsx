@@ -45,7 +45,7 @@ function ListHeader({
         hitSlop={15}
       >
         <Text style={styles.headerTotalSpendText}>
-          {getFormattedAmount(data.totalAmount).toLocaleUpperCase()} TOTAL
+          {getFormattedAmount(data.totalAmount)} TOTAL
         </Text>
         <Feather name="chevron-right" size={20} color={theme.colors.tint} />
       </TouchableOpacity>

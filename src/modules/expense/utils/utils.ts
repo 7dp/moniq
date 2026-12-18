@@ -17,16 +17,15 @@ export function getFriendlyDateLabel(dateStr: string) {
   const date = dayjs(dateStr);
 
   return `${getFriendlyDay(date).split(",").at(0)?.trim()}, ${date.format(
-    "HH:mm",
+    "HH:mm"
   )}`;
 }
 
 export function getFormattedAmount(amount: number) {
-  return Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
+  return `Rp${Intl.NumberFormat("id-ID", {
     minimumFractionDigits: 0,
-  }).format(amount);
+    maximumFractionDigits: 2,
+  }).format(amount)}`;
 }
 
 export function getFormatShortID(num: number) {
