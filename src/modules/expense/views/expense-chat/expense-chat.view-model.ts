@@ -9,7 +9,7 @@ import { Alert, LayoutChangeEvent } from "react-native";
 import { KeyboardChatScrollView } from "react-native-keyboard-controller";
 import { useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { toNewExpense } from "../../domain";
+import { InvalidExpenseAmountError, toNewExpense } from "../../domain";
 import { useExpenseActions } from "../../hooks";
 import type { ExpenseWriter } from "../../repositories";
 import { getFormattedAmount, getFriendlyDateLabel } from "../../utils";
@@ -71,7 +71,7 @@ export function useExpenseChatViewModel(repository: ExpenseWriter) {
         duration: 250,
       });
     },
-    [extraContentPadding],
+    [extraContentPadding]
   );
 
   useEffect(() => {
@@ -95,7 +95,7 @@ export function useExpenseChatViewModel(repository: ExpenseWriter) {
     try {
       const values = {
         name: validation.normalizedDraft.name,
-        amount: validation.normalizedDraft.amount,
+        amount: form.getValues("amount"),
         date: validation.normalizedDraft.date,
       };
 
@@ -103,14 +103,17 @@ export function useExpenseChatViewModel(repository: ExpenseWriter) {
 
       addAssistantMessage(
         `Tersimpan: ${validation.normalizedDraft.name} ${getFormattedAmount(
-          Number(validation.normalizedDraft.amount),
+          Number(validation.normalizedDraft.amount)
         )}.`,
-        "assistant-saved",
+        "assistant-saved"
       );
 
       clearDraft();
-    } catch {
-      // Error sudah disimpan oleh useExpenseActions.actionError.
+    } catch (error) {
+      if (error instanceof InvalidExpenseAmountError) {
+        Alert.alert("Nominal tidak valid", error.message);
+      }
+      // Repository errors are shown by useExpenseErrorToast.
     }
   }
 

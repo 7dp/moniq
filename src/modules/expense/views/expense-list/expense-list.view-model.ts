@@ -17,6 +17,7 @@ import {
   calculateAvgDailyAmount,
   calculateExpenseChartPoints,
   calculateTodayAmount,
+  InvalidExpenseAmountError,
   selectExpenseList,
   toNewExpense,
   toUpdatedExpense,
@@ -213,13 +214,18 @@ export function useExpenseListViewModel(
 
       handleEditorSheetIndexChange(0);
       await feedback.haptic();
-    } catch {
-      // Error sudah disimpan oleh useExpenseActions.actionError.
+    } catch (error) {
+      if (error instanceof InvalidExpenseAmountError) {
+        Alert.alert("Nominal tidak valid", error.message);
+      }
+      // Repository errors are shown by useExpenseErrorToast.
     }
   }
 
   async function handleSaveExpense() {
-    form.handleSubmit(handleOnSaveExpenseValid)();
+    await form.handleSubmit(handleOnSaveExpenseValid, () => {
+      Alert.alert("Periksa expense", "Nama dan nominal harus valid.");
+    })();
   }
 
   function handleItemPress(item: Expense) {

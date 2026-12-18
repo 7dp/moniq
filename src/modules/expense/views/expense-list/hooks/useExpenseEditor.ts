@@ -1,9 +1,12 @@
 import dayjs from "dayjs";
-import { useReducer, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import type { Expense, ExpenseFormValues } from "../../../domain";
-
-const THOUSAND = 1000;
+import {
+  formatExpenseFormAmount,
+  parseExpenseFormAmount,
+  type Expense,
+  type ExpenseFormValues,
+} from "../../../domain";
 
 export function useExpenseEditor() {
   const form = useForm<ExpenseFormValues>({
@@ -15,18 +18,24 @@ export function useExpenseEditor() {
     mode: "onTouched",
   });
 
-  const [isKUom, toggleIsKUom] = useReducer((prev) => !prev, true);
+  const [isKUom, setIsKUom] = useState(true);
   const [editedItem, setEditedItem] = useState<Expense | null>(null);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+
+  function toggleIsKUom() {
+    const amount = parseExpenseFormAmount(form.getValues("amount"), isKUom);
+    const nextIsKUom = !isKUom;
+    setIsKUom(nextIsKUom);
+    if (amount !== null) {
+      form.setValue("amount", formatExpenseFormAmount(amount, nextIsKUom));
+    }
+  }
 
   function editExpense(item: Expense) {
     setEditedItem(item);
 
     form.setValue("name", item.name);
-    form.setValue(
-      "amount",
-      isKUom ? (item.amount / THOUSAND).toString() : item.amount.toString(),
-    );
+    form.setValue("amount", formatExpenseFormAmount(item.amount, isKUom));
     form.setValue("date", dayjs(item.date).format());
   }
 

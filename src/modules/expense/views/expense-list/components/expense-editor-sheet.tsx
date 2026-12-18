@@ -16,6 +16,7 @@ import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useUnistyles } from "react-native-unistyles";
 import { ExpenseDraftFields, ExpenseDraftInput } from "../../../components";
+import { parseExpenseFormAmount } from "../../../domain";
 import { styles } from "../expense-list.styles";
 import type { useExpenseListViewModel } from "../expense-list.view-model";
 
@@ -149,7 +150,11 @@ export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
                       value={value}
                     />
                   )}
-                  rules={{ required: true }}
+                  rules={{
+                    required: true,
+                    validate: (value) =>
+                      parseExpenseFormAmount(value, vm.isKUom) !== null,
+                  }}
                 />
               }
               dateInput={

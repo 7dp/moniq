@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import {
   DEFAULT_DATE_NOTE,
+  formatExpenseFormAmount,
+  parseExpenseFormAmount,
   type ExpenseChatDraft,
   type ExpenseChatValidation,
   validateDraft,
@@ -13,8 +15,6 @@ export type ExpenseChatFormValues = {
   amount: string;
   date: string;
 };
-
-const THOUSAND = 1000;
 
 export function useExpenseChatDraft() {
   const [parsedDraft, setParsedDraft] = useState<ExpenseChatDraft | null>(null);
@@ -32,50 +32,14 @@ export function useExpenseChatDraft() {
     mode: "onTouched",
   });
 
-  function normalizeRpInput(rawValue: string) {
-    const digitsOnly = rawValue.trim().replace(/[.,]/g, "");
-
-    if (!digitsOnly) return null;
-
-    const parsed = parseInt(digitsOnly, 10);
-    return Number.isNaN(parsed) ? null : parsed;
-  }
-
-  function normalizeKInput(rawValue: string) {
-    const normalized = rawValue.trim().replace(",", ".");
-
-    if (!normalized) return null;
-
-    const parsed = parseFloat(normalized);
-    return Number.isNaN(parsed) ? null : Math.round(parsed * THOUSAND);
-  }
-
-  function formatThousandsInput(value: number) {
-    const amountInThousands = value / THOUSAND;
-
-    if (Number.isInteger(amountInThousands)) {
-      return amountInThousands.toString();
-    }
-
-    return amountInThousands.toString().replace(/(\.\d*?)0+$/, "$1");
-  }
-
-  function normalizeFormAmount(rawValue: string, isKUom: boolean) {
-    return isKUom ? normalizeKInput(rawValue) : normalizeRpInput(rawValue);
-  }
-
-  function formatAmountForInput(amount: number, isKUom: boolean) {
-    return isKUom ? formatThousandsInput(amount) : amount.toString();
-  }
-
   function buildFormValuesFromDraft(
     draft: ExpenseChatDraft,
-    isKUom: boolean,
+    isKUom: boolean
   ): ExpenseChatFormValues {
     return {
       name: draft.name,
       amount: draft.amount
-        ? formatAmountForInput(Number(draft.amount), isKUom)
+        ? formatExpenseFormAmount(Number(draft.amount), isKUom)
         : "",
       date: draft.date,
     };
@@ -101,14 +65,14 @@ export function useExpenseChatDraft() {
   function handleToggleAmountUnit() {
     const nextIsKUom = !isKUom;
     const currentAmount = form.getValues("amount");
-    const currentAmountValue = normalizeFormAmount(currentAmount, isKUom);
+    const currentAmountValue = parseExpenseFormAmount(currentAmount, isKUom);
 
     setIsKUom(nextIsKUom);
 
     if (currentAmountValue !== null) {
       form.setValue(
         "amount",
-        formatAmountForInput(currentAmountValue, nextIsKUom),
+        formatExpenseFormAmount(currentAmountValue, nextIsKUom)
       );
     }
   }
@@ -116,13 +80,13 @@ export function useExpenseChatDraft() {
   const watchedName = form.watch("name");
   const watchedAmount = form.watch("amount");
   const watchedDate = form.watch("date");
-  const normalizedAmount = normalizeFormAmount(watchedAmount, isKUom);
+  const normalizedAmount = parseExpenseFormAmount(watchedAmount, isKUom);
 
   const validation: ExpenseChatValidation | null = parsedDraft
     ? validateDraft({
         ...parsedDraft,
         name: watchedName,
-        amount: normalizedAmount?.toString() ?? watchedAmount,
+        amount: normalizedAmount?.toString() ?? "",
         date: watchedDate,
       })
     : null;
