@@ -1,230 +1,379 @@
-import { db } from "@/app/db";
-import { Expense } from "../../db/types";
-import { expenseRepository } from "../expense.repository.impl";
+import type { DB, Transaction } from "@op-engineering/op-sqlite";
+import type { Expense } from "../../domain";
+import { SqliteExpenseRepository } from "../expense.repository.impl";
 
-jest.mock("@/app/db", () => ({
-  db: {
-    execute: jest.fn(),
-    transaction: jest.fn(),
-    reactiveExecute: jest.fn(),
-  },
-}));
+describe("SqliteExpenseRepository", () => {
+  describe("writing expenses", () => {
+    it("create inserts an expense and stores paymentMethod in the payment_method column", async () => {
+      // Arrange
+      const txExecute = jest.fn();
+      const transaction = jest.fn(
+        async (callback: (tx: Transaction) => Promise<void>) => {
+          await callback({ execute: txExecute } as unknown as Transaction);
+        },
+      );
+      const mockDb = {
+        transaction,
+      } as unknown as DB;
 
-describe("ExpenseRepository", () => {
-  const mockExpense: Omit<Expense, "id"> = {
-    name: "Makan",
-    amount: 20000,
-    date: "2025-01-01",
-    type: "expense",
-    category: "Lainnya",
-    paymentMethod: "Cash",
-  };
+      const repository = new SqliteExpenseRepository(mockDb);
 
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
+      const mockExpense: Omit<Expense, "id"> = {
+        name: "Kopi",
+        amount: 25000,
+        date: "2026-01-01",
+        type: "expense",
+        category: "Makan/minum",
+        paymentMethod: "Cash",
+      };
 
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
+      // Act
+      await repository.create(mockExpense);
 
-  it("create() executes correct insert query", async () => {
-    const txExecute = jest.fn();
-    (db.transaction as jest.Mock).mockImplementation(async (fn) =>
-      fn({ execute: txExecute }),
-    );
+      // Assert
+      expect(transaction).toHaveBeenCalledTimes(1);
+      expect(txExecute).toHaveBeenCalledWith(
+        expect.stringContaining("INSERT INTO expenses"),
+        ["Kopi", 25000, "2026-01-01", "expense", "Makan/minum", "Cash"],
+      );
+    });
 
-    await expenseRepository.create(mockExpense);
+    it("create throws CREATE_FAILED when the database transaction fails", async () => {
+      // Arrange
+      const error = new Error("Database locked");
+      const transaction = jest.fn().mockRejectedValue(error);
+      const mockDb = { transaction } as unknown as DB;
 
-    expect(txExecute).toHaveBeenCalledWith(
-      expect.stringContaining("INSERT INTO expenses"),
-      ["Makan", 20000, "2025-01-01", "expense", "Lainnya", "Cash"],
-    );
-  });
+      const repository = new SqliteExpenseRepository(mockDb);
 
-  it("create() translates transaction failures into repository errors", async () => {
-    const error = new Error("database locked");
-    (db.transaction as jest.Mock).mockRejectedValue(error);
+      const mockExpense: Omit<Expense, "id"> = {
+        name: "Kopi",
+        amount: 25000,
+        date: "2026-01-01",
+        type: "expense",
+        category: "Makan/minum",
+        paymentMethod: "Cash",
+      };
 
-    await expect(
-      expenseRepository.create(mockExpense),
-    ).rejects.toMatchObject({
-      name: "ExpenseRepositoryError",
-      code: "CREATE_FAILED",
-      cause: error,
+      // Act + Assert
+      await expect(repository.create(mockExpense)).rejects.toMatchObject({
+        code: "CREATE_FAILED",
+        cause: error,
+      });
+    });
+
+    it("update writes the new name, amount, and date for the matching expense id", async () => {
+      // Arrange
+      const txExecute = jest.fn();
+      const transaction = jest.fn(
+        async (callback: (tx: Transaction) => Promise<void>) => {
+          await callback({ execute: txExecute } as unknown as Transaction);
+        },
+      );
+      const mockDb = { transaction } as unknown as DB;
+      const repository = new SqliteExpenseRepository(mockDb);
+
+      const updatedExpense: Expense = {
+        id: 42,
+        name: "Kopi",
+        amount: 25000,
+        date: "2026-01-01",
+        type: "expense",
+        category: "Makan/minum",
+        paymentMethod: "Cash",
+      };
+
+      // Act
+      await repository.update(updatedExpense);
+
+      // Assert
+      expect(transaction).toHaveBeenCalledTimes(1);
+      expect(txExecute).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE expenses"),
+        ["Kopi", 25000, "2026-01-01", 42],
+      );
+    });
+
+    it("update throws UPDATE_FAILED when the database transaction fails", async () => {
+      // Arrange
+      const error = new Error("Database locked");
+      const transaction = jest.fn().mockRejectedValue(error);
+      const mockDb = { transaction } as unknown as DB;
+
+      const repository = new SqliteExpenseRepository(mockDb);
+
+      const updatedExpense: Expense = {
+        id: 42,
+        name: "Kopi",
+        amount: 25000,
+        date: "2026-01-01",
+        type: "expense",
+        category: "Makan/minum",
+        paymentMethod: "Cash",
+      };
+
+      // Act + Assert
+      await expect(repository.update(updatedExpense)).rejects.toMatchObject({
+        code: "UPDATE_FAILED",
+        cause: error,
+      });
+    });
+
+    it("remove deletes the expense with the given id", async () => {
+      // Arrange
+      const txExecute = jest.fn();
+      const transaction = jest.fn(
+        async (callback: (tx: Transaction) => Promise<void>) => {
+          await callback({ execute: txExecute } as unknown as Transaction);
+        },
+      );
+      const mockDb = { transaction } as unknown as DB;
+      const repository = new SqliteExpenseRepository(mockDb);
+
+      const mockExpense: Expense = {
+        id: 42,
+        name: "Kopi",
+        amount: 25000,
+        date: "2026-01-01",
+        type: "expense",
+        category: "Makan/minum",
+        paymentMethod: "Cash",
+      };
+
+      // Act
+      await repository.remove(mockExpense);
+
+      // Assert
+      expect(transaction).toHaveBeenCalledTimes(1);
+      expect(txExecute).toHaveBeenCalledWith(
+        expect.stringContaining("DELETE FROM expenses"),
+        [42],
+      );
+    });
+
+    it("remove throws REMOVE_FAILED when the database transaction fails", async () => {
+      // Arrange
+      const error = new Error("Database locked");
+      const transaction = jest.fn().mockRejectedValue(error);
+      const mockDb = { transaction } as unknown as DB;
+
+      const repository = new SqliteExpenseRepository(mockDb);
+
+      const updatedExpense: Expense = {
+        id: 42,
+        name: "Kopi",
+        amount: 25000,
+        date: "2026-01-01",
+        type: "expense",
+        category: "Makan/minum",
+        paymentMethod: "Cash",
+      };
+
+      // Act + Assert
+      await expect(repository.remove(updatedExpense)).rejects.toMatchObject({
+        code: "REMOVE_FAILED",
+        cause: error,
+      });
     });
   });
 
-  it("update() executes correct update query", async () => {
-    const txExecute = jest.fn();
-    (db.transaction as jest.Mock).mockImplementation(async (fn) =>
-      fn({ execute: txExecute }),
+  describe("reading expenses", () => {
+    const range = { start: "2026-01-01", end: "2026-01-31" };
+    const row = {
+      id: 1,
+      name: "Kopi",
+      amount: 25000,
+      date: "2026-01-02",
+      type: "expense",
+      category: "Makan/minum",
+      payment_method: "Cash",
+    };
+
+    it.each([
+      { rows: [{ total: "45000" }], expected: 45000 },
+      { rows: [], expected: 0 },
+    ])(
+      "getTotalSpendingByDateRange returns $expected for $rows",
+      async ({ rows, expected }) => {
+        // Arrange
+        const execute = jest.fn().mockResolvedValue({ rows });
+        const repository = new SqliteExpenseRepository({
+          execute,
+        } as unknown as DB);
+        // Act
+        const total = await repository.getTotalSpendingByDateRange(range);
+        // Assert
+        expect(total).toBe(expected);
+        expect(execute).toHaveBeenCalledWith(
+          expect.stringContaining("SUM(amount)"),
+          [range.start, range.end],
+        );
+      },
     );
 
-    await expenseRepository.update({ ...mockExpense, id: 1 });
-
-    expect(txExecute).toHaveBeenCalledWith(
-      expect.stringContaining("UPDATE expenses"),
-      ["Makan", 20000, "2025-01-01", 1],
-    );
-  });
-
-  it("remove() executes correct delete query", async () => {
-    const txExecute = jest.fn();
-    (db.transaction as jest.Mock).mockImplementation(async (fn) =>
-      fn({ execute: txExecute }),
-    );
-
-    await expenseRepository.remove({ ...mockExpense, id: 1 });
-
-    expect(txExecute).toHaveBeenCalledWith(
-      expect.stringContaining("DELETE FROM expenses"),
-      [1],
-    );
-  });
-
-  it("getTotalSpendingByDateRange() returns a numeric total", async () => {
-    (db.execute as jest.Mock).mockResolvedValue({
-      rows: [{ total: "45000" }],
+    it("getExpensesByDateRange maps SQLite column names to domain fields", async () => {
+      // Arrange
+      const execute = jest.fn().mockResolvedValue({ rows: [row] });
+      const repository = new SqliteExpenseRepository({
+        execute,
+      } as unknown as DB);
+      // Act
+      const result = await repository.getExpensesByDateRange(range);
+      // Assert
+      expect(execute).toHaveBeenCalledWith(
+        expect.stringContaining("ORDER BY date DESC"),
+        [range.start, range.end],
+      );
+      expect(result).toEqual([
+        {
+          id: 1,
+          name: "Kopi",
+          amount: 25000,
+          date: "2026-01-02",
+          type: "expense",
+          category: "Makan/minum",
+          paymentMethod: "Cash",
+        },
+      ]);
     });
 
-    await expect(
-      expenseRepository.getTotalSpendingByDateRange({
-        start: "2025-01-01",
-        end: "2025-01-31",
-      }),
-    ).resolves.toBe(45000);
-
-    expect(db.execute).toHaveBeenCalledWith(expect.any(String), [
-      "2025-01-01",
-      "2025-01-31",
-    ]);
-  });
-
-  it("getExpensesByDateRange() returns rows within the range", async () => {
-    (db.execute as jest.Mock).mockResolvedValue({
-      rows: [{ id: 1, ...mockExpense }],
+    it("search skips SQLite for a blank query", async () => {
+      // Arrange
+      const execute = jest.fn();
+      const repository = new SqliteExpenseRepository({
+        execute,
+      } as unknown as DB);
+      // Act
+      const result = await repository.search(range, "   ");
+      // Assert
+      expect(result).toEqual([]);
+      expect(execute).not.toHaveBeenCalled();
     });
 
-    const data = await expenseRepository.getExpensesByDateRange({
-      start: "2025-01-01",
-      end: "2025-01-31",
+    it("search sends an FTS query and maps matching rows", async () => {
+      // Arrange
+      const execute = jest.fn().mockResolvedValue({ rows: [row] });
+      const repository = new SqliteExpenseRepository({
+        execute,
+      } as unknown as DB);
+      // Act
+      const result = await repository.search(range, "kopi susu");
+      // Assert
+      expect(execute).toHaveBeenCalledWith(
+        expect.stringContaining("expenses_fts MATCH ?"),
+        ["kopi* AND susu*", range.start, range.end],
+      );
+      expect(result[0]).toMatchObject({ name: "Kopi", paymentMethod: "Cash" });
     });
 
-    expect(db.execute).toHaveBeenCalledWith(
-      expect.stringContaining("ORDER BY date DESC"),
-      ["2025-01-01", "2025-01-31"],
+    it.each(["getExpensesByDateRange", "search"] as const)(
+      "%s translates database failures",
+      async (method) => {
+        // Arrange
+        const error = new Error("database locked");
+        const execute = jest.fn().mockRejectedValue(error);
+        const repository = new SqliteExpenseRepository({
+          execute,
+        } as unknown as DB);
+        // Act + Assert
+        const operation =
+          method === "search"
+            ? repository.search(range, "kopi")
+            : repository.getExpensesByDateRange(range);
+        await expect(operation).rejects.toMatchObject({
+          code: method === "search" ? "SEARCH_FAILED" : "READ_FAILED",
+          cause: error,
+        });
+      },
     );
-    expect(data).toEqual([{ id: 1, ...mockExpense }]);
   });
 
-  it("search() returns an empty result for blank queries", async () => {
-    await expect(
-      expenseRepository.search(
-        { start: "2025-01-01", end: "2025-01-31" },
-        "   ",
-      ),
-    ).resolves.toEqual([]);
+  describe("watching expenses", () => {
+    const range = { start: "2026-01-01", end: "2026-01-31" };
 
-    expect(db.execute).not.toHaveBeenCalled();
-  });
-
-  it("search() queries FTS within the selected date range", async () => {
-    (db.execute as jest.Mock).mockResolvedValue({
-      rows: [{ id: 1, ...mockExpense }],
-    });
-
-    const data = await expenseRepository.search(
-      { start: "2025-01-01", end: "2025-01-31" },
-      "kopi o'clock",
-    );
-
-    expect(db.execute).toHaveBeenCalledWith(
-      expect.stringContaining("expenses_fts MATCH ?"),
-      ["kopi* AND o''clock*", "2025-01-01", "2025-01-31"],
-    );
-    expect(data).toEqual([{ id: 1, ...mockExpense }]);
-  });
-
-  it("watchExpensesByDateRange maps SQLite rows to expenses", () => {
-    // Arrange
-    const unsubscribe = jest.fn();
-    const callback = jest.fn();
-    (db.reactiveExecute as jest.Mock).mockReturnValue(unsubscribe);
-
-    // Act
-    const result = expenseRepository.watchExpensesByDateRange(
-      { start: "2025-01-01", end: "2025-01-31" },
-      callback,
-    );
-
-    // Assert
-    expect(result).toBe(unsubscribe);
-
-    expect(db.reactiveExecute).toHaveBeenCalledWith(
-      expect.objectContaining({
-        query: expect.stringContaining(`SELECT * FROM expenses`),
+    it("maps changed rows and returns the unsubscribe function", () => {
+      // Arrange
+      const unsubscribe = jest.fn();
+      const reactiveExecute = jest.fn().mockReturnValue(unsubscribe);
+      const repository = new SqliteExpenseRepository({
+        reactiveExecute,
+      } as unknown as DB);
+      const onChange = jest.fn();
+      // Act
+      const result = repository.watchExpensesByDateRange(range, onChange);
+      const config = reactiveExecute.mock.calls[0][0];
+      config.callback({
+        rows: [
+          {
+            id: 1,
+            name: "Kopi",
+            amount: 25000,
+            date: "2026-01-02",
+            type: "expense",
+            category: "Makan/minum",
+            payment_method: "Cash",
+          },
+        ],
+      });
+      // Assert
+      expect(result).toBe(unsubscribe);
+      expect(config).toMatchObject({
         fireOn: [{ table: "expenses" }],
-        arguments: ["2025-01-01", "2025-01-31"],
-      }),
-    );
-
-    const config = (db.reactiveExecute as jest.Mock).mock.calls.at(-1)?.[0];
-    config.callback({ rows: [{ id: 1, ...mockExpense }] });
-    expect(callback).toHaveBeenCalledWith([{ id: 1, ...mockExpense }]);
-  });
-
-  it("watchTotalSpendingByDateRange maps SQLite total to a number", () => {
-    // Arrange
-    const unsubscribe = jest.fn();
-    const callback = jest.fn();
-
-    (db.reactiveExecute as jest.Mock).mockReturnValue(unsubscribe);
-
-    // Act
-    const result = expenseRepository.watchTotalSpendingByDateRange(
-      {
-        start: "2025-01-01",
-        end: "2025-01-31",
-      },
-      callback,
-    );
-
-    // Assert
-    expect(result).toBe(unsubscribe);
-
-    const config = (db.reactiveExecute as jest.Mock).mock.calls.at(-1)?.[0];
-
-    config.callback({
-      rows: [{ total: "45000" }],
+        arguments: [range.start, range.end],
+      });
+      expect(onChange).toHaveBeenCalledWith([
+        {
+          id: 1,
+          name: "Kopi",
+          amount: 25000,
+          date: "2026-01-02",
+          type: "expense",
+          category: "Makan/minum",
+          paymentMethod: "Cash",
+        },
+      ]);
     });
 
-    expect(callback).toHaveBeenCalledWith(45000);
-  });
-
-  it("watchTotalSpendingByDateRange emits zero when SQLite returns no rows", () => {
-    // Arrange
-    const unsubscribe = jest.fn();
-    const callback = jest.fn();
-
-    (db.reactiveExecute as jest.Mock).mockReturnValue(unsubscribe);
-
-    // Act
-    const result = expenseRepository.watchTotalSpendingByDateRange(
-      {
-        start: "2025-01-01",
-        end: "2025-01-31",
+    it.each([
+      { rows: [{ total: "45000" }], expected: 45000 },
+      { rows: [], expected: 0 },
+    ])(
+      "emits total $expected from watchTotalSpendingByDateRange",
+      ({ rows, expected }) => {
+        // Arrange
+        const unsubscribe = jest.fn();
+        const reactiveExecute = jest.fn().mockReturnValue(unsubscribe);
+        const repository = new SqliteExpenseRepository({
+          reactiveExecute,
+        } as unknown as DB);
+        const onChange = jest.fn();
+        // Act
+        const result = repository.watchTotalSpendingByDateRange(
+          range,
+          onChange,
+        );
+        reactiveExecute.mock.calls[0][0].callback({ rows });
+        // Assert
+        expect(result).toBe(unsubscribe);
+        expect(onChange).toHaveBeenCalledWith(expected);
       },
-      callback,
     );
 
-    // Assert
-    expect(result).toBe(unsubscribe);
-
-    const config = (db.reactiveExecute as jest.Mock).mock.calls.at(-1)?.[0];
-
-    config.callback({ rows: [] });
-
-    expect(callback).toHaveBeenCalledWith(0);
+    it("translates subscription setup failures", () => {
+      // Arrange
+      const error = new Error("watch unavailable");
+      const reactiveExecute = jest.fn().mockImplementation(() => {
+        throw error;
+      });
+      const repository = new SqliteExpenseRepository({
+        reactiveExecute,
+      } as unknown as DB);
+      // Act + Assert
+      expect(() =>
+        repository.watchExpensesByDateRange(range, jest.fn()),
+      ).toThrow(
+        expect.objectContaining({ code: "WATCH_FAILED", cause: error }),
+      );
+    });
   });
 });

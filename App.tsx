@@ -7,7 +7,6 @@ import { BottomSheetProvider } from "@swmansion/react-native-bottom-sheet";
 import dayjs from "dayjs";
 import "dayjs/locale/id";
 import isoWeek from "dayjs/plugin/isoWeek";
-import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useDrizzleStudio } from "expo-opsqlite-drizzle-studio-plugin";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
@@ -73,22 +72,6 @@ export default function App() {
 
     return () => cancelIdleCallback(task);
   }, [bootstrapStatus]);
-
-  useEffect(() => {
-    async function activate() {
-      if (__DEV__) await activateKeepAwakeAsync();
-    }
-
-    async function deactivate() {
-      if (__DEV__) await deactivateKeepAwake();
-    }
-
-    activate();
-
-    return () => {
-      deactivate();
-    };
-  }, []);
 
   if (bootstrapStatus === "loading") {
     return (
