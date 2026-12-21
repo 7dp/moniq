@@ -132,7 +132,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
               RATA-RATA
             </Text>
             <Text style={typography.heading3}>
-              {getFormatShortID(vm.dashboardStats.avgDailyAmount)}
+              Rp{getFormatShortID(vm.dashboardStats.avgDailyAmount)}
             </Text>
           </LinearGradient>
         </View>
