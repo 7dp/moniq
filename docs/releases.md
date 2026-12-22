@@ -11,6 +11,15 @@ Jika build baru bermasalah, hentikan distribusinya dan perbaiki di branch baru s
 
 ## Riwayat
 
+### 2026-12-22 — APK preview build 2
+
+- Commit sumber: [`9c32542`](https://github.com/7dp/moniq/commit/9c32542fff03b40c09fb111434677df787fe23d4)
+- GitHub Actions: [run 51136000096](https://github.com/7dp/moniq/actions/runs/51136000096)
+- APK EAS: [build e6f0e5ac](https://expo.dev/accounts/wicakr/projects/moniq/builds/e6f0e5ac-de75-433e-bdb0-28229bcfe042)
+- Nomor build Android: `2`, dinaikkan otomatis oleh EAS dari `1`
+- Uji: pengguna melaporkan APK terpasang dan smoke test lulus
+- Masalah yang diketahui: tidak ada yang dilaporkan
+
 ### 2026-12-22 — APK preview pertama dari GitHub Actions
 
 - Commit sumber: [`9c92258`](https://github.com/7dp/moniq/commit/9c922582bd070392a044423e6c54bbb17e5cb470)
