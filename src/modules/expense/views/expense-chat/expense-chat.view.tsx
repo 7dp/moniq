@@ -1,9 +1,7 @@
+import { useAppDependencies } from "@/app/dependencies-provider";
 import { useNavigation } from "@/app/navigator";
 import { commonStyles, typography } from "@/core/theme";
-import {
-  ExpenseDraftFields,
-  ExpenseDraftInput,
-} from "@/modules/expense/views/expense-list/components";
+import { ExpenseDraftFields, ExpenseDraftInput } from "../../components";
 import { Ionicons } from "@expo/vector-icons";
 import dayjs from "dayjs";
 import React, { useEffect } from "react";
@@ -17,14 +15,19 @@ import {
 } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useUnistyles } from "react-native-unistyles";
+import { useExpenseErrorToast } from "../hooks";
 import { styles } from "./expense-chat.styles";
 import { useExpenseChatViewModel } from "./expense-chat.view-model";
 
 export function ExpenseChatView() {
   const { theme, rt } = useUnistyles();
-  const vm = useExpenseChatViewModel();
-  const navigation = useNavigation();
   const datePickerTheme = rt.themeName === "dark" ? "dark" : "light";
+  const navigation = useNavigation();
+
+  const { expense, feedback } = useAppDependencies();
+  const vm = useExpenseChatViewModel(expense.repository);
+
+  useExpenseErrorToast(vm.actionError, feedback);
 
   useEffect(() => {
     navigation.setOptions({
@@ -39,10 +42,10 @@ export function ExpenseChatView() {
     return (
       <View style={styles.emptyState}>
         <Text style={typography.heading2}>
-          Tulis expense seperti kamu chat biasa
+          tulis expense seperti kamu chat biasa
         </Text>
         <Text style={[typography.heading5, typography.description]}>
-          Aku akan bantu ubah jadi draft expense yang bisa kamu cek dulu sebelum
+          aku akan bantu ubah jadi draft expense yang bisa kamu cek dulu sebelum
           disimpan.
         </Text>
         <View style={styles.examplesContainer}>
@@ -82,7 +85,7 @@ export function ExpenseChatView() {
                     onBlur={onBlur}
                     onFocus={(e) => vm.setInputFocusTo("name")}
                     onChangeText={onChange}
-                    placeholder="Beli apa?"
+                    placeholder="beli apa?"
                     value={value}
                   />
                 )}
@@ -100,7 +103,7 @@ export function ExpenseChatView() {
                     onBlur={onBlur}
                     onFocus={(e) => vm.setInputFocusTo("amount")}
                     onChangeText={onChange}
-                    placeholder="Bayar berapa?"
+                    placeholder="bayar berapa?"
                     value={value}
                   />
                 )}
@@ -115,7 +118,7 @@ export function ExpenseChatView() {
                   <ExpenseDraftInput
                     editable={false}
                     inputComponent={TextInput}
-                    placeholder="Kapan?"
+                    placeholder="kapan?"
                     value={vm.getFriendlyDateLabel(value)}
                     variant="date"
                   />
@@ -181,7 +184,6 @@ export function ExpenseChatView() {
     <SafeAreaView edges={["bottom"]} style={styles.screen}>
       <View style={commonStyles.flex}>
         <KeyboardChatScrollView
-          // @ts-ignore
           ref={vm.scrollViewRef}
           contentContainerStyle={[
             styles.content,

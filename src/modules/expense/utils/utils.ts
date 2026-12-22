@@ -13,12 +13,19 @@ export function getFriendlyDay(date: dayjs.Dayjs): string {
   return date.format("dddd D MMM").toLowerCase();
 }
 
+export function getFriendlyDateLabel(dateStr: string) {
+  const date = dayjs(dateStr);
+
+  return `${getFriendlyDay(date).split(",").at(0)?.trim()}, ${date.format(
+    "HH:mm"
+  )}`;
+}
+
 export function getFormattedAmount(amount: number) {
-  return Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
+  return `Rp${Intl.NumberFormat("id-ID", {
     minimumFractionDigits: 0,
-  }).format(amount);
+    maximumFractionDigits: 2,
+  }).format(amount)}`;
 }
 
 export function getFormatShortID(num: number) {
@@ -28,10 +35,8 @@ export function getFormatShortID(num: number) {
   if (num >= 1_000) {
     return `${(num / 1_000).toFixed()}k`;
   }
-  return `${num}`;
+  return `${Math.round(num)}`;
 }
-
-export const DAY_IN_A_WEEK = 7;
 
 /**
  * Current week (Mon–Sun), UTC ISO string

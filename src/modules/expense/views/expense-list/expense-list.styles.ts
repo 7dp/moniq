@@ -48,50 +48,36 @@ export const styles = StyleSheet.create((theme) => ({
     shadowRadius: 5,
     elevation: 5,
   },
-  expenseAmountInput: {
-    ...commonStyles.bg,
-    ...commonStyles.flex,
-    ...typography.heading4,
-    height: 48,
-    paddingHorizontal: spacing.m,
-    fontSize: 17,
+  sheetSurface: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: theme.colors.background,
   },
-  datePickerInput: {
-    ...commonStyles.flex,
-    ...typography.heading4,
-    fontSize: 17,
-    height: 48,
-  },
-  datePickerInputContainer: {
-    ...commonStyles.bg,
-    ...commonStyles.flex,
-    ...commonStyles.gap,
-    ...commonStyles.rowCenterV,
-    paddingHorizontal: spacing.m,
-  },
-  expenseAmountInputContainer: {
-    ...commonStyles.bg,
-    ...commonStyles.flex,
-    ...commonStyles.rowCenterV,
-    gap: spacing.m,
-  },
-  amountUnitButton: {
+  sheetHandle: {
     alignItems: "center",
-    height: "100%",
-    justifyContent: "center",
-    minWidth: 40,
+    paddingVertical: spacing.m,
+  },
+  sheetHandleIndicator: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
   },
   sheetView: {
     ...commonStyles.gap,
     ...commonStyles.pad,
-    paddingBottom: 56,
+    paddingBottom: spacing.l,
     paddingTop: 0,
   },
   dayDetailSheetView: {
     ...commonStyles.gap,
     ...commonStyles.pad,
-    paddingBottom: 72,
+    paddingBottom: spacing.l,
     paddingTop: 0,
+  },
+  dayDetailScrollContent: {
+    flexGrow: 0,
+  },
+  dayDetailScrollFill: {
+    flex: 1,
   },
   confirmExpenseButtonRounded: {
     ...commonStyles.radius,
@@ -140,18 +126,9 @@ export const styles = StyleSheet.create((theme) => ({
     ...typography.heading5,
     ...typography.lowEmphasize,
   },
-  filterExpensesText: {
-    ...typography.heading4,
-    ...typography.semibold,
-  },
   headerTotalSpendContainer: {
     ...commonStyles.rowCenterV,
     gap: spacing["2xs"],
-  },
-  filterExpensesContainer: {
-    ...commonStyles.rowCenterV,
-    ...commonStyles.selfStart,
-    gap: spacing.xs,
   },
   expenseListByDateContainer: {
     backgroundColor: theme.colors.background,
@@ -244,18 +221,18 @@ export const styles = StyleSheet.create((theme) => ({
     ...typography.heading4,
     backgroundColor: theme.colors.background,
     borderRadius: spacing.s,
-    marginVertical: spacing.l,
+    marginBottom: spacing.xl,
+    marginTop: spacing.l,
+    marginHorizontal: spacing.l,
     paddingHorizontal: spacing.l,
     paddingVertical: 10,
   },
   searchSheet: {
-    ...commonStyles.bg,
     backgroundColor: theme.colors.foreground,
     borderColor: theme.colors.dimmed,
     borderTopLeftRadius: radius.l,
     borderTopRightRadius: radius.l,
     borderWidth: 1,
-    paddingHorizontal: spacing.l,
   },
   cardMonthStats: {
     ...commonStyles.flex,

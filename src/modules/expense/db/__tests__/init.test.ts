@@ -1,80 +1,98 @@
-import { db } from "@/app/db";
+import type { DB } from "@op-engineering/op-sqlite";
 import { initExpenses } from "../init";
+import { migrateExpenses } from "../migrate";
 
-jest.mock("@/app/db", () => ({
-  db: {
-    execute: jest.fn(),
-  },
+jest.mock("../migrate", () => ({
+  migrateExpenses: jest.fn(),
 }));
 
 describe("initExpenses", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    (db.execute as jest.Mock).mockResolvedValue({ rows: [] });
-  });
+  beforeEach(() => jest.clearAllMocks());
 
-  it("creates the expense schema, date index, FTS sync, and runs the initial FTS rebuild once", async () => {
-    await initExpenses();
+  it("creates the expenses table, date index, metadata table, and FTS table using the injected database", async () => {
+    // Arrange
+    const mockDb = {
+      execute: jest.fn(),
+    } as unknown as DB;
 
-    expect(db.execute).toHaveBeenCalledTimes(10);
-    expect(db.execute).toHaveBeenNthCalledWith(
-      1,
-      expect.stringContaining("CREATE TABLE IF NOT EXISTS expenses")
+    // Act
+    await initExpenses(mockDb);
+
+    // Assert
+    expect(mockDb.execute).toHaveBeenCalledWith(
+      expect.stringContaining("CREATE TABLE IF NOT EXISTS expenses"),
     );
-    expect(db.execute).toHaveBeenNthCalledWith(
-      2,
-      expect.stringContaining("CREATE INDEX IF NOT EXISTS idx_expenses_date_desc")
+
+    expect(mockDb.execute).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "CREATE INDEX IF NOT EXISTS idx_expenses_date_desc",
+      ),
     );
-    expect(db.execute).toHaveBeenNthCalledWith(
-      3,
-      expect.stringContaining("CREATE TABLE IF NOT EXISTS app_metadata")
+
+    expect(mockDb.execute).toHaveBeenCalledWith(
+      expect.stringContaining("CREATE TABLE IF NOT EXISTS app_metadata"),
     );
-    expect(db.execute).toHaveBeenNthCalledWith(
-      4,
-      expect.stringContaining("CREATE VIRTUAL TABLE IF NOT EXISTS expenses_fts")
-    );
-    expect(db.execute).toHaveBeenNthCalledWith(
-      5,
-      expect.stringContaining("CREATE TRIGGER IF NOT EXISTS expenses_ai")
-    );
-    expect(db.execute).toHaveBeenNthCalledWith(
-      6,
-      expect.stringContaining("CREATE TRIGGER IF NOT EXISTS expenses_au")
-    );
-    expect(db.execute).toHaveBeenNthCalledWith(
-      7,
-      expect.stringContaining("CREATE TRIGGER IF NOT EXISTS expenses_ad")
-    );
-    expect(db.execute).toHaveBeenNthCalledWith(
-      8,
-      expect.stringContaining("SELECT value FROM app_metadata WHERE key = ?"),
-      ["expenses_fts_rebuilt"]
-    );
-    expect(db.execute).toHaveBeenNthCalledWith(
-      9,
-      expect.stringContaining("INSERT INTO expenses_fts(expenses_fts)")
-    );
-    expect(db.execute).toHaveBeenNthCalledWith(
-      10,
-      expect.stringContaining("INSERT OR REPLACE INTO app_metadata"),
-      ["expenses_fts_rebuilt", "true"]
+
+    expect(mockDb.execute).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "CREATE VIRTUAL TABLE IF NOT EXISTS expenses_fts",
+      ),
     );
   });
 
-  it("skips FTS rebuild after metadata is present", async () => {
-    (db.execute as jest.Mock).mockImplementation((sql: string) => {
-      if (sql.includes("SELECT value FROM app_metadata")) {
-        return Promise.resolve({ rows: [{ value: "true" }] });
-      }
+  it("creates insert, update, and delete triggers for the FTS index", async () => {
+    // Arrange
+    const mockDb = {
+      execute: jest.fn(),
+    } as unknown as DB;
 
-      return Promise.resolve({ rows: [] });
-    });
+    // Act
+    await initExpenses(mockDb);
 
-    await initExpenses();
-
-    expect(db.execute).toHaveBeenCalledTimes(8);
-    expect(db.execute).not.toHaveBeenCalledWith(
-      expect.stringContaining("INSERT INTO expenses_fts(expenses_fts)")
+    // Assert
+    expect(mockDb.execute).toHaveBeenCalledWith(
+      expect.stringContaining("CREATE TRIGGER IF NOT EXISTS expenses_ai"),
     );
+
+    expect(mockDb.execute).toHaveBeenCalledWith(
+      expect.stringContaining("CREATE TRIGGER IF NOT EXISTS expenses_au"),
+    );
+
+    expect(mockDb.execute).toHaveBeenCalledWith(
+      expect.stringContaining("CREATE TRIGGER IF NOT EXISTS expenses_ad"),
+    );
+  });
+
+  it("calls migrateExpenses with the injected database after creating the base schema", async () => {
+    // Arrange
+    const mockDb = {
+      execute: jest.fn(),
+    } as unknown as DB;
+
+    // Act
+    await initExpenses(mockDb);
+
+    // Assert
+    expect(migrateExpenses).toHaveBeenCalledWith(mockDb);
+
+    const executeCalls = (mockDb.execute as jest.Mock).mock.invocationCallOrder;
+    const migrationCalls = (migrateExpenses as jest.Mock).mock
+      .invocationCallOrder;
+
+    expect(executeCalls[executeCalls.length - 1]).toBeLessThan(
+      migrationCalls[0],
+    );
+  });
+
+  it("propagates initialization failures so app bootstrap can show Retry", async () => {
+    // Arrange
+    const error = new Error("Database unavailable");
+    const mockDb = {
+      execute: jest.fn().mockRejectedValue(error),
+    } as unknown as DB;
+
+    // Act + Assert
+    await expect(initExpenses(mockDb)).rejects.toBe(error);
+    expect(migrateExpenses).not.toHaveBeenCalled();
   });
 });

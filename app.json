@@ -42,8 +42,14 @@
       "expo-system-ui",
       "expo-build-properties",
       [
-        "react-native-notify-kit",
+        "react-native-notify-kit"
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b91bab6a-4f79-4795-944b-1383234869f5"
+      }
+    },
+    "owner": "wicakr"
   }
 }

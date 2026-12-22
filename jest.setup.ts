@@ -149,6 +149,11 @@ jest.mock("react-native-keyboard-controller", () => {
     KeyboardChatScrollView: React.forwardRef((props: any, ref: any) =>
       React.createElement(ScrollView, { ...props, ref }, props.children)
     ),
+    useKeyboardState: () => 0,
+    useReanimatedKeyboardAnimation: () => ({
+      height: { value: 0 },
+      progress: { value: 0 },
+    }),
     KeyboardStickyView: (props: any) =>
       React.createElement(View, props, props.children),
   };
@@ -167,47 +172,21 @@ jest.mock("react-native-safe-area-context", () => {
   };
 });
 
-jest.mock("@gorhom/bottom-sheet", () => {
+jest.mock("@swmansion/react-native-bottom-sheet", () => {
   const React = require("react");
-  const { ScrollView, TextInput, View } = require("react-native");
+  const { View } = require("react-native");
+  function Sheet({ children, surface, ...props }: any) {
+    return React.createElement(View, props, surface, children);
+  }
 
-  const Sheet = React.forwardRef((props: any, ref: any) => {
-    const { children, handleComponent: HandleComponent, ...restProps } = props;
-
-    React.useImperativeHandle(ref, () => ({
-      collapse: jest.fn(),
-      dismiss: jest.fn(),
-      expand: jest.fn(),
-      present: jest.fn(),
-    }));
-
-    return React.createElement(
-      View,
-      restProps,
-      HandleComponent ? React.createElement(HandleComponent) : null,
-      children
-    );
-  });
-
-  const SheetTextInput = React.forwardRef((props: any, ref: any) =>
-    React.createElement(TextInput, { ...props, ref })
-  );
-
-  const passthrough = (Component: any) => (props: any) =>
-    React.createElement(Component, props, props.children);
+  function BottomSheetProvider({ children }: any) {
+    return React.createElement(View, null, children);
+  }
 
   return {
-    __esModule: true,
-    default: Sheet,
-    BottomSheetBackdrop: passthrough(View),
-    BottomSheetFooter: passthrough(View),
-    BottomSheetModal: Sheet,
-    BottomSheetModalProvider: passthrough(View),
-    BottomSheetScrollView: passthrough(ScrollView),
-    BottomSheetTextInput: SheetTextInput,
-    BottomSheetView: passthrough(View),
-    SNAP_POINT_TYPE: {},
-    useBottomSheetSpringConfigs: (config: unknown) => config,
+    BottomSheet: Sheet,
+    ModalBottomSheet: Sheet,
+    BottomSheetProvider,
   };
 });
 

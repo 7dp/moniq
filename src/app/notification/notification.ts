@@ -8,35 +8,14 @@ import notifee, {
   TriggerType,
 } from "react-native-notify-kit";
 import dayjs from "dayjs";
-import { Platform, ToastAndroid } from "react-native";
+import { Platform } from "react-native";
+import { nativeFeedback } from "../feedback";
+import { nextReminderTimestamp, reminders } from "./reminder-schedule";
 
 import "dayjs/locale/id";
 dayjs.locale("id");
 
 const CHANNEL_ID = "expenses";
-const MORNING_ID = "expense-morning-reminder";
-const EVENING_ID = "expense-evening-reminder";
-
-const reminders = [
-  {
-    id: MORNING_ID,
-    hour: 9,
-    title: "Jangan lupa catat pengeluaranmu hari ini",
-    body: "Selamat pagi! Catat pengeluaranmu agar keuangan tetap terkontrol.",
-  },
-  {
-    id: EVENING_ID,
-    hour: 21,
-    title: "Jangan lupa catat pengeluaranmu hari ini",
-    body: "Sebelum istirahat, yuk cek pengeluaran hari ini.",
-  },
-] as const;
-
-function showAndroidToast(message: string) {
-  if (Platform.OS === "android") {
-    ToastAndroid.show(message, ToastAndroid.LONG);
-  }
-}
 
 function hasNotificationPermission(status: AuthorizationStatus) {
   return (
@@ -49,21 +28,19 @@ async function scheduleDaily(
   id: string,
   hour: number,
   title: string,
-  body: string
+  body: string,
 ) {
-  const now = dayjs();
-  // NotifyKit re-arms daily triggers against Android's device clock.
-  let target = now.hour(hour).minute(0).second(0).millisecond(0);
-
-  if (!target.isAfter(now)) target = target.add(1, "day");
+  const timestamp = nextReminderTimestamp(dayjs(), hour);
 
   const trigger: TimestampTrigger = {
     type: TriggerType.TIMESTAMP,
-    timestamp: target.valueOf(),
+    timestamp,
     repeatFrequency: RepeatFrequency.DAILY,
-    alarmManager: {
-      type: AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE,
-    },
+    ...(Platform.OS === "android" && {
+      alarmManager: {
+        type: AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE,
+      },
+    }),
   };
 
   await notifee.createTriggerNotification(
@@ -71,15 +48,20 @@ async function scheduleDaily(
       id,
       title,
       body,
-      android: {
-        channelId: CHANNEL_ID,
-        defaults: [AndroidDefaults.ALL],
-        pressAction: { id: "default", launchActivity: "default" },
-        timestamp: target.valueOf(),
-        showTimestamp: true,
-      },
+      ...(Platform.OS === "android" && {
+        android: {
+          channelId: CHANNEL_ID,
+          defaults: [AndroidDefaults.ALL],
+          pressAction: { id: "default", launchActivity: "default" },
+          timestamp,
+          showTimestamp: true,
+        },
+      }),
+      ...(Platform.OS === "ios" && {
+        ios: { sound: "default" },
+      }),
     },
-    trigger
+    trigger,
   );
 }
 
@@ -95,8 +77,8 @@ async function scheduleAllDailyNotifications() {
 
   await Promise.all(
     reminders.map(({ id, hour, title, body }) =>
-      scheduleDaily(id, hour, title, body)
-    )
+      scheduleDaily(id, hour, title, body),
+    ),
   );
 }
 
@@ -108,7 +90,9 @@ export async function initNotification() {
   }
 
   if (!hasNotificationPermission(settings.authorizationStatus)) {
-    showAndroidToast("Aktifkan izin notifikasi agar reminder harian dapat ditampilkan.");
+    nativeFeedback.showError(
+      "Aktifkan izin notifikasi agar reminder harian dapat ditampilkan.",
+    );
     return;
   }
 
@@ -120,8 +104,8 @@ export async function initNotification() {
     });
 
     if (await notifee.isChannelBlocked(CHANNEL_ID)) {
-      showAndroidToast(
-        "Aktifkan channel Pengingat pengeluaran agar reminder dapat ditampilkan."
+      nativeFeedback.showError(
+        "Aktifkan channel Pengingat pengeluaran agar reminder dapat ditampilkan.",
       );
       return;
     }
