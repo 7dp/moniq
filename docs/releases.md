@@ -3,9 +3,10 @@
 ## Cara membuat rilis internal
 
 1. Pastikan perubahan sudah masuk ke `main` dan check `Quality` lulus.
-2. Jalankan workflow [Android APK](https://github.com/7dp/moniq/actions/workflows/android-apk.yml) dari branch `main`.
-3. Buka link build EAS dari log workflow. Instal APK di emulator atau perangkat Android, lalu uji alur utama aplikasi.
-4. Tambahkan catatan di bawah ini berisi commit sumber, nomor build, link EAS, hasil uji, dan masalah yang diketahui.
+2. Jalankan workflow [Android APK](https://github.com/7dp/moniq/actions/workflows/android-apk.yml) dari branch `main`. Setelah EAS selesai, workflow otomatis menerbitkan GitHub Release berisi APK dan tag pada commit yang dibuild.
+3. Ambil APK dari [Releases](https://github.com/7dp/moniq/releases). Jika perlu, instal di emulator atau perangkat Android untuk pemeriksaan tambahan.
+
+Release otomatis diterbitkan tanpa smoke test. Jika ingin mencatat hasil uji atau masalah yang ditemukan sesudahnya, tambahkan catatan di bawah ini.
 
 Jika build baru bermasalah, hentikan distribusinya dan perbaiki di branch baru sebelum membangun ulang dari `main`. APK lama yang lolos uji tetap menjadi rujukan, tetapi Android dapat menolak pemasangannya di atas versi yang lebih baru. Jangan uninstall aplikasi yang menyimpan data lokal tanpa memastikan datanya aman.
 
