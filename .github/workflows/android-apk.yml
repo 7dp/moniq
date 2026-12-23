@@ -4,16 +4,20 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     name: Check and build APK
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    outputs:
+      build_id: ${{ steps.eas_build.outputs.build_id }}
     steps:
       - name: Check out source
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v6
@@ -33,17 +37,12 @@ jobs:
           yarn test:ci
 
       - name: Build Android APK on EAS
+        id: eas_build
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           set -o pipefail
           npx --yes eas-cli@28.5.0 build --platform android --profile preview --non-interactive 2>&1 | tee "$RUNNER_TEMP/eas-build.log"
-
-      - name: Publish GitHub Release
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
           BUILD_ID=$(node -e '
             const fs = require("fs");
             const log = fs.readFileSync(process.argv[1], "utf8");
@@ -51,6 +50,33 @@ jobs:
             if (ids.length === 0) process.exit(1);
             process.stdout.write(ids.at(-1)[1]);
           ' "$RUNNER_TEMP/eas-build.log")
+          echo "build_id=$BUILD_ID" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Publish GitHub Release
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          BUILD_ID: ${{ needs.build.outputs.build_id }}
+        run: |
+          test -n "$BUILD_ID"
           npx --yes eas-cli@28.5.0 build:view "$BUILD_ID" --json > "$RUNNER_TEMP/eas-build.json"
           node -e '
             const fs = require("fs");
