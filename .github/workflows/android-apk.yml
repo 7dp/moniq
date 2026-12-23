@@ -70,6 +70,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install project dependencies for EAS CLI
+        run: yarn install --frozen-lockfile
+
       - name: Publish GitHub Release
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
