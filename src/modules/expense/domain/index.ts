@@ -1,6 +1,7 @@
 export * from "./expense-chart.calculations";
 export * from "./expense-chat.parser";
 export * from "./expense-chat.types";
+export * from "./expense-dashboard.selectors";
 export * from "./expense-date-range";
 export * from "./expense.constants";
 export * from "./expense";

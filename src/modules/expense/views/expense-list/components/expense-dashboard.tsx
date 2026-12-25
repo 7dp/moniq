@@ -19,7 +19,6 @@ type DashboardModel = Pick<
   | "dateRange"
   | "chartData"
   | "dashboardStats"
-  | "totalSpending"
   | "isCurrentMonth"
   | "getMonthTitle"
   | "shouldShowWeekNumber"
@@ -224,7 +223,9 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
                   xAxisTextNumberOfLines={1}
                   yAxisColor={"transparent"}
                   yAxisExtraHeight={56}
-                  yAxisLabelSuffix={vm.totalSpending > 0 ? undefined : "k"}
+                  yAxisLabelSuffix={
+                    vm.dashboardStats.monthAmount > 0 ? undefined : "k"
+                  }
                   yAxisSide={yAxisSides.RIGHT}
                   yAxisTextNumberOfLines={1}
                   yAxisTextStyle={styles.yAxisText}

@@ -6,7 +6,6 @@ import type { ExpenseReader, ExpenseWriter } from "../../repositories";
 import { useExpenseActions } from "../useExpenseActions";
 import { useExpenseDayDetails } from "../useExpenseDayDetails";
 import { useExpenseList } from "../useExpenseList";
-import { useExpenseTotalSpending } from "../useExpenseTotalSpending";
 
 const range = { start: "2026-01-01", end: "2026-01-31" };
 const coffee: Expense = {
@@ -23,8 +22,6 @@ const tea: Expense = { ...coffee, id: 2, name: "Teh" };
 function reader() {
   let currentExpenses = [coffee, tea];
   let onExpensesChange: ((expenses: Expense[]) => void) | undefined;
-  let onTotalChange: ((total: number) => void) | undefined;
-  const unsubscribe = jest.fn();
   const repository = {
     getExpensesByDateRange: jest.fn(async () => currentExpenses),
     search: jest.fn(async (_range, query: string) =>
@@ -32,24 +29,17 @@ function reader() {
         expense.name.toLowerCase().includes(query.toLowerCase()),
       ),
     ),
-    getTotalSpendingByDateRange: jest.fn().mockResolvedValue(25000),
     watchExpensesByDateRange: jest.fn((_range, callback) => {
       onExpensesChange = callback;
-      return unsubscribe;
-    }),
-    watchTotalSpendingByDateRange: jest.fn((_range, callback) => {
-      onTotalChange = callback;
-      return unsubscribe;
+      return jest.fn();
     }),
   } as unknown as jest.Mocked<ExpenseReader>;
   return {
     repository,
-    unsubscribe,
     emitExpenses: (expenses: Expense[]) => {
       currentExpenses = expenses;
       onExpensesChange?.(expenses);
     },
-    emitTotal: (total: number) => onTotalChange?.(total),
   };
 }
 
@@ -190,44 +180,6 @@ describe("expense hooks", () => {
     expect(result.current.loadError).toBeNull();
     expect(result.current.visibleExpenses).toEqual([coffee]);
     expect(repository.search).toHaveBeenLastCalledWith(range, "kopi");
-  });
-
-  it("applies total updates from the repository watcher and unsubscribes", async () => {
-    // Arrange
-    const { repository, emitTotal, unsubscribe } = reader();
-    const { result, unmount } = renderHook(() =>
-      useExpenseTotalSpending(repository, range),
-    );
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    // Act
-    act(() => emitTotal(50000));
-    // Assert
-    expect(result.current.totalSpending).toBe(50000);
-    unmount();
-    expect(unsubscribe).toHaveBeenCalled();
-  });
-
-  it("keeps the previous total after a failed refresh and updates it on retry", async () => {
-    // Arrange
-    const { repository } = reader();
-    const error = new ExpenseRepositoryError("READ_FAILED", "database locked");
-    const { result } = renderHook(() =>
-      useExpenseTotalSpending(repository, range),
-    );
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    repository.getTotalSpendingByDateRange
-      .mockRejectedValueOnce(error)
-      .mockResolvedValueOnce(50000);
-
-    // Act
-    await act(async () => result.current.refetch());
-    expect(result.current.loadError).toBe(error);
-    expect(result.current.totalSpending).toBe(25000);
-    await act(async () => result.current.refetch());
-
-    // Assert
-    expect(result.current.loadError).toBeNull();
-    expect(result.current.totalSpending).toBe(50000);
   });
 
   it("stores and rethrows a repository action error while clearing saving state", async () => {

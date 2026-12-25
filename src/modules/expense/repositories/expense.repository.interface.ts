@@ -3,11 +3,6 @@ import type { Expense, ExpenseDateRange } from "../domain";
 export type Unsubscribe = () => void;
 
 export interface ExpenseReader {
-  getTotalSpendingByDateRange({
-    start,
-    end,
-  }: ExpenseDateRange): Promise<number>;
-
   getExpensesByDateRange({ start, end }: ExpenseDateRange): Promise<Expense[]>;
   search({ start, end }: ExpenseDateRange, query: string): Promise<Expense[]>;
 
@@ -18,15 +13,6 @@ export interface ExpenseReader {
   watchExpensesByDateRange(
     range: ExpenseDateRange,
     onChange: (expenses: Expense[]) => void,
-  ): Unsubscribe;
-
-  /**
-   * Subscribes to changes after registration.
-   * The callback is not invoked with an initial snapshot.
-   */
-  watchTotalSpendingByDateRange(
-    range: ExpenseDateRange,
-    onChange: (total: number) => void,
   ): Unsubscribe;
 }
 

@@ -14,10 +14,8 @@ import type { barDataItem } from "react-native-gifted-charts";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUnistyles } from "react-native-unistyles";
 import {
-  calculateAvgDailyAmount,
-  calculateExpenseChartPoints,
-  calculateTodayAmount,
   InvalidExpenseAmountError,
+  selectExpenseDashboard,
   selectExpenseList,
   toNewExpense,
   toUpdatedExpense,
@@ -28,7 +26,6 @@ import {
   useExpenseActions,
   useExpenseDateRange,
   useExpenseList,
-  useExpenseTotalSpending,
 } from "../../hooks";
 import type { ExpenseRepository } from "../../repositories";
 import { getFriendlyDay } from "../../utils";
@@ -77,7 +74,6 @@ export function useExpenseListViewModel(
 
   const { dateRange, setDateRange } = useExpenseDateRange();
   const expenseList = useExpenseList(repository, dateRange);
-  const totals = useExpenseTotalSpending(repository, dateRange);
 
   const expenseActions = useExpenseActions(repository);
 
@@ -111,34 +107,19 @@ export function useExpenseListViewModel(
     return { groupedExpenses: rows, stickyIndices: selected.stickyIndices };
   }, [expenseList.visibleExpenses]);
 
-  const todayAmount = calculateTodayAmount(
-    expenseList.visibleExpenses,
-    dayjs(dateRange.start),
-    dayjs(),
+  // Metrics depend on today's date even when the month's expenses do not change.
+  const todayKey = dayjs().format("YYYY-MM-DD");
+  const dashboard = useMemo(
+    () =>
+      selectExpenseDashboard(
+        expenseList.allMonthExpenses,
+        dateRange,
+        dayjs(todayKey),
+      ),
+    [dateRange, expenseList.allMonthExpenses, todayKey],
   );
-
-  const avgDailyAmount = calculateAvgDailyAmount(
-    dayjs(dateRange.start),
-    totals.totalSpending,
-    dayjs(),
-  );
-
-  const dashboardStats = useMemo(() => {
-    return {
-      avgDailyAmount,
-      monthAmount: totals.totalSpending,
-      todayAmount,
-    };
-  }, [avgDailyAmount, totals.totalSpending, todayAmount]);
 
   const chartData = useMemo(() => {
-    const points = calculateExpenseChartPoints(
-      expenseList.allMonthExpenses,
-      dayjs(dateRange.start),
-      dayjs(dateRange.end),
-      dayjs(),
-    );
-
     const currentWeekLabelStyle: TextStyle[] = [
       typography.heading5,
       typography.semibold,
@@ -148,24 +129,19 @@ export function useExpenseListViewModel(
       },
     ];
 
-    return points.map<barDataItem>((point) => ({
+    return dashboard.chartPoints.map<barDataItem>((point) => ({
       label: point.label,
       value: point.value,
       labelTextStyle: point.isCurrentWeek ? currentWeekLabelStyle : undefined,
     }));
-  }, [
-    dateRange.end,
-    dateRange.start,
-    expenseList.allMonthExpenses,
-    theme.colors.accents.storm,
-  ]);
+  }, [dashboard.chartPoints, theme.colors.accents.storm]);
 
   async function handlePullRefresh() {
     await expenseList.refetch();
   }
 
   async function retryLoad() {
-    await Promise.all([expenseList.refetch(), totals.refetch()]);
+    await expenseList.refetch();
   }
 
   function focusToAmountInput() {
@@ -336,13 +312,12 @@ export function useExpenseListViewModel(
     dayDetailSheetIndex,
     setDayDetailSheetIndex,
     chartData,
-    dashboardStats,
-    totalSpending: totals.totalSpending,
+    dashboardStats: dashboard.stats,
     handleOnBackspacePressWhenExpenseInputAmountEmpty,
     dateRange,
-    loadError: expenseList.loadError ?? totals.loadError,
+    loadError: expenseList.loadError,
     retryLoad,
-    isLoading: expenseList.isLoading || totals.isLoading,
+    isLoading: expenseList.isLoading,
     actionError: expenseActions.actionError,
     ...dayDetail,
     ...searchSheet,

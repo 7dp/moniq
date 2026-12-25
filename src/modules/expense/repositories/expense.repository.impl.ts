@@ -84,31 +84,6 @@ export class SqliteExpenseRepository implements ExpenseRepository {
     }
   }
 
-  async getTotalSpendingByDateRange({
-    start,
-    end,
-  }: ExpenseDateRange): Promise<number> {
-    try {
-      const result = await this.db.execute(
-        `SELECT COALESCE(SUM(amount), 0) as total
-      FROM expenses 
-      WHERE date >= ? AND date <= ?
-      `,
-        [start, end],
-      );
-
-      return parseInt(result.rows[0]?.total?.toString() ?? "0");
-    } catch (cause) {
-      throw new ExpenseRepositoryError(
-        "READ_FAILED",
-        "Failed to read total spending",
-        {
-          cause,
-        },
-      );
-    }
-  }
-
   async getExpensesByDateRange({
     start,
     end,
@@ -187,37 +162,6 @@ export class SqliteExpenseRepository implements ExpenseRepository {
       throw new ExpenseRepositoryError(
         "WATCH_FAILED",
         "Failed to watch expenses",
-        { cause },
-      );
-    }
-  }
-
-  watchTotalSpendingByDateRange(
-    range: ExpenseDateRange,
-    onChange: (total: number) => void,
-  ): Unsubscribe {
-    try {
-      const unsubscribe = this.db.reactiveExecute({
-        query: `
-      SELECT COALESCE(SUM(amount), 0) as total
-      FROM expenses
-      WHERE date >= ? AND date <= ?
-      `,
-        fireOn: [{ table: "expenses" }],
-        callback: (result: QueryResult) => {
-          const value: number = parseInt(
-            result.rows[0]?.total?.toString() ?? "0",
-          );
-          onChange(value);
-        },
-        arguments: [range.start, range.end],
-      });
-
-      return unsubscribe;
-    } catch (cause) {
-      throw new ExpenseRepositoryError(
-        "WATCH_FAILED",
-        "Failed to watch total spending",
         { cause },
       );
     }

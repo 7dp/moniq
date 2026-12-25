@@ -1,5 +1,6 @@
 import type { Feedback } from "@/app/feedback";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import dayjs from "dayjs";
 import { Alert } from "react-native";
 import type { Expense, ExpenseDateRange } from "../../../domain";
 import { ExpenseRepositoryError } from "../../../errors";
@@ -16,8 +17,8 @@ const coffee: Expense = {
   paymentMethod: "Cash",
 };
 
-function setup() {
-  let expenses = [coffee];
+function setup(initialExpenses: Expense[] = [coffee]) {
+  let expenses = initialExpenses;
   let onExpensesChange: ((items: Expense[]) => void) | undefined;
   const repository = {
     create: jest.fn().mockResolvedValue(undefined),
@@ -32,8 +33,11 @@ function setup() {
       onExpensesChange?.(expenses);
     }),
     getExpensesByDateRange: jest.fn(async () => expenses),
-    getTotalSpendingByDateRange: jest.fn().mockResolvedValue(25000),
-    search: jest.fn().mockResolvedValue([]),
+    search: jest.fn(async (_range: ExpenseDateRange, query: string) =>
+      expenses.filter((expense) =>
+        expense.name.toLowerCase().includes(query.toLowerCase()),
+      ),
+    ),
     watchExpensesByDateRange: jest.fn(
       (_range: ExpenseDateRange, callback: (items: Expense[]) => void) => {
         onExpensesChange = callback;
@@ -42,7 +46,6 @@ function setup() {
         };
       },
     ),
-    watchTotalSpendingByDateRange: jest.fn(() => jest.fn()),
   } as unknown as jest.Mocked<ExpenseRepository>;
   const feedback: Feedback = {
     haptic: jest.fn().mockResolvedValue(undefined),
@@ -53,6 +56,99 @@ function setup() {
 }
 
 describe("expense list actions", () => {
+  it("keeps dashboard metrics on the full month while search filters the list", async () => {
+    // Arrange
+    const now = dayjs("2026-01-15T12:00:00");
+    jest.useFakeTimers({ now: now.toDate() });
+    const todayExpense = {
+      ...coffee,
+      name: "Kopi",
+      amount: 20000,
+      date: now.toISOString(),
+    };
+    const otherExpense = {
+      ...coffee,
+      id: 2,
+      name: "Teh",
+      amount: 10000,
+      date: now.subtract(1, "day").toISOString(),
+    };
+    const { result, unmount } = setup([todayExpense, otherExpense]);
+    try {
+      await act(async () => {});
+      expect(result.current.isLoading).toBe(false);
+      const dashboardBeforeSearch = {
+        stats: result.current.dashboardStats,
+        chart: result.current.chartData.map(({ label, value }) => ({
+          label,
+          value,
+        })),
+      };
+      expect(dashboardBeforeSearch.stats).toEqual({
+        todayAmount: 20000,
+        monthAmount: 30000,
+        avgDailyAmount: 30000 / now.date(),
+      });
+      expect(
+        dashboardBeforeSearch.chart.reduce(
+          (total, point) => total + (point.value ?? 0),
+          0,
+        ),
+      ).toBe(30000);
+
+      // Act
+      act(() => result.current.setSearchQuery("teh"));
+
+      // Assert
+      await waitFor(() =>
+        expect(
+          result.current.groupedExpenses.filter((row) => row.type === "item"),
+        ).toEqual([expect.objectContaining({ data: otherExpense })]),
+      );
+      expect(result.current.dashboardStats).toEqual(
+        dashboardBeforeSearch.stats,
+      );
+      expect(
+        result.current.chartData.map(({ label, value }) => ({ label, value })),
+      ).toEqual(dashboardBeforeSearch.chart);
+    } finally {
+      unmount();
+      jest.useRealTimers();
+    }
+  });
+
+  it("recomputes date-relative dashboard metrics on the next render after the calendar day changes", async () => {
+    // Arrange
+    const initialNow = dayjs("2026-01-15T12:00:00");
+    jest.useFakeTimers({ now: initialNow.toDate() });
+    const { result, unmount } = setup([
+      { ...coffee, amount: 20000, date: initialNow.toISOString() },
+      {
+        ...coffee,
+        id: 2,
+        name: "Teh",
+        amount: 10000,
+        date: initialNow.subtract(1, "day").toISOString(),
+      },
+    ]);
+    try {
+      await act(async () => {});
+      expect(result.current.dashboardStats.todayAmount).toBe(20000);
+
+      // Act
+      jest.setSystemTime(initialNow.add(1, "day").toDate());
+      act(() => result.current.setSearchQuery("teh"));
+
+      // Assert
+      expect(result.current.dashboardStats.todayAmount).toBe(0);
+      expect(result.current.dashboardStats.avgDailyAmount).toBe(30000 / 16);
+      expect(result.current.dashboardStats.monthAmount).toBe(30000);
+    } finally {
+      unmount();
+      jest.useRealTimers();
+    }
+  });
+
   it("updates the selected expense with edited form values", async () => {
     // Arrange
     const { result, repository } = setup();

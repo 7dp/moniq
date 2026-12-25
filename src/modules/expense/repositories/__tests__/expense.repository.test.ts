@@ -261,28 +261,6 @@ describe("SqliteExpenseRepository", () => {
       },
     );
 
-    it.each([
-      { rows: [{ total: "45000" }], expected: 45000 },
-      { rows: [], expected: 0 },
-    ])(
-      "getTotalSpendingByDateRange returns $expected for $rows",
-      async ({ rows, expected }) => {
-        // Arrange
-        const execute = jest.fn().mockResolvedValue({ rows });
-        const repository = new SqliteExpenseRepository({
-          execute,
-        } as unknown as DB);
-        // Act
-        const total = await repository.getTotalSpendingByDateRange(range);
-        // Assert
-        expect(total).toBe(expected);
-        expect(execute).toHaveBeenCalledWith(
-          expect.stringContaining("SUM(amount)"),
-          [range.start, range.end],
-        );
-      },
-    );
-
     it("getExpensesByDateRange maps SQLite column names to domain fields", async () => {
       // Arrange
       const execute = jest.fn().mockResolvedValue({ rows: [row] });
@@ -405,31 +383,6 @@ describe("SqliteExpenseRepository", () => {
         },
       ]);
     });
-
-    it.each([
-      { rows: [{ total: "45000" }], expected: 45000 },
-      { rows: [], expected: 0 },
-    ])(
-      "emits total $expected from watchTotalSpendingByDateRange",
-      ({ rows, expected }) => {
-        // Arrange
-        const unsubscribe = jest.fn();
-        const reactiveExecute = jest.fn().mockReturnValue(unsubscribe);
-        const repository = new SqliteExpenseRepository({
-          reactiveExecute,
-        } as unknown as DB);
-        const onChange = jest.fn();
-        // Act
-        const result = repository.watchTotalSpendingByDateRange(
-          range,
-          onChange,
-        );
-        reactiveExecute.mock.calls[0][0].callback({ rows });
-        // Assert
-        expect(result).toBe(unsubscribe);
-        expect(onChange).toHaveBeenCalledWith(expected);
-      },
-    );
 
     it("translates subscription setup failures", () => {
       // Arrange
