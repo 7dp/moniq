@@ -1,13 +1,16 @@
 import type { DB, QueryResult } from "@op-engineering/op-sqlite";
-import type { Expense, ExpenseDateRange } from "../domain";
 import type { ExpenseRow } from "../db/types";
+import type { Expense, ExpenseDateRange } from "../domain";
 import { ExpenseRepositoryError } from "../errors";
-import { ExpenseRepository, Unsubscribe } from "./expense.repository.interface";
 import {
-  updatedExpenseDomainToRow,
-  expenseRowToDomain,
   expenseDomainToRow,
+  expenseRowToDomain,
+  updatedExpenseDomainToRow,
 } from "./expense.mapper";
+import type {
+  ExpenseRepository,
+  Unsubscribe,
+} from "./expense.repository.interface";
 
 export class SqliteExpenseRepository implements ExpenseRepository {
   constructor(private readonly db: DB) {}
@@ -215,6 +218,99 @@ export class SqliteExpenseRepository implements ExpenseRepository {
       throw new ExpenseRepositoryError(
         "WATCH_FAILED",
         "Failed to watch total spending",
+        { cause },
+      );
+    }
+  }
+
+  async getAll(): Promise<Expense[]> {
+    try {
+      const result = await this.db.execute(
+        "SELECT * FROM expenses ORDER BY date ASC, id ASC",
+      );
+      return (result.rows as ExpenseRow[]).map(expenseRowToDomain);
+    } catch (cause) {
+      throw new ExpenseRepositoryError(
+        "READ_FAILED",
+        "Failed to export expenses",
+        { cause },
+      );
+    }
+  }
+
+  async count(): Promise<number> {
+    try {
+      const result = await this.db.execute(
+        "SELECT COUNT(*) AS count FROM expenses",
+      );
+      return Number(result.rows[0].count);
+    } catch (cause) {
+      throw new ExpenseRepositoryError(
+        "READ_FAILED",
+        "Failed to count expenses",
+        { cause },
+      );
+    }
+  }
+
+  async append(expenses: Omit<Expense, "id">[]): Promise<void> {
+    try {
+      await this.db.transaction(async (tx) => {
+        for (const expense of expenses) {
+          const row = expenseDomainToRow(expense);
+          await tx.execute(
+            "INSERT INTO expenses (name, amount, date, type, category, payment_method) VALUES (?, ?, ?, ?, ?, ?)",
+            [
+              row.name,
+              row.amount,
+              row.date,
+              row.type,
+              row.category,
+              row.payment_method,
+            ],
+          );
+        }
+      });
+    } catch (cause) {
+      throw new ExpenseRepositoryError(
+        "IMPORT_FAILED",
+        "Failed to import expenses",
+        { cause },
+      );
+    }
+  }
+
+  async replaceAll(expenses: Expense[]): Promise<void> {
+    try {
+      await this.db.transaction(async (tx) => {
+        await tx.execute("DELETE FROM expenses");
+        let maxId = 0;
+        for (const expense of expenses) {
+          const row = updatedExpenseDomainToRow(expense);
+          await tx.execute(
+            "INSERT INTO expenses (id, name, amount, date, type, category, payment_method) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [
+              row.id,
+              row.name,
+              row.amount,
+              row.date,
+              row.type,
+              row.category,
+              row.payment_method,
+            ],
+          );
+          if (row.id > maxId) maxId = row.id;
+        }
+        await tx.execute("DELETE FROM sqlite_sequence WHERE name = 'expenses'");
+        await tx.execute(
+          "INSERT INTO sqlite_sequence (name, seq) VALUES ('expenses', ?)",
+          [maxId],
+        );
+      });
+    } catch (cause) {
+      throw new ExpenseRepositoryError(
+        "IMPORT_FAILED",
+        "Failed to restore expenses",
         { cause },
       );
     }

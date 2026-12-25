@@ -78,16 +78,29 @@ export function ExpenseListView() {
         color: theme.colors.typography,
       },
       headerRight: () => (
-        <TouchableOpacity
-          onPress={() => navigation.navigate("ExpenseChat")}
-          hitSlop={12}
-        >
-          <Octicons
-            name="comment-discussion"
-            size={20}
-            color={theme.colors.typography}
-          />
-        </TouchableOpacity>
+        <View style={{ flexDirection: "row", gap: 20 }}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate("ExpenseImportExport")}
+            hitSlop={12}
+            accessibilityLabel="Data expense"
+          >
+            <Feather
+              name="database"
+              size={20}
+              color={theme.colors.typography}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => navigation.navigate("ExpenseChat")}
+            hitSlop={12}
+          >
+            <Octicons
+              name="comment-discussion"
+              size={20}
+              color={theme.colors.typography}
+            />
+          </TouchableOpacity>
+        </View>
       ),
     });
   }, [navigation, theme.colors.typography]);

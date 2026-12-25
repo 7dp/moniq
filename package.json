@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "dependencies:check": "expo install --check",
     "postinstall": "patch-package",
-    "lint": "expo lint"
+    "lint": "eslint src App.tsx eslint.config.js --cache --cache-location .expo/cache/eslint/"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -26,6 +26,8 @@
     "expo": "~55.0.32",
     "expo-build-properties": "~55.0.18",
     "expo-dev-client": "~55.0.41",
+    "expo-document-picker": "~55.0.17",
+    "expo-file-system": "~55.0.26",
     "expo-font": "~55.0.7",
     "expo-haptics": "~55.0.18",
     "expo-keep-awake": "~55.0.8",

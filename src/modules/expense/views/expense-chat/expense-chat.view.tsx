@@ -2,6 +2,7 @@ import { useAppDependencies } from "@/app/dependencies-provider";
 import { useNavigation } from "@/app/navigator";
 import { commonStyles, typography } from "@/core/theme";
 import { ExpenseDraftFields, ExpenseDraftInput } from "../../components";
+import { MAX_EXPENSE_NAME_LENGTH } from "../../domain";
 import { Ionicons } from "@expo/vector-icons";
 import dayjs from "dayjs";
 import React, { useEffect } from "react";
@@ -86,6 +87,7 @@ export function ExpenseChatView() {
                     onFocus={(e) => vm.setInputFocusTo("name")}
                     onChangeText={onChange}
                     placeholder="beli apa?"
+                    maxLength={MAX_EXPENSE_NAME_LENGTH}
                     value={value}
                   />
                 )}

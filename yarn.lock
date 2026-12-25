@@ -3885,6 +3885,11 @@ expo-dev-menu@55.0.35:
   dependencies:
     expo-dev-menu-interface "55.0.2"
 
+expo-document-picker@~55.0.17:
+  version "55.0.17"
+  resolved "https://registry.yarnpkg.com/expo-document-picker/-/expo-document-picker-55.0.17.tgz#efd0e8ed3eb884ecee0a6b05a3176c0b09fe815a"
+  integrity sha512-tyrPB+k3lTI03umNP8cc912yZF7tgyo9v/+rEeW9h/u0fmMJAvegyaQl/YNW2MeKpjYa4+WwiLBGXVj54XHDog==
+
 expo-file-system@~55.0.26:
   version "55.0.26"
   resolved "https://registry.yarnpkg.com/expo-file-system/-/expo-file-system-55.0.26.tgz#8e24ba4963d3079a0fc8a30cb84f0d76fb5b2681"

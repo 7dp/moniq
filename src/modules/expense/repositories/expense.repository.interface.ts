@@ -36,4 +36,12 @@ export interface ExpenseWriter {
   remove(expense: Expense): Promise<void>;
 }
 
-export interface ExpenseRepository extends ExpenseReader, ExpenseWriter {}
+export interface ExpenseImportExport {
+  getAll(): Promise<Expense[]>;
+  append(expenses: Omit<Expense, "id">[]): Promise<void>;
+  replaceAll(expenses: Expense[]): Promise<void>;
+  count(): Promise<number>;
+}
+
+export interface ExpenseRepository
+  extends ExpenseReader, ExpenseWriter, ExpenseImportExport {}
