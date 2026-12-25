@@ -25,6 +25,11 @@ jobs:
           cache: yarn
           cache-dependency-path: yarn.lock
 
+      - name: Set up Python for SQLite tests
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
@@ -36,6 +41,9 @@ jobs:
 
       - name: Typecheck
         run: yarn typecheck
+
+      - name: Check SQLite FTS5
+        run: python3 -c 'import sqlite3; sqlite3.connect(":memory:").execute("CREATE VIRTUAL TABLE test_fts USING fts5(content)")'
 
       - name: Test
         run: yarn test:ci
