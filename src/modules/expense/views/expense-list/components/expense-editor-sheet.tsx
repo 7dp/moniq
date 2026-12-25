@@ -16,7 +16,10 @@ import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useUnistyles } from "react-native-unistyles";
 import { ExpenseDraftFields, ExpenseDraftInput } from "../../../components";
-import { parseExpenseFormAmount } from "../../../domain";
+import {
+  MAX_EXPENSE_NAME_LENGTH,
+  parseExpenseFormAmount,
+} from "../../../domain";
 import { styles } from "../expense-list.styles";
 import type { useExpenseListViewModel } from "../expense-list.view-model";
 
@@ -118,6 +121,7 @@ export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
                       onChangeText={onChange}
                       onSubmitEditing={vm.focusToAmountInput}
                       placeholder="beli apa?"
+                      maxLength={MAX_EXPENSE_NAME_LENGTH}
                       returnKeyType="next"
                       submitBehavior="submit"
                       value={value}

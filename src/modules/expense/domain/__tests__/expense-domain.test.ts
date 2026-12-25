@@ -24,6 +24,13 @@ const expense = (id: number, date: string, amount: number): Expense => ({
 });
 
 describe("expense domain", () => {
+  it("rejects names longer than 50 characters in creation and editing", () => {
+    const values = { name: "a".repeat(51), amount: "1000", date: "2026-01-01" };
+    expect(() => toNewExpense(values, false)).toThrow("1-50 karakter");
+    expect(() =>
+      toUpdatedExpense(expense(1, values.date, 1000), values, false),
+    ).toThrow("1-50 karakter");
+  });
   it("calculates today's amount only for the current month", () => {
     // Arrange
     const now = dayjs("2026-01-15T12:00:00");

@@ -4,7 +4,8 @@ export type ExpenseErrorCode =
   | "REMOVE_FAILED"
   | "READ_FAILED"
   | "SEARCH_FAILED"
-  | "WATCH_FAILED";
+  | "WATCH_FAILED"
+  | "IMPORT_FAILED";
 
 export class ExpenseRepositoryError extends Error {
   constructor(
@@ -45,5 +46,7 @@ export function getExpenseErrorMessage(error: unknown): string {
       return "pencarian expense gagal.";
     case "WATCH_FAILED":
       return "sinkronisasi data expense gagal.";
+    case "IMPORT_FAILED":
+      return "import expense gagal.";
   }
 }

@@ -175,6 +175,31 @@ describe("SqliteExpenseRepository", () => {
         cause: error,
       });
     });
+
+    it.each(["append", "replaceAll"] as const)(
+      "%s preserves the database error as IMPORT_FAILED",
+      async (method) => {
+        const cause = new Error("database locked");
+        const transaction = jest.fn().mockRejectedValue(cause);
+        const repository = new SqliteExpenseRepository({
+          transaction,
+        } as unknown as DB);
+        const expense: Expense = {
+          id: 42,
+          name: "Kopi",
+          amount: 25000,
+          date: "2026-01-01",
+          type: "expense",
+          category: "Makan/minum",
+          paymentMethod: "Cash",
+        };
+
+        await expect(repository[method]([expense])).rejects.toMatchObject({
+          code: "IMPORT_FAILED",
+          cause,
+        });
+      },
+    );
   });
 
   describe("reading expenses", () => {
@@ -188,6 +213,53 @@ describe("SqliteExpenseRepository", () => {
       category: "Makan/minum",
       payment_method: "Cash",
     };
+
+    it("getAll maps exported rows and requests stable ordering", async () => {
+      const execute = jest.fn().mockResolvedValue({ rows: [row] });
+      const repository = new SqliteExpenseRepository({
+        execute,
+      } as unknown as DB);
+
+      expect(await repository.getAll()).toEqual([
+        {
+          id: 1,
+          name: "Kopi",
+          amount: 25000,
+          date: "2026-01-02",
+          type: "expense",
+          category: "Makan/minum",
+          paymentMethod: "Cash",
+        },
+      ]);
+      expect(execute).toHaveBeenCalledWith(
+        "SELECT * FROM expenses ORDER BY date ASC, id ASC",
+      );
+    });
+
+    it("count returns the SQLite count as a number", async () => {
+      const execute = jest.fn().mockResolvedValue({ rows: [{ count: "3" }] });
+      const repository = new SqliteExpenseRepository({
+        execute,
+      } as unknown as DB);
+
+      expect(await repository.count()).toBe(3);
+    });
+
+    it.each(["getAll", "count"] as const)(
+      "%s translates database failures",
+      async (method) => {
+        const cause = new Error("database locked");
+        const execute = jest.fn().mockRejectedValue(cause);
+        const repository = new SqliteExpenseRepository({
+          execute,
+        } as unknown as DB);
+
+        await expect(repository[method]()).rejects.toMatchObject({
+          code: "READ_FAILED",
+          cause,
+        });
+      },
+    );
 
     it.each([
       { rows: [{ total: "45000" }], expected: 45000 },

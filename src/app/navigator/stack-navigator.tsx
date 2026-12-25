@@ -1,5 +1,9 @@
 import { typography } from "@/core/theme";
-import { ExpenseChatView, ExpenseListView } from "@/modules/expense";
+import {
+  ExpenseChatView,
+  ExpenseImportExportView,
+  ExpenseListView,
+} from "@/modules/expense";
 import {
   createStaticNavigation,
   type StaticParamList,
@@ -19,6 +23,10 @@ export const StackNavigator = createNativeStackNavigator({
     ExpenseChat: {
       screen: ExpenseChatView,
       options: { headerTitle: "chat" },
+    },
+    ExpenseImportExport: {
+      screen: ExpenseImportExportView,
+      options: { headerTitle: "impor/ekspor" },
     },
   },
 });

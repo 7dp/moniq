@@ -1,4 +1,5 @@
 import type { Expense } from "./expense";
+import { MAX_EXPENSE_NAME_LENGTH } from "./expense.constants";
 
 const THOUSAND = 1000;
 
@@ -39,12 +40,19 @@ function requireExpenseAmount(rawAmount: string, isKUom: boolean) {
   return amount;
 }
 
+function requireExpenseName(rawName: string) {
+  const name = rawName.trim();
+  if (!name || name.length > MAX_EXPENSE_NAME_LENGTH)
+    throw new Error("Nama expense harus 1-50 karakter.");
+  return name;
+}
+
 export function toNewExpense(
   values: ExpenseFormValues,
-  isKUom: boolean
+  isKUom: boolean,
 ): Omit<Expense, "id"> {
   return {
-    name: values.name.trim(),
+    name: requireExpenseName(values.name),
     amount: requireExpenseAmount(values.amount, isKUom),
     date: values.date,
     type: "expense",
@@ -56,11 +64,11 @@ export function toNewExpense(
 export function toUpdatedExpense(
   expense: Expense,
   values: ExpenseFormValues,
-  isKUom: boolean
+  isKUom: boolean,
 ): Expense {
   return {
     ...expense,
-    name: values.name.trim(),
+    name: requireExpenseName(values.name),
     amount: requireExpenseAmount(values.amount, isKUom),
     date: values.date,
   };

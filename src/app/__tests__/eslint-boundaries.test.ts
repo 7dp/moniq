@@ -1,0 +1,54 @@
+/** @jest-environment node */
+
+import { Linter } from "eslint";
+
+const path = jest.requireActual("node:path") as {
+  join: (...parts: string[]) => string;
+};
+const parser = jest.requireActual("@typescript-eslint/parser");
+const config = jest.requireActual("../../../eslint.config.js");
+const rule = config.find((entry: { plugins?: { moniq?: object } }) =>
+  Boolean(entry.plugins?.moniq),
+).plugins.moniq.rules["expense-boundaries"];
+const linter = new Linter({ configType: "flat" });
+
+function boundaryErrors(file: string, source: string) {
+  const messages = linter.verify(
+    source,
+    {
+      files: ["**/*.{ts,tsx}"],
+      languageOptions: { parser },
+      plugins: { moniq: { rules: { "expense-boundaries": rule } } },
+      rules: { "moniq/expense-boundaries": "error" },
+    },
+    { filename: path.join(process.cwd(), file) },
+  );
+  expect(messages.filter((message) => message.fatal)).toEqual([]);
+  return messages.filter(
+    (message) => message.ruleId === "moniq/expense-boundaries",
+  );
+}
+
+describe("expense import boundaries", () => {
+  it.each([
+    ["src/modules/expense/domain/example.ts", 'import "../platform/android-file-storage";'],
+    ["src/modules/expense/db/example.ts", 'import "../repositories";'],
+    ["src/modules/expense/db/example.ts", 'import "@/app/dependencies";'],
+    ["src/modules/expense/views/expense-list/example.view.tsx", 'import "@/app/db";'],
+    ["src/modules/expense/views/expense-list/example.view.tsx", 'import "@/app/dependencies.ts";'],
+    ["src/modules/expense/views/expense-list/example.view.tsx", 'import "expo-file-system/legacy";'],
+    ["src/modules/expense/views/expense-list/example.view-model.ts", 'import "@/app/dependencies-provider";'],
+    ["src/modules/expense/platform/example.ts", 'import type { ExpenseRow } from "../db";'],
+    ["src/app/example.ts", 'import "@/modules/expense/domain/expense";'],
+  ])("rejects %s importing %s", (file, source) => {
+    expect(boundaryErrors(file, source)).toHaveLength(1);
+  });
+
+  it.each([
+    ["src/modules/expense/views/expense-list/example.view.tsx", 'import "@/app/dependencies-provider";'],
+    ["src/modules/expense/views/expense-list/example.view-model.ts", 'import "../../repositories";'],
+    ["src/app/example.ts", 'import "@/modules/expense/domain";'],
+  ])("allows %s importing %s", (file, source) => {
+    expect(boundaryErrors(file, source)).toHaveLength(0);
+  });
+});
