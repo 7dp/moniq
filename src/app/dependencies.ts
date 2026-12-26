@@ -1,4 +1,5 @@
-import { nativeFeedback, type Feedback } from "./feedback";
+import type { Feedback } from "@/core/feedback";
+import { nativeFeedback } from "./feedback";
 import { db } from "@/app/db";
 import {
   SqliteExpenseRepository,

@@ -4,6 +4,7 @@ const expoConfig = require("eslint-config-expo/flat");
 const path = require("node:path");
 
 const projectRoot = process.cwd();
+const appRoot = path.resolve(projectRoot, "src/app");
 const expenseRoot = path.resolve(projectRoot, "src/modules/expense");
 const publicExpenseEntryPoints = new Set([
   path.join(expenseRoot, "index.ts"),
@@ -14,6 +15,46 @@ const publicExpenseEntryPoints = new Set([
   path.join(expenseRoot, "ports/index.ts"),
   path.join(expenseRoot, "components/index.ts"),
 ]);
+
+const allowedInternalTargets = {
+  domain: ["domain", "utils"],
+  utils: ["utils"],
+  errors: ["errors"],
+  ports: ["ports", "domain"],
+  db: ["db", "domain"],
+  repositories: ["repositories", "db", "domain", "errors", "ports"],
+  platform: ["platform", "ports", "domain"],
+  components: ["components", "domain"],
+  hooks: ["hooks", "domain", "errors", "ports", "utils", "repositories"],
+  views: [
+    "views",
+    "domain",
+    "errors",
+    "hooks",
+    "ports",
+    "utils",
+    "components",
+    "repositories",
+  ],
+};
+
+const viewAllowedAppImports = [
+  path.join(appRoot, "navigator"),
+  path.join(appRoot, "dependencies-provider"),
+];
+
+const repositoryBarrelPaths = new Set([
+  path.join(expenseRoot, "repositories"),
+  path.join(expenseRoot, "repositories/index"),
+]);
+
+const layerRestrictedModules = {
+  "expo-document-picker": ["platform"],
+  "expo-file-system": ["platform"],
+  "@op-engineering/op-sqlite": ["db", "repositories"],
+};
+const pureLayers = new Set(["domain", "utils", "errors", "ports"]);
+const uiFrameworkModules = ["react", "react-native", "expo", "@expo"];
 
 function resolveSourceImport(importerPath, importPath) {
   if (importPath.startsWith("@/")) {
@@ -39,8 +80,28 @@ function isInsideExpenseModule(filePath) {
   return isInside(expenseRoot, filePath);
 }
 
+function isExpenseRootFile(filePath) {
+  return path.dirname(filePath) === expenseRoot;
+}
+
 function expenseLayer(filePath) {
   return path.relative(expenseRoot, filePath).split(path.sep)[0];
+}
+
+function restrictedLayersFor(importPath) {
+  return Object.entries(layerRestrictedModules).find(
+    ([moduleName]) =>
+      importPath === moduleName || importPath.startsWith(`${moduleName}/`),
+  )?.[1];
+}
+
+function isUiFrameworkImport(importPath) {
+  return uiFrameworkModules.some(
+    (moduleName) =>
+      importPath === moduleName ||
+      importPath.startsWith(`${moduleName}-`) ||
+      importPath.startsWith(`${moduleName}/`),
+  );
 }
 
 const expenseBoundariesRule = {
@@ -56,15 +117,14 @@ const expenseBoundariesRule = {
       selfAlias:
         'Use a relative import inside the expense module instead of "{{importPath}}".',
       boundary: '"{{importPath}}" crosses an expense layer boundary.',
-      viewDependency:
-        "Only a view may import the app dependency provider; inject dependencies into view models and hooks.",
     },
   },
   create(context) {
     const importerPath = context.filename;
 
     function checkImport(node) {
-      const importPath = node.source.value;
+      if (typeof node.value !== "string") return;
+      const importPath = node.value;
       const resolvedPath = resolveSourceImport(importerPath, importPath);
       const sourcePath = resolvedPath?.replace(/\.(?:[cm]?[jt]sx?)$/, "");
       const insideExpense = isInsideExpenseModule(importerPath);
@@ -75,87 +135,59 @@ const expenseBoundariesRule = {
           resolvedPath && isInsideExpenseModule(resolvedPath)
             ? expenseLayer(resolvedPath)
             : null;
-        const appImport =
-          resolvedPath &&
-          isInside(path.join(projectRoot, "src/app"), resolvedPath);
 
         if (
           importPath === "@/modules/expense" ||
           importPath.startsWith("@/modules/expense/")
         ) {
-          context.report({
-            node: node.source,
-            messageId: "selfAlias",
-            data: { importPath },
-          });
-        } else if (
-          layer === "domain" &&
-          ((targetLayer && targetLayer !== "domain") || appImport)
-        ) {
-          context.report({
-            node: node.source,
-            messageId: "boundary",
-            data: { importPath },
-          });
-        } else if (
-          layer === "db" &&
-          (appImport ||
-            (targetLayer && targetLayer !== "db" && targetLayer !== "domain"))
-        ) {
-          context.report({
-            node: node.source,
-            messageId: "boundary",
-            data: { importPath },
-          });
-        } else if (
-          (layer === "views" || layer === "hooks") &&
-          (targetLayer === "db" ||
-            targetLayer === "platform" ||
-            (targetLayer === "repositories" &&
-              sourcePath !== path.join(expenseRoot, "repositories") &&
-              sourcePath !== path.join(expenseRoot, "repositories/index")) ||
-            importPath === "expo-document-picker" ||
-            importPath.startsWith("expo-document-picker/") ||
-            importPath === "expo-file-system" ||
-            importPath.startsWith("expo-file-system/") ||
-            (appImport &&
-              (isInside(path.join(projectRoot, "src/app/db"), sourcePath) ||
-                isInside(
-                  path.join(projectRoot, "src/app/dependencies"),
-                  sourcePath,
-                ))))
-        ) {
-          context.report({
-            node: node.source,
-            messageId: "boundary",
-            data: { importPath },
-          });
-        } else if (
-          (layer === "views" || layer === "hooks") &&
-          sourcePath &&
-          isInside(
-            path.join(projectRoot, "src/app/dependencies-provider"),
-            sourcePath,
-          ) &&
-          !importerPath.endsWith(".view.tsx")
-        ) {
-          context.report({ node: node.source, messageId: "viewDependency" });
-        } else if (
-          targetLayer === "db" &&
-          layer !== "db" &&
-          layer !== "repositories" &&
-          (isInside(path.join(expenseRoot, "db/types"), sourcePath) ||
-            node.specifiers?.some(
-              (specifier) =>
-                specifier.imported?.name === "ExpenseRow" ||
-                specifier.local?.name === "ExpenseRow",
-            ))
-        ) {
-          context.report({
-            node: node.source,
-            messageId: "boundary",
-            data: { importPath },
-          });
+          context.report({ node, messageId: "selfAlias", data: { importPath } });
+          return;
+        }
+
+        if (resolvedPath && isInside(appRoot, resolvedPath)) {
+          const appImportAllowed =
+            layer === "views" &&
+            importerPath.endsWith(".view.tsx") &&
+            viewAllowedAppImports.some((allowed) =>
+              isInside(allowed, resolvedPath),
+            );
+
+          if (!appImportAllowed) {
+            context.report({ node, messageId: "boundary", data: { importPath } });
+          }
+          return;
+        }
+
+        const restrictedLayers = restrictedLayersFor(importPath);
+
+        if (restrictedLayers && !restrictedLayers.includes(layer)) {
+          context.report({ node, messageId: "boundary", data: { importPath } });
+          return;
+        }
+
+        if (pureLayers.has(layer) && isUiFrameworkImport(importPath)) {
+          context.report({ node, messageId: "boundary", data: { importPath } });
+          return;
+        }
+
+        if (targetLayer) {
+          const allowedTargets = allowedInternalTargets[layer];
+
+          if (
+            !isExpenseRootFile(importerPath) &&
+            (!allowedTargets || !allowedTargets.includes(targetLayer))
+          ) {
+            context.report({ node, messageId: "boundary", data: { importPath } });
+            return;
+          }
+
+          if (
+            (layer === "hooks" || layer === "views") &&
+            targetLayer === "repositories" &&
+            !repositoryBarrelPaths.has(sourcePath)
+          ) {
+            context.report({ node, messageId: "boundary", data: { importPath } });
+          }
         }
         return;
       }
@@ -173,20 +205,26 @@ const expenseBoundariesRule = {
       if (
         !candidates.some((candidate) => publicExpenseEntryPoints.has(candidate))
       ) {
-        context.report({
-          node: node.source,
-          messageId: "internal",
-          data: { importPath },
-        });
+        context.report({ node, messageId: "internal", data: { importPath } });
       }
     }
 
     return {
-      ImportDeclaration: checkImport,
+      ImportDeclaration: (node) => checkImport(node.source),
       ExportNamedDeclaration: (node) => {
-        if (node.source) checkImport(node);
+        if (node.source) checkImport(node.source);
       },
-      ExportAllDeclaration: checkImport,
+      ExportAllDeclaration: (node) => checkImport(node.source),
+      ImportExpression: (node) => checkImport(node.source),
+      CallExpression: (node) => {
+        if (
+          node.callee.type === "Identifier" &&
+          node.callee.name === "require" &&
+          node.arguments.length === 1
+        ) {
+          checkImport(node.arguments[0]);
+        }
+      },
     };
   },
 };

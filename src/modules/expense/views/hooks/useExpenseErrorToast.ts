@@ -1,4 +1,4 @@
-import type { Feedback } from "@/app/feedback";
+import type { Feedback } from "@/core/feedback";
 import { useEffect } from "react";
 import { getExpenseErrorMessage } from "../../errors";
 

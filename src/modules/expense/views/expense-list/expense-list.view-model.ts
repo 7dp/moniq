@@ -1,4 +1,4 @@
-import type { Feedback } from "@/app/feedback";
+import type { Feedback } from "@/core/feedback";
 import { typography } from "@/core/theme";
 import type { LegendListRef } from "@legendapp/list/react-native";
 import dayjs from "dayjs";

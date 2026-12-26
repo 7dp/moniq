@@ -1,4 +1,4 @@
-import type { Feedback } from "@/app/feedback";
+import type { Feedback } from "@/core/feedback";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import dayjs from "dayjs";
 import { Alert } from "react-native";

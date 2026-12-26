@@ -1,10 +1,6 @@
+import type { Feedback } from "@/core/feedback";
 import * as Haptics from "expo-haptics";
 import { Alert, Platform, ToastAndroid } from "react-native";
-
-export interface Feedback {
-  haptic(): Promise<void>;
-  showError(message: string): void;
-}
 
 export const nativeFeedback: Feedback = {
   async haptic() {

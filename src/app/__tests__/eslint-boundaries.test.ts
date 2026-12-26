@@ -40,14 +40,30 @@ describe("expense import boundaries", () => {
     ["src/modules/expense/views/expense-list/example.view-model.ts", 'import "@/app/dependencies-provider";'],
     ["src/modules/expense/platform/example.ts", 'import type { ExpenseRow } from "../db";'],
     ["src/app/example.ts", 'import "@/modules/expense/domain/expense";'],
+    ["src/modules/expense/repositories/example.ts", 'import "../views";'],
+    ["src/modules/expense/repositories/example.ts", 'import "@/app/dependencies";'],
+    ["src/modules/expense/hooks/example.ts", 'import "../views";'],
+    ["src/modules/expense/views/expense-list/example.view-model.ts", 'import "@/app/navigator";'],
+    ["src/modules/expense/views/expense-list/example.view-model.ts", 'import "@/app/feedback";'],
+    ["src/modules/expense/views/expense-list/example.view.tsx", 'const init = import("../../db/init");'],
+    ["src/app/example.ts", 'const domain = import("@/modules/expense/domain/expense");'],
+    ["src/modules/expense/repositories/example.ts", 'const feedback = require("@/app/feedback");'],
+    ["src/modules/expense/domain/example.ts", 'import "react-native";'],
+    ["src/modules/expense/hooks/example.ts", 'import "../repositories/expense.repository.impl";'],
   ])("rejects %s importing %s", (file, source) => {
     expect(boundaryErrors(file, source)).toHaveLength(1);
   });
 
   it.each([
     ["src/modules/expense/views/expense-list/example.view.tsx", 'import "@/app/dependencies-provider";'],
+    ["src/modules/expense/views/expense-list/example.view.tsx", 'import "@/app/navigator";'],
+    ["src/modules/expense/index.ts", 'export * from "./views/expense-list/expense-list.view";'],
     ["src/modules/expense/views/expense-list/example.view-model.ts", 'import "../../repositories";'],
+    ["src/modules/expense/views/expense-list/example.view-model.ts", 'import type { Feedback } from "@/core/feedback";'],
     ["src/app/example.ts", 'import "@/modules/expense/domain";'],
+    ["src/modules/expense/repositories/example.ts", 'import "../db";'],
+    ["src/modules/expense/platform/example.ts", 'import "expo-file-system/legacy";'],
+    ["src/modules/expense/hooks/example.ts", 'import "../repositories";'],
   ])("allows %s importing %s", (file, source) => {
     expect(boundaryErrors(file, source)).toHaveLength(0);
   });
