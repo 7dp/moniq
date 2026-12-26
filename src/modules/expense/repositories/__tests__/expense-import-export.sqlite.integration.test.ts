@@ -194,6 +194,36 @@ describe("expense restore against SQLite", () => {
     expect(await repository.getAll()).toEqual([updated]);
   });
 
+  it("searches names containing FTS5 syntax characters literally", async () => {
+    const base: Omit<Expense, "id" | "name"> = {
+      date: old.date,
+      type: "expense",
+      amount: 1000,
+      category: "Lainnya",
+      paymentMethod: "Cash",
+    };
+    await repository.append([
+      { ...base, name: "Kopi's" },
+      { ...base, name: "Bakso - Mie" },
+      { ...base, name: "100% diskon" },
+      { ...base, name: "OR" },
+    ]);
+
+    expect(await repository.search(range, "kopi's")).toEqual([
+      expect.objectContaining({ name: "Kopi's" }),
+    ]);
+    expect(await repository.search(range, "bakso - mie")).toEqual([
+      expect.objectContaining({ name: "Bakso - Mie" }),
+    ]);
+    expect(await repository.search(range, "100%")).toEqual([
+      expect.objectContaining({ name: "100% diskon" }),
+    ]);
+    expect(await repository.search(range, "OR")).toEqual([
+      expect.objectContaining({ name: "OR" }),
+    ]);
+    expect(await repository.search(range, '"')).toEqual([]);
+  });
+
   it("normalizes offset timestamps so WIB day and month queries include them", async () => {
     const base: Omit<Expense, "id" | "name" | "date"> = {
       type: "expense",

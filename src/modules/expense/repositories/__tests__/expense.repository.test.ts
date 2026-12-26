@@ -366,7 +366,7 @@ describe("SqliteExpenseRepository", () => {
       // Assert
       expect(execute).toHaveBeenCalledWith(
         expect.stringContaining("expenses_fts MATCH ?"),
-        ["kopi* AND susu*", range.start, range.end],
+        ['"kopi"* AND "susu"*', range.start, range.end],
       );
       expect(result[0]).toMatchObject({ name: "Kopi", paymentMethod: "Cash" });
     });

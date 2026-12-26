@@ -115,12 +115,9 @@ export class SqliteExpenseRepository implements ExpenseRepository {
     }
   }
 
-  private toFtsQuery(q: string): string {
-    return q
-      .trim()
-      .split(/\s+/)
-      .map((w) => `${w.replace(/'/g, "''")}*`)
-      .join(" AND ");
+  private toFtsQuery(query: string): string {
+    const tokens = query.match(/[\p{L}\p{N}]+/gu) ?? [];
+    return tokens.map((token) => `"${token}"*`).join(" AND ");
   }
 
   async search(
@@ -128,10 +125,8 @@ export class SqliteExpenseRepository implements ExpenseRepository {
     query: string,
   ): Promise<Expense[]> {
     try {
-      const q = query.trim();
-      if (!q) return [];
-
       const ftsQuery = this.toFtsQuery(query);
+      if (!ftsQuery) return [];
 
       const sql = `
     SELECT e.*
