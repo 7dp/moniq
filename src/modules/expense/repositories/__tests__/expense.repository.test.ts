@@ -106,7 +106,7 @@ describe("SqliteExpenseRepository", () => {
       });
     });
 
-    it("update writes the new name, amount, and date for the matching expense id", async () => {
+    it("update writes every editable field for the matching expense id", async () => {
       // Arrange
       const txExecute = jest.fn();
       const transaction = jest.fn(
@@ -123,8 +123,8 @@ describe("SqliteExpenseRepository", () => {
         amount: 25000,
         date: "2026-01-01T00:00:00.000Z",
         type: "expense",
-        category: "Makan/minum",
-        paymentMethod: "Cash",
+        category: "Lifestyle",
+        paymentMethod: "GoPay",
       };
 
       // Act
@@ -134,7 +134,15 @@ describe("SqliteExpenseRepository", () => {
       expect(transaction).toHaveBeenCalledTimes(1);
       expect(txExecute).toHaveBeenCalledWith(
         expect.stringContaining("UPDATE expenses"),
-        ["Kopi", 25000, "2026-01-01T00:00:00.000Z", 42],
+        [
+          "Kopi",
+          25000,
+          "2026-01-01T00:00:00.000Z",
+          "expense",
+          "Lifestyle",
+          "GoPay",
+          42,
+        ],
       );
     });
 

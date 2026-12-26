@@ -177,6 +177,23 @@ describe("expense restore against SQLite", () => {
     rmSync(directory, { recursive: true, force: true });
   });
 
+  it("persists every field changed by update", async () => {
+    const [existing] = await repository.getAll();
+    const updated: Expense = {
+      ...existing,
+      name: "Kopi",
+      amount: 25000,
+      date: "2026-03-04T05:06:07.000Z",
+      type: "expense",
+      category: "Lifestyle",
+      paymentMethod: "GoPay",
+    };
+
+    await repository.update(updated);
+
+    expect(await repository.getAll()).toEqual([updated]);
+  });
+
   it("normalizes offset timestamps so WIB day and month queries include them", async () => {
     const base: Omit<Expense, "id" | "name" | "date"> = {
       type: "expense",

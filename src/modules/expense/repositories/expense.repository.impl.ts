@@ -48,13 +48,24 @@ export class SqliteExpenseRepository implements ExpenseRepository {
       await this.db.transaction(async (tx) => {
         await tx.execute(
           `UPDATE expenses
-            SET 
+            SET
               name = ?,
               amount = ?,
-              date = ?
+              date = ?,
+              type = ?,
+              category = ?,
+              payment_method = ?
             WHERE id = ?
           `,
-          [row.name, row.amount, row.date, row.id],
+          [
+            row.name,
+            row.amount,
+            row.date,
+            row.type,
+            row.category,
+            row.payment_method,
+            row.id,
+          ],
         );
       });
     } catch (cause) {
