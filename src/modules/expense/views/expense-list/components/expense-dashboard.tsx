@@ -2,59 +2,82 @@ import { commonStyles, spacing, typography, windowWidth } from "@/core/theme";
 import { Feather } from "@expo/vector-icons";
 import dayjs from "dayjs";
 import { LinearGradient } from "expo-linear-gradient";
-import { Text, TouchableOpacity, View } from "react-native";
+import { useMemo } from "react";
+import { Text, TouchableOpacity, View, type TextStyle } from "react-native";
 import SquircleView from "react-native-fast-squircle";
-import { BarChart, yAxisSides } from "react-native-gifted-charts";
+import {
+  BarChart,
+  yAxisSides,
+  type barDataItem,
+} from "react-native-gifted-charts";
 import { useUnistyles } from "react-native-unistyles";
+import type {
+  ExpenseChartPoint,
+  ExpenseDashboardStats,
+  ExpenseDateRange,
+} from "../../../domain";
+import type { ExpenseMonthNavigation } from "../hooks";
 import { getFormatShortID, getFormattedAmount } from "../../../utils";
 import { styles } from "../expense-list.styles";
-import type { useExpenseListViewModel } from "../expense-list.view-model";
 
 const GRADIENT_START = { x: 0, y: 0 };
 const GRADIENT_END = { x: 1, y: 1 };
 
-type ListViewModel = ReturnType<typeof useExpenseListViewModel>;
-type DashboardModel = Pick<
-  ListViewModel,
-  | "dateRange"
-  | "chartData"
-  | "dashboardStats"
-  | "isCurrentMonth"
-  | "getMonthTitle"
-  | "shouldShowWeekNumber"
-  | "getWeekOfMonth"
-  | "getDayOfMonth"
-  | "backToCurrentMonth"
-  | "handleChangeMonth"
->;
+export type ExpenseDashboardModel = {
+  stats: ExpenseDashboardStats;
+  chartPoints: ExpenseChartPoint[];
+  dateRange: ExpenseDateRange;
+  navigation: ExpenseMonthNavigation;
+};
 
-export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
+export function ExpenseDashboard({
+  dashboard,
+}: {
+  dashboard: ExpenseDashboardModel;
+}) {
   const { theme } = useUnistyles();
-  const isCurrentMonth = vm.isCurrentMonth();
-  const monthTitle = vm.getMonthTitle().toLocaleLowerCase();
-  const activeMonthShortLabel = dayjs(vm.dateRange.start)
+  const { stats, chartPoints, dateRange, navigation } = dashboard;
+  const isCurrentMonth = navigation.isCurrentMonth();
+  const monthTitle = navigation.getMonthTitle().toLocaleLowerCase();
+  const activeMonthShortLabel = dayjs(dateRange.start)
     .format("MMM")
     .toLowerCase();
-  const previousMonthLabel = dayjs(vm.dateRange.start)
+  const previousMonthLabel = dayjs(dateRange.start)
     .subtract(1, "month")
     .format("MMM")
     .toLocaleLowerCase();
-  const nextMonthLabel = dayjs(vm.dateRange.start)
+  const nextMonthLabel = dayjs(dateRange.start)
     .add(1, "month")
     .format("MMM")
     .toLocaleLowerCase();
-  const shouldShowWeekNumber = vm.shouldShowWeekNumber();
+  const shouldShowWeekNumber = navigation.shouldShowWeekNumber();
   const activeMonthRelativeLabel = shouldShowWeekNumber
     ? ""
-    : dayjs(vm.dateRange.start).fromNow();
+    : dayjs(dateRange.start).fromNow();
   const currentMonthButtonLabel = dayjs().format("MMM").toLocaleLowerCase();
-  const weekOfMonth = vm.getWeekOfMonth();
-  const dayOfMonth = vm.getDayOfMonth();
+  const weekOfMonth = navigation.getWeekOfMonth();
+  const dayOfMonth = navigation.getDayOfMonth();
+  const chartData = useMemo(() => {
+    const currentWeekLabelStyle: TextStyle[] = [
+      typography.heading5,
+      typography.semibold,
+      {
+        color: theme.colors.accents.storm,
+        textDecorationLine: "underline",
+      },
+    ];
+
+    return chartPoints.map<barDataItem>((point) => ({
+      label: point.label,
+      value: point.value,
+      labelTextStyle: point.isCurrentWeek ? currentWeekLabelStyle : undefined,
+    }));
+  }, [chartPoints, theme.colors.accents.storm]);
   // Gifted Charts animates bar heights only on mount, so remount only when chart values change.
-  const chartKey = `${vm.dateRange.start}:${vm.dateRange.end}:${vm.chartData
+  const chartKey = `${dateRange.start}:${dateRange.end}:${chartData
     .map((item) => `${item.label}:${item.value}`)
     .join("|")}`;
-  const isFebruary = dayjs(vm.dateRange.start).isSame(
+  const isFebruary = dayjs(dateRange.start).isSame(
     dayjs().set("month", 1),
     "month",
   );
@@ -94,7 +117,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
                 HARI INI
               </Text>
               <Text style={typography.heading3}>
-                {getFormatShortID(vm.dashboardStats.todayAmount)}
+                {getFormatShortID(stats.todayAmount)}
               </Text>
             </LinearGradient>
           )}
@@ -116,7 +139,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
               BULAN {activeMonthShortLabel}
             </Text>
             <Text style={typography.heading3}>
-              {getFormatShortID(vm.dashboardStats.monthAmount)}
+              {getFormatShortID(stats.monthAmount)}
             </Text>
           </LinearGradient>
 
@@ -131,7 +154,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
               RATA-RATA
             </Text>
             <Text style={typography.heading3}>
-              Rp{getFormatShortID(vm.dashboardStats.avgDailyAmount)}
+              Rp{getFormatShortID(stats.avgDailyAmount)}
             </Text>
           </LinearGradient>
         </View>
@@ -180,7 +203,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
 
               {!isCurrentMonth && (
                 <TouchableOpacity
-                  onPress={vm.backToCurrentMonth}
+                  onPress={navigation.backToCurrentMonth}
                   style={styles.buttonCurrentMonth}
                   hitSlop={15}
                 >
@@ -195,7 +218,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
               <SquircleView style={styles.chartContainer}>
                 <BarChart
                   key={chartKey}
-                  data={vm.chartData}
+                  data={chartData}
                   adjustToWidth={isFebruary}
                   animationDuration={300}
                   barStyle={styles.bar}
@@ -224,7 +247,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
                   yAxisColor={"transparent"}
                   yAxisExtraHeight={56}
                   yAxisLabelSuffix={
-                    vm.dashboardStats.monthAmount > 0 ? undefined : "k"
+                    stats.monthAmount > 0 ? undefined : "k"
                   }
                   yAxisSide={yAxisSides.RIGHT}
                   yAxisTextNumberOfLines={1}
@@ -234,7 +257,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
 
               <View style={[commonStyles.gap, commonStyles.rowCenterV]}>
                 <TouchableOpacity
-                  onPress={() => vm.handleChangeMonth("prev")}
+                  onPress={() => navigation.handleChangeMonth("prev")}
                   style={styles.buttonPrevNextMonth}
                   hitSlop={15}
                 >
@@ -267,7 +290,7 @@ export function ExpenseDashboard({ vm }: { vm: DashboardModel }) {
                 </View>
 
                 <TouchableOpacity
-                  onPress={() => vm.handleChangeMonth("next")}
+                  onPress={() => navigation.handleChangeMonth("next")}
                   style={styles.buttonPrevNextMonth}
                   hitSlop={15}
                 >

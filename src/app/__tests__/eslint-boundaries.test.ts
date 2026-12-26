@@ -50,6 +50,26 @@ describe("expense import boundaries", () => {
     ["src/modules/expense/repositories/example.ts", 'const feedback = require("@/app/feedback");'],
     ["src/modules/expense/domain/example.ts", 'import "react-native";'],
     ["src/modules/expense/hooks/example.ts", 'import "../repositories/expense.repository.impl";'],
+    [
+      "src/modules/expense/views/expense-chat/expense-chat.view-model.ts",
+      'import { Alert } from "react-native";',
+    ],
+    [
+      "src/modules/expense/views/expense-chat/hooks/useChatDraft.ts",
+      'import { typography } from "@/core/theme";',
+    ],
+    [
+      "src/modules/expense/views/expense-chat/expense-chat.view-model.ts",
+      'import { styles } from "./expense-chat.styles";',
+    ],
+    [
+      "src/modules/expense/views/expense-chat/expense-chat.view-model.ts",
+      'import { Something } from "./components/something";',
+    ],
+    [
+      "src/modules/expense/views/expense-import-export/expense-import-export.view-model.ts",
+      'import { useUnistyles } from "react-native-unistyles";',
+    ],
   ])("rejects %s importing %s", (file, source) => {
     expect(boundaryErrors(file, source)).toHaveLength(1);
   });
@@ -64,6 +84,30 @@ describe("expense import boundaries", () => {
     ["src/modules/expense/repositories/example.ts", 'import "../db";'],
     ["src/modules/expense/platform/example.ts", 'import "expo-file-system/legacy";'],
     ["src/modules/expense/hooks/example.ts", 'import "../repositories";'],
+    [
+      "src/modules/expense/views/expense-chat/expense-chat.view-model.ts",
+      'import { useMemo } from "react";',
+    ],
+    [
+      "src/modules/expense/views/expense-chat/expense-chat.view-model.ts",
+      'import type { Feedback } from "@/core/feedback";',
+    ],
+    [
+      "src/modules/expense/views/expense-chat/expense-chat.view-model.ts",
+      'import type { ExpenseRepository } from "../../repositories";',
+    ],
+    [
+      "src/modules/expense/views/expense-chat/expense-chat.view-model.ts",
+      'import { useExpenseChatDraft } from "./useExpenseChatDraft";',
+    ],
+    [
+      "src/modules/expense/views/expense-list/hooks/useExpenseMonthNavigation.ts",
+      'import dayjs from "dayjs";',
+    ],
+    [
+      "src/modules/expense/views/expense-list/components/expense-editor-sheet.tsx",
+      'import { Alert } from "react-native";',
+    ],
   ])("allows %s importing %s", (file, source) => {
     expect(boundaryErrors(file, source)).toHaveLength(0);
   });

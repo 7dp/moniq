@@ -1,7 +1,6 @@
 import type { Feedback } from "@/core/feedback";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import dayjs from "dayjs";
-import { Alert } from "react-native";
 import type { Expense, ExpenseDateRange } from "../../../domain";
 import { ExpenseRepositoryError } from "../../../errors";
 import type { ExpenseRepository } from "../../../repositories";
@@ -55,7 +54,7 @@ function setup(initialExpenses: Expense[] = [coffee]) {
   return { ...hook, repository, feedback };
 }
 
-describe("expense list actions", () => {
+describe("expense list view model", () => {
   it("keeps dashboard metrics on the full month while search filters the list", async () => {
     // Arrange
     const now = dayjs("2026-01-15T12:00:00");
@@ -76,10 +75,10 @@ describe("expense list actions", () => {
     const { result, unmount } = setup([todayExpense, otherExpense]);
     try {
       await act(async () => {});
-      expect(result.current.isLoading).toBe(false);
+      expect(result.current.list.isLoading).toBe(false);
       const dashboardBeforeSearch = {
-        stats: result.current.dashboardStats,
-        chart: result.current.chartData.map(({ label, value }) => ({
+        stats: result.current.dashboard.stats,
+        chart: result.current.dashboard.chartPoints.map(({ label, value }) => ({
           label,
           value,
         })),
@@ -91,25 +90,30 @@ describe("expense list actions", () => {
       });
       expect(
         dashboardBeforeSearch.chart.reduce(
-          (total, point) => total + (point.value ?? 0),
+          (total, point) => total + point.value,
           0,
         ),
       ).toBe(30000);
 
       // Act
-      act(() => result.current.setSearchQuery("teh"));
+      act(() => result.current.search.setQuery("teh"));
 
       // Assert
       await waitFor(() =>
         expect(
-          result.current.groupedExpenses.filter((row) => row.type === "item"),
+          result.current.list.groupedExpenses.filter(
+            (row) => row.type === "item",
+          ),
         ).toEqual([expect.objectContaining({ data: otherExpense })]),
       );
-      expect(result.current.dashboardStats).toEqual(
+      expect(result.current.dashboard.stats).toEqual(
         dashboardBeforeSearch.stats,
       );
       expect(
-        result.current.chartData.map(({ label, value }) => ({ label, value })),
+        result.current.dashboard.chartPoints.map(({ label, value }) => ({
+          label,
+          value,
+        })),
       ).toEqual(dashboardBeforeSearch.chart);
     } finally {
       unmount();
@@ -133,16 +137,16 @@ describe("expense list actions", () => {
     ]);
     try {
       await act(async () => {});
-      expect(result.current.dashboardStats.todayAmount).toBe(20000);
+      expect(result.current.dashboard.stats.todayAmount).toBe(20000);
 
       // Act
       jest.setSystemTime(initialNow.add(1, "day").toDate());
-      act(() => result.current.setSearchQuery("teh"));
+      act(() => result.current.search.setQuery("teh"));
 
       // Assert
-      expect(result.current.dashboardStats.todayAmount).toBe(0);
-      expect(result.current.dashboardStats.avgDailyAmount).toBe(30000 / 16);
-      expect(result.current.dashboardStats.monthAmount).toBe(30000);
+      expect(result.current.dashboard.stats.todayAmount).toBe(0);
+      expect(result.current.dashboard.stats.avgDailyAmount).toBe(30000 / 16);
+      expect(result.current.dashboard.stats.monthAmount).toBe(30000);
     } finally {
       unmount();
       jest.useRealTimers();
@@ -152,15 +156,15 @@ describe("expense list actions", () => {
   it("updates the selected expense with edited form values", async () => {
     // Arrange
     const { result, repository } = setup();
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    act(() => result.current.handleItemPress(coffee));
+    await waitFor(() => expect(result.current.list.isLoading).toBe(false));
+    act(() => result.current.editor.editItem(coffee));
     act(() => {
-      result.current.form.setValue("name", "Kopi susu");
-      result.current.form.setValue("amount", "30");
+      result.current.editor.form.setValue("name", "Kopi susu");
+      result.current.editor.form.setValue("amount", "30");
     });
 
     // Act
-    await act(async () => result.current.handleSaveExpense());
+    await act(async () => result.current.editor.saveExpense());
 
     // Assert
     expect(repository.update).toHaveBeenCalledWith(
@@ -171,15 +175,14 @@ describe("expense list actions", () => {
       }),
     );
     expect(repository.create).not.toHaveBeenCalled();
-    expect(result.current.mainSheetIndex).toBe(0);
     expect(
-      result.current.groupedExpenses.some(
+      result.current.list.groupedExpenses.some(
         (row) => row.type === "item" && row.data.name === "Kopi susu",
       ),
     ).toBe(true);
   });
 
-  it("keeps the editor open with the user's changes when update fails", async () => {
+  it("keeps the user's editor values when update fails", async () => {
     // Arrange
     const { result, repository } = setup();
     const error = new ExpenseRepositoryError(
@@ -187,43 +190,34 @@ describe("expense list actions", () => {
       "database locked",
     );
     repository.update.mockRejectedValueOnce(error);
-    act(() => result.current.handleItemPress(coffee));
-    act(() => result.current.form.setValue("name", "Kopi susu"));
+    act(() => result.current.editor.editItem(coffee));
+    act(() => result.current.editor.form.setValue("name", "Kopi susu"));
 
     // Act
-    await act(async () => result.current.handleSaveExpense());
+    await act(async () => {
+      await expect(result.current.editor.saveExpense()).rejects.toBe(error);
+    });
 
     // Assert
     expect(result.current.actionError).toBe(error);
-    expect(result.current.mainSheetIndex).toBe(1);
-    expect(result.current.form.getValues("name")).toBe("Kopi susu");
+    expect(result.current.editor.form.getValues("name")).toBe("Kopi susu");
   });
 
-  it("deletes only after the destructive confirmation is pressed", async () => {
+  it("removes an expense through the repository and updates the list", async () => {
     // Arrange
     const { result, repository } = setup();
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    try {
-      // Act
-      await act(async () => result.current.handleItemLongPress(coffee));
-      expect(repository.remove).not.toHaveBeenCalled();
-      const buttons = alert.mock.calls.at(-1)?.[2];
-      const confirm = buttons?.find((button) => button.text === "hapus");
-      await act(async () => {
-        await confirm?.onPress?.();
-      });
+    await waitFor(() => expect(result.current.list.isLoading).toBe(false));
 
-      // Assert
-      expect(repository.remove).toHaveBeenCalledWith(coffee);
-      expect(repository.remove).toHaveBeenCalledTimes(1);
-      expect(
-        result.current.groupedExpenses.some(
-          (row) => row.type === "item" && row.data.id === coffee.id,
-        ),
-      ).toBe(false);
-    } finally {
-      alert.mockRestore();
-    }
+    // Act
+    await act(async () => result.current.removeItem(coffee));
+
+    // Assert
+    expect(repository.remove).toHaveBeenCalledWith(coffee);
+    expect(
+      result.current.list.groupedExpenses.some(
+        (row) => row.type === "item" && row.data.id === coffee.id,
+      ),
+    ).toBe(false);
   });
 
   it("reports a failed delete without removing the expense from the list", async () => {
@@ -234,28 +228,17 @@ describe("expense list actions", () => {
       "database locked",
     );
     repository.remove.mockRejectedValueOnce(error);
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    try {
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => expect(result.current.list.isLoading).toBe(false));
 
-      // Act
-      await act(async () => result.current.handleItemLongPress(coffee));
-      const confirm = alert.mock.calls
-        .at(-1)?.[2]
-        ?.find((button) => button.text === "hapus");
-      await act(async () => {
-        await confirm?.onPress?.();
-      });
+    // Act
+    await act(async () => result.current.removeItem(coffee));
 
-      // Assert
-      expect(result.current.actionError).toBe(error);
-      expect(
-        result.current.groupedExpenses.some(
-          (row) => row.type === "item" && row.data.id === coffee.id,
-        ),
-      ).toBe(true);
-    } finally {
-      alert.mockRestore();
-    }
+    // Assert
+    expect(result.current.actionError).toBe(error);
+    expect(
+      result.current.list.groupedExpenses.some(
+        (row) => row.type === "item" && row.data.id === coffee.id,
+      ),
+    ).toBe(true);
   });
 });

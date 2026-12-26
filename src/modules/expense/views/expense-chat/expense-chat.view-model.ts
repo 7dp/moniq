@@ -1,14 +1,3 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ElementRef,
-} from "react";
-import { Alert, LayoutChangeEvent } from "react-native";
-import { KeyboardChatScrollView } from "react-native-keyboard-controller";
-import { useSharedValue, withTiming } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { InvalidExpenseAmountError, toNewExpense } from "../../domain";
 import { useExpenseActions } from "../../hooks";
 import type { ExpenseWriter } from "../../repositories";
@@ -24,14 +13,13 @@ const EXAMPLE_PROMPTS = [
 
 const COMPOSER_PLACEHOLDER = "contoh: kopi 25rb tadi pagi";
 
+export type ExpenseChatSaveResult =
+  | { status: "saved" }
+  | { status: "invalid"; title: string; message: string }
+  | { status: "failed" }
+  | null;
+
 export function useExpenseChatViewModel(repository: ExpenseWriter) {
-  const scrollViewRef = useRef<ElementRef<typeof KeyboardChatScrollView>>(null);
-
-  const insets = useSafeAreaInsets();
-  const [inputFocusTo, setInputFocusTo] = useState<
-    "name" | "amount" | "chat" | null
-  >(null);
-
   const expenseActions = useExpenseActions(repository);
 
   const {
@@ -61,36 +49,18 @@ export function useExpenseChatViewModel(repository: ExpenseWriter) {
 
   const isSaveDisabled = !validation?.isValid || expenseActions.isSaving;
 
-  const extraContentPadding = useSharedValue(0);
-
-  const onInputLayout = useCallback(
-    (e: LayoutChangeEvent) => {
-      const height = e.nativeEvent.layout.height;
-
-      extraContentPadding.value = withTiming(Math.max(height - 50, 0), {
-        duration: 250,
-      });
-    },
-    [extraContentPadding],
-  );
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      scrollViewRef.current?.scrollToEnd({ animated: true });
-    }, 50);
-
-    return () => clearTimeout(timer);
-  }, [messages, parsedDraft, watchedAmount, watchedDate, watchedName]);
-
-  async function handleSave() {
-    if (!parsedDraft || !validation) return;
+  async function handleSave(): Promise<ExpenseChatSaveResult> {
+    if (!parsedDraft || !validation) return null;
 
     if (!validation.isValid) {
-      Alert.alert("draft belum siap", validation.parseNotes.join("\n"));
-      return;
+      return {
+        status: "invalid",
+        title: "draft belum siap",
+        message: validation.parseNotes.join("\n"),
+      };
     }
 
-    if (expenseActions.isSaving) return;
+    if (expenseActions.isSaving) return null;
 
     try {
       const values = {
@@ -109,11 +79,17 @@ export function useExpenseChatViewModel(repository: ExpenseWriter) {
       );
 
       clearDraft();
+      return { status: "saved" };
     } catch (error) {
       if (error instanceof InvalidExpenseAmountError) {
-        Alert.alert("nominal tidak valid", error.message);
+        return {
+          status: "invalid",
+          title: "nominal tidak valid",
+          message: error.message,
+        };
       }
       // Repository errors are shown by useExpenseErrorToast.
+      return { status: "failed" };
     }
   }
 
@@ -121,28 +97,25 @@ export function useExpenseChatViewModel(repository: ExpenseWriter) {
     COMPOSER_PLACEHOLDER,
     composerValue,
     EXAMPLE_PROMPTS,
-    extraContentPadding,
     form,
     getFriendlyDateLabel,
     handleSave,
     handleSend,
     handleToggleAmountUnit,
-    inputFocusTo,
-    insets,
     isDatePickerOpen,
     isKUom,
     isSaveDisabled,
     isSaving: expenseActions.isSaving,
     messages,
-    onInputLayout,
     parsedDraft,
     pickerDate,
     previewNotes,
-    scrollViewRef,
     setComposerValue,
-    setInputFocusTo,
     setIsDatePickerOpen,
     validation,
+    watchedAmount,
+    watchedDate,
+    watchedName,
     actionError: expenseActions.actionError,
   };
 }

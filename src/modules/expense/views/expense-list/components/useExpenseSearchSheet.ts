@@ -9,21 +9,13 @@ import {
 } from "react";
 import { BackHandler, Keyboard } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useExpenseSearch } from "./useExpenseSearch";
 
-type Params = {
-  search: (query: string) => Promise<void>;
-  dateRangeStart: string;
-  dateRangeEnd: string;
-};
-
-export function useExpenseSearchSheet(params: Params) {
+export function useExpenseSearchSheet() {
   const { bottom } = useSafeAreaInsets();
   const searchSheetRef = useRef<BottomSheet>(null);
   const searchInputRef = useRef<ElementRef<typeof BottomSheetTextInput>>(null);
   const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [searchSheetIndex, setSearchSheetIndex] = useState(0);
-  const { searchQuery, setSearchQuery } = useExpenseSearch(params);
   const searchSheetSnapPoints = useMemo(() => [bottom + 40], [bottom]);
 
   const cancelPendingFocus = useCallback(() => {
@@ -74,7 +66,7 @@ export function useExpenseSearchSheet(params: Params) {
       () => {
         closeSearchSheet();
         return true;
-      }
+      },
     );
     return () => subscription.remove();
   }, [closeSearchSheet, searchSheetIndex]);
@@ -86,7 +78,9 @@ export function useExpenseSearchSheet(params: Params) {
     closeSearchSheet,
     handleSearchSheetOnChange,
     handleSearchButtonPress,
-    searchQuery,
-    setSearchQuery,
   };
 }
+
+export type ExpenseSearchSheetController = ReturnType<
+  typeof useExpenseSearchSheet
+>;

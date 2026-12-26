@@ -3,22 +3,29 @@ import { useNavigation } from "@/app/navigator";
 import { List } from "@/core/components";
 import { commonStyles, typography, windowHeight } from "@/core/theme";
 import { Feather, Octicons } from "@expo/vector-icons";
+import type { LegendListRef } from "@legendapp/list/react-native";
 import { useHeaderHeight } from "@react-navigation/elements";
+import dayjs from "dayjs";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { Alert, Text, TouchableOpacity, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useUnistyles } from "react-native-unistyles";
-import { getFormattedAmount } from "../../utils";
+import type {
+  Expense,
+  ExpenseListDataRow,
+  ExpenseListGroupHeader,
+} from "../../domain";
+import { getFriendlyDay, getFormattedAmount } from "../../utils";
 import { useExpenseErrorToast } from "../hooks";
 import { AddButton, Item } from "./components";
 import { ExpenseDashboard } from "./components/expense-dashboard";
 import { ExpenseListModals } from "./components/expense-list-modals";
 import { ExpenseSearchSheet } from "./components/expense-search-sheet";
+import { useExpenseSearchSheet } from "./components/useExpenseSearchSheet";
 import { styles } from "./expense-list.styles";
-import type { ExpenseListHeader, ExpenseListRow } from "./expense-list.types";
 import { useExpenseListViewModel } from "./expense-list.view-model";
 
 const RADIAL_GLOW_ID = "expense-list-radial-glow";
@@ -28,14 +35,16 @@ function ListHeader({
   data,
   onPress,
 }: {
-  data: ExpenseListHeader;
-  onPress: (item: ExpenseListHeader) => void;
+  data: ExpenseListGroupHeader;
+  onPress: (item: ExpenseListGroupHeader) => void;
 }) {
   const { theme } = useUnistyles();
 
   return (
     <View style={styles.headerContainer}>
-      <Text style={styles.headerDateText}>{data.displayDate}</Text>
+      <Text style={styles.headerDateText}>
+        {getFriendlyDay(dayjs(data.date))}
+      </Text>
 
       <TouchableOpacity
         onPress={() => onPress(data)}
@@ -54,6 +63,8 @@ function ListHeader({
 export function ExpenseListView() {
   const { expense, feedback } = useAppDependencies();
   const vm = useExpenseListViewModel(expense.repository, feedback);
+  const searchSheet = useExpenseSearchSheet();
+  const listRef = useRef<LegendListRef>(null);
 
   useExpenseErrorToast(vm.actionError, feedback);
 
@@ -105,32 +116,61 @@ export function ExpenseListView() {
     });
   }, [navigation, theme.colors.typography]);
 
-  function renderItem({ item }: { item: ExpenseListRow }) {
+  async function handleItemLongPress(item: Expense) {
+    Alert.alert(
+      "hapus item ini?",
+      "item tidak bisa dikembalikan setelah dihapus",
+      [
+        {
+          text: "batal",
+          style: "cancel",
+        },
+        {
+          text: "hapus",
+          style: "destructive",
+          onPress: async () => {
+            void feedback.haptic();
+            await vm.removeItem(item);
+          },
+        },
+      ],
+      {
+        cancelable: true,
+      },
+    );
+
+    void feedback.haptic();
+  }
+
+  function renderItem({ item }: { item: ExpenseListDataRow }) {
     if (item.type === "header") {
       return (
-        <ListHeader data={item} onPress={vm.handleSectionHeaderListPress} />
+        <ListHeader
+          data={item}
+          onPress={vm.dayDetail.handleSectionHeaderListPress}
+        />
       );
     }
 
     return (
       <Item
         item={item.data}
-        onPress={vm.handleItemPress}
-        onLongPress={vm.handleItemLongPress}
+        onPress={vm.editor.editItem}
+        onLongPress={handleItemLongPress}
         isFirst={item.isFirst}
         isLast={item.isLast}
       />
     );
   }
 
-  function getItemType(item: ExpenseListRow) {
+  function getItemType(item: ExpenseListDataRow) {
     return item.type;
   }
 
   function renderListItemSeparator({
     leadingItem,
   }: {
-    leadingItem: ExpenseListRow;
+    leadingItem: ExpenseListDataRow;
   }) {
     if (leadingItem.type === "header") {
       return null;
@@ -151,36 +191,36 @@ export function ExpenseListView() {
     );
   }
 
-  function keyExtractor(item: ExpenseListRow) {
+  function keyExtractor(item: ExpenseListDataRow) {
     return item.id;
   }
 
   const expenseListProps = {
     renderItem,
-    data: vm.groupedExpenses,
+    data: vm.list.groupedExpenses,
     keyExtractor,
     getItemType,
-    stickyHeaderIndices: vm.stickyIndices,
+    stickyHeaderIndices: vm.list.stickyIndices,
     keyboardShouldPersistTaps: "handled" as const,
     ItemSeparatorComponent: renderListItemSeparator,
     ListFooterComponent:
-      vm.groupedExpenses.length > 0 ? renderListFooter : null,
+      vm.list.groupedExpenses.length > 0 ? renderListFooter : null,
     contentContainerStyle: styles.listContentContainer,
-    ListHeaderComponent: <ExpenseDashboard vm={vm} />,
+    ListHeaderComponent: <ExpenseDashboard dashboard={vm.dashboard} />,
     ListHeaderComponentStyle: styles.listHeaderComponent,
     style: styles.list,
   };
 
   const listViewportStyle = [styles.listViewport, { paddingTop: headerHeight }];
 
-  if (vm.loadError) {
+  if (vm.list.loadError) {
     return (
       <View style={[styles.screen, commonStyles.colCenter]}>
         <StatusBar animated style={statusBarStyle} />
         <Text style={[typography.heading3, typography.description]}>
           data expense gagal dimuat.
         </Text>
-        <TouchableOpacity onPress={vm.retryLoad}>
+        <TouchableOpacity onPress={vm.list.refetch}>
           <Text style={[typography.description, typography.semibold]}>
             coba lagi
           </Text>
@@ -261,29 +301,36 @@ export function ExpenseListView() {
       </View>
       <View style={listViewportStyle}>
         <List
-          ref={vm.listRef}
-          isLoading={vm.isLoading}
-          isRefreshing={vm.isLoading}
+          ref={listRef}
+          isLoading={vm.list.isLoading}
+          isRefreshing={vm.list.isLoading}
           listProps={expenseListProps}
-          refreshFn={vm.handlePullRefresh}
+          refreshFn={vm.list.refetch}
         />
       </View>
 
       <AddButton
         animatedPosition={animatedSearchSheetPos}
         onPress={() => {
-          vm.closeSearchSheet();
-          vm.openSheet();
+          searchSheet.closeSearchSheet();
+          vm.editor.openNewSheet();
         }}
       />
 
       <ExpenseSearchSheet
-        vm={vm}
+        controller={searchSheet}
+        query={vm.search.query}
+        setQuery={vm.search.setQuery}
         animatedIndex={animatedSearchSheetIndex}
         animatedPosition={animatedSearchSheetPos}
       />
 
-      <ExpenseListModals vm={vm} />
+      <ExpenseListModals
+        editor={vm.editor}
+        dayDetail={vm.dayDetail}
+        onItemPress={vm.editor.editItem}
+        onItemLongPress={handleItemLongPress}
+      />
     </View>
   );
 }

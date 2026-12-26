@@ -1,6 +1,7 @@
 import { commonStyles, spacing, typography } from "@/core/theme";
 import { Octicons } from "@expo/vector-icons";
 import { ModalBottomSheet } from "@swmansion/react-native-bottom-sheet";
+import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import {
   ScrollView,
@@ -11,61 +12,76 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 import SquircleView from "react-native-fast-squircle";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUnistyles } from "react-native-unistyles";
+import type { Expense, ExpenseListGroupHeader } from "../../../domain";
+import type { ExpenseRepositoryError } from "../../../errors";
+import { getFormattedAmount, getFriendlyDay } from "../../../utils";
 import { styles } from "../expense-list.styles";
-import type { useExpenseListViewModel } from "../expense-list.view-model";
 import { Item } from "./item.view";
 
-export type ExpenseDayDetailModel = Pick<
-  ReturnType<typeof useExpenseListViewModel>,
-  | "dayDetailLoadError"
-  | "dayDetailSheetIndex"
-  | "setDayDetailSheetIndex"
-  | "expensesByASingleDay"
-  | "handleAddButtonPressOnDayDetailSheet"
-  | "handleItemLongPress"
-  | "handleItemPress"
-  | "inset"
-  | "isDayDetailLoading"
-  | "openedDayDetail"
-  | "totalExpensesByDate"
->;
+export type ExpenseDayDetailModel = {
+  dayDetailSheetIndex: number;
+  setDayDetailSheetIndex: (index: number) => void;
+  openedDayDetail: ExpenseListGroupHeader | null;
+  expenses: Expense[];
+  totalAmount: number;
+  isLoading: boolean;
+  loadError: ExpenseRepositoryError | null;
+  handleAddButtonPressOnDayDetailSheet: () => void;
+};
 
 type Props = {
-  vm: ExpenseDayDetailModel;
+  model: ExpenseDayDetailModel;
+  onItemPress: (item: Expense) => void;
+  onItemLongPress: (item: Expense) => void;
   scrimColor: string;
 };
 
-export function ExpenseDayDetailSheet({ vm, scrimColor }: Props) {
+export function ExpenseDayDetailSheet({
+  model,
+  onItemPress,
+  onItemLongPress,
+  scrimColor,
+}: Props) {
   const { theme } = useUnistyles();
+  const inset = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
-  const { dayDetailSheetIndex, setDayDetailSheetIndex } = vm;
+  const {
+    dayDetailSheetIndex,
+    setDayDetailSheetIndex,
+    openedDayDetail,
+    expenses,
+    totalAmount,
+    isLoading,
+    loadError,
+    handleAddButtonPressOnDayDetailSheet,
+  } = model;
   const [contentSize, setContentSize] = useState({ date: "", height: 0 });
   const [handleHeight, setHandleHeight] = useState(0);
   const [footerHeight, setFooterHeight] = useState(0);
-  const openedDate = vm.openedDayDetail?.date ?? "";
+  const openedDate = openedDayDetail?.date ?? "";
   const contentReady =
-    !vm.isDayDetailLoading &&
+    !isLoading &&
     contentSize.date === openedDate &&
     contentSize.height > 0 &&
     handleHeight > 0 &&
     footerHeight > 0;
   const hasOverflow =
     contentReady &&
-    contentSize.height + handleHeight + footerHeight >
-      screenHeight - vm.inset.top;
+    contentSize.height + handleHeight + footerHeight > screenHeight - inset.top;
   // Measure the closed sheet before presenting it at the correct detent.
   const sheetIndex = !contentReady
     ? 0
     : hasOverflow
-    ? dayDetailSheetIndex
-    : Math.min(dayDetailSheetIndex, 1);
+      ? dayDetailSheetIndex
+      : Math.min(dayDetailSheetIndex, 1);
 
   useEffect(() => {
     if (contentReady && !hasOverflow && dayDetailSheetIndex > 1) {
       setDayDetailSheetIndex(1);
     }
-  }, [contentReady, dayDetailSheetIndex, hasOverflow, setDayDetailSheetIndex]);
+  }, [contentReady, hasOverflow, dayDetailSheetIndex, setDayDetailSheetIndex]);
 
   function measureHandle(event: LayoutChangeEvent) {
     const height = event.nativeEvent.layout.height;
@@ -122,23 +138,25 @@ export function ExpenseDayDetailSheet({ vm, scrimColor }: Props) {
         <View style={[commonStyles.row, commonStyles.gap]}>
           <View style={styles.containerDayTotal}>
             <Text style={[typography.heading5, typography.bold]}>
-              {vm.openedDayDetail?.displayDate}
+              {openedDayDetail
+                ? getFriendlyDay(dayjs(openedDayDetail.date))
+                : ""}
             </Text>
             <Text style={styles.headerTotalSpendText}>
-              {vm.totalExpensesByDate} total
+              {getFormattedAmount(totalAmount)} total
             </Text>
           </View>
         </View>
 
         <View style={styles.expenseListByDateContainer}>
-          {vm.isDayDetailLoading ? (
+          {isLoading ? (
             <Text style={typography.description}>memuat expense...</Text>
-          ) : vm.dayDetailLoadError ? (
+          ) : loadError ? (
             <Text style={typography.description}>
               data expense hari ini gagal dimuat.
             </Text>
           ) : (
-            vm.expensesByASingleDay.map((item, index, arr) => {
+            expenses.map((item, index, arr) => {
               const isFirst = index === 0;
               const isLast = index === arr.length - 1;
 
@@ -146,8 +164,8 @@ export function ExpenseDayDetailSheet({ vm, scrimColor }: Props) {
                 <Item
                   key={item.id}
                   item={item}
-                  onPress={vm.handleItemPress}
-                  onLongPress={vm.handleItemLongPress}
+                  onPress={onItemPress}
+                  onLongPress={onItemLongPress}
                   isFirst={isFirst}
                   isLast={isLast}
                 />
@@ -161,7 +179,7 @@ export function ExpenseDayDetailSheet({ vm, scrimColor }: Props) {
         onLayout={measureFooter}
         style={[
           styles.footerContainer,
-          { paddingBottom: vm.inset.bottom + spacing.s },
+          { paddingBottom: inset.bottom + spacing.s },
         ]}
       >
         <SquircleView
@@ -170,7 +188,7 @@ export function ExpenseDayDetailSheet({ vm, scrimColor }: Props) {
         >
           <TouchableOpacity
             style={styles.confirmExpenseButton}
-            onPress={vm.handleAddButtonPressOnDayDetailSheet}
+            onPress={handleAddButtonPressOnDayDetailSheet}
           >
             <View style={styles.confirmExpenseButtonContent}>
               <Text style={[typography.heading3, typography.light]}>

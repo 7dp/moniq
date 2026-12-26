@@ -6,15 +6,12 @@ const path = require("node:path");
 const projectRoot = process.cwd();
 const appRoot = path.resolve(projectRoot, "src/app");
 const expenseRoot = path.resolve(projectRoot, "src/modules/expense");
-const publicExpenseEntryPoints = new Set([
-  path.join(expenseRoot, "index.ts"),
-  path.join(expenseRoot, "domain/index.ts"),
-  path.join(expenseRoot, "db/index.ts"),
-  path.join(expenseRoot, "repositories/index.ts"),
-  path.join(expenseRoot, "platform/index.ts"),
-  path.join(expenseRoot, "ports/index.ts"),
-  path.join(expenseRoot, "components/index.ts"),
-]);
+
+const publicExpenseEntryPoints = new Set(
+  ["", "domain", "db", "repositories", "platform", "ports", "components"].map(
+    (entry) => path.join(expenseRoot, entry, "index.ts"),
+  ),
+);
 
 const allowedInternalTargets = {
   domain: ["domain", "utils"],
@@ -27,13 +24,7 @@ const allowedInternalTargets = {
   components: ["components", "domain"],
   hooks: ["hooks", "domain", "errors", "ports", "utils", "repositories"],
   views: [
-    "views",
-    "domain",
-    "errors",
-    "hooks",
-    "ports",
-    "utils",
-    "components",
+    "views", "domain", "errors", "hooks", "ports", "utils", "components",
     "repositories",
   ],
 };
@@ -53,19 +44,48 @@ const layerRestrictedModules = {
   "expo-file-system": ["platform"],
   "@op-engineering/op-sqlite": ["db", "repositories"],
 };
+
 const pureLayers = new Set(["domain", "utils", "errors", "ports"]);
 const uiFrameworkModules = ["react", "react-native", "expo", "@expo"];
+const headlessViewForbiddenModules = [
+  "react-native",
+  "expo",
+  "@expo",
+  "@gorhom",
+  "@swmansion",
+  "@legendapp",
+];
+const coreUiRoots = [
+  path.join(projectRoot, "src/core/theme"),
+  path.join(projectRoot, "src/core/components"),
+];
+
+function matchesModule(importPath, moduleName) {
+  return (
+    importPath === moduleName ||
+    importPath.startsWith(`${moduleName}-`) ||
+    importPath.startsWith(`${moduleName}/`)
+  );
+}
 
 function resolveSourceImport(importerPath, importPath) {
   if (importPath.startsWith("@/")) {
     return path.resolve(projectRoot, "src", importPath.slice(2));
   }
-
   if (importPath.startsWith(".")) {
     return path.resolve(path.dirname(importerPath), importPath);
   }
-
   return null;
+}
+
+function sourceCandidates(resolvedPath) {
+  return [
+    resolvedPath,
+    `${resolvedPath}.ts`,
+    `${resolvedPath}.tsx`,
+    path.join(resolvedPath, "index.ts"),
+    path.join(resolvedPath, "index.tsx"),
+  ];
 }
 
 function isInside(directory, filePath) {
@@ -80,6 +100,10 @@ function isInsideExpenseModule(filePath) {
   return isInside(expenseRoot, filePath);
 }
 
+function isInsideExpenseViews(filePath) {
+  return isInsideExpenseModule(filePath) && expenseLayer(filePath) === "views";
+}
+
 function isExpenseRootFile(filePath) {
   return path.dirname(filePath) === expenseRoot;
 }
@@ -88,19 +112,58 @@ function expenseLayer(filePath) {
   return path.relative(expenseRoot, filePath).split(path.sep)[0];
 }
 
+// Convention: every .ts file under views/ is headless (view-models, hooks,
+// helpers) unless it is a UI file: components/, *.styles.ts, *.view.ts.
+function isUiViewPath(filePath) {
+  const parts = path
+    .relative(path.join(expenseRoot, "views"), filePath)
+    .split(path.sep);
+  const baseName = (parts.at(-1) ?? "").replace(/\.[cm]?[jt]sx?$/, "");
+  return (
+    parts.includes("components") ||
+    /\.styles?$/.test(baseName) ||
+    /\.view$/.test(baseName)
+  );
+}
+
+function isHeadlessViewFile(filePath) {
+  return (
+    isInsideExpenseViews(filePath) &&
+    !isUiViewPath(filePath) &&
+    !filePath.endsWith(".tsx")
+  );
+}
+
+function isHeadlessViewUiTarget(resolvedPath) {
+  if (!resolvedPath) return false;
+  const candidates = sourceCandidates(resolvedPath);
+  return (
+    candidates.some((candidate) =>
+      coreUiRoots.some((root) => isInside(root, candidate)),
+    ) ||
+    candidates.some(
+      (candidate) => isInsideExpenseViews(candidate) && isUiViewPath(candidate),
+    )
+  );
+}
+
+function isHeadlessViewForbiddenImport(importPath, resolvedPath) {
+  return (
+    headlessViewForbiddenModules.some((moduleName) =>
+      matchesModule(importPath, moduleName),
+    ) || isHeadlessViewUiTarget(resolvedPath)
+  );
+}
+
 function restrictedLayersFor(importPath) {
-  return Object.entries(layerRestrictedModules).find(
-    ([moduleName]) =>
-      importPath === moduleName || importPath.startsWith(`${moduleName}/`),
+  return Object.entries(layerRestrictedModules).find(([moduleName]) =>
+    matchesModule(importPath, moduleName),
   )?.[1];
 }
 
 function isUiFrameworkImport(importPath) {
-  return uiFrameworkModules.some(
-    (moduleName) =>
-      importPath === moduleName ||
-      importPath.startsWith(`${moduleName}-`) ||
-      importPath.startsWith(`${moduleName}/`),
+  return uiFrameworkModules.some((moduleName) =>
+    matchesModule(importPath, moduleName),
   );
 }
 
@@ -117,6 +180,8 @@ const expenseBoundariesRule = {
       selfAlias:
         'Use a relative import inside the expense module instead of "{{importPath}}".',
       boundary: '"{{importPath}}" crosses an expense layer boundary.',
+      headlessUi:
+        '"{{importPath}}" is UI code; headless view files may not import UI.',
     },
   },
   create(context) {
@@ -127,9 +192,10 @@ const expenseBoundariesRule = {
       const importPath = node.value;
       const resolvedPath = resolveSourceImport(importerPath, importPath);
       const sourcePath = resolvedPath?.replace(/\.(?:[cm]?[jt]sx?)$/, "");
-      const insideExpense = isInsideExpenseModule(importerPath);
+      const report = (messageId) =>
+        context.report({ node, messageId, data: { importPath } });
 
-      if (insideExpense) {
+      if (isInsideExpenseModule(importerPath)) {
         const layer = expenseLayer(importerPath);
         const targetLayer =
           resolvedPath && isInsideExpenseModule(resolvedPath)
@@ -140,7 +206,15 @@ const expenseBoundariesRule = {
           importPath === "@/modules/expense" ||
           importPath.startsWith("@/modules/expense/")
         ) {
-          context.report({ node, messageId: "selfAlias", data: { importPath } });
+          report("selfAlias");
+          return;
+        }
+
+        if (
+          isHeadlessViewFile(importerPath) &&
+          isHeadlessViewForbiddenImport(importPath, resolvedPath)
+        ) {
+          report("headlessUi");
           return;
         }
 
@@ -152,21 +226,17 @@ const expenseBoundariesRule = {
               isInside(allowed, resolvedPath),
             );
 
-          if (!appImportAllowed) {
-            context.report({ node, messageId: "boundary", data: { importPath } });
-          }
+          if (!appImportAllowed) report("boundary");
           return;
         }
 
         const restrictedLayers = restrictedLayersFor(importPath);
-
         if (restrictedLayers && !restrictedLayers.includes(layer)) {
-          context.report({ node, messageId: "boundary", data: { importPath } });
+          report("boundary");
           return;
         }
-
         if (pureLayers.has(layer) && isUiFrameworkImport(importPath)) {
-          context.report({ node, messageId: "boundary", data: { importPath } });
+          report("boundary");
           return;
         }
 
@@ -177,7 +247,7 @@ const expenseBoundariesRule = {
             !isExpenseRootFile(importerPath) &&
             (!allowedTargets || !allowedTargets.includes(targetLayer))
           ) {
-            context.report({ node, messageId: "boundary", data: { importPath } });
+            report("boundary");
             return;
           }
 
@@ -186,7 +256,7 @@ const expenseBoundariesRule = {
             targetLayer === "repositories" &&
             !repositoryBarrelPaths.has(sourcePath)
           ) {
-            context.report({ node, messageId: "boundary", data: { importPath } });
+            report("boundary");
           }
         }
         return;
@@ -194,18 +264,12 @@ const expenseBoundariesRule = {
 
       if (!resolvedPath || !isInsideExpenseModule(resolvedPath)) return;
 
-      const candidates = [
-        resolvedPath,
-        `${resolvedPath}.ts`,
-        `${resolvedPath}.tsx`,
-        path.join(resolvedPath, "index.ts"),
-        path.join(resolvedPath, "index.tsx"),
-      ];
-
       if (
-        !candidates.some((candidate) => publicExpenseEntryPoints.has(candidate))
+        !sourceCandidates(resolvedPath).some((candidate) =>
+          publicExpenseEntryPoints.has(candidate),
+        )
       ) {
-        context.report({ node, messageId: "internal", data: { importPath } });
+        report("internal");
       }
     }
 

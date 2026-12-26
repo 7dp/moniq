@@ -64,3 +64,7 @@ export function useExpenseMonthNavigation({ dateRange, setDateRange }: Params) {
     isCurrentMonth,
   };
 }
+
+export type ExpenseMonthNavigation = ReturnType<
+  typeof useExpenseMonthNavigation
+>;

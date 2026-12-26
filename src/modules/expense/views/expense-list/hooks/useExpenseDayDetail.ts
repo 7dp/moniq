@@ -1,9 +1,8 @@
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import { useExpenseDayDetails } from "../../../hooks";
+import type { ExpenseListGroupHeader } from "../../../domain";
 import type { ExpenseReader } from "../../../repositories";
-import { getFormattedAmount } from "../../../utils";
-import type { ExpenseListHeader } from "../expense-list.types";
 
 type Params = {
   repository: ExpenseReader;
@@ -19,10 +18,10 @@ export function useExpenseDayDetail({
   setExpenseDate,
 }: Params) {
   const [openedDayDetail, setOpenedDayDetail] =
-    useState<ExpenseListHeader | null>(null);
+    useState<ExpenseListGroupHeader | null>(null);
   const dayDetails = useExpenseDayDetails(repository);
 
-  async function handleSectionHeaderListPress(item: ExpenseListHeader) {
+  async function handleSectionHeaderListPress(item: ExpenseListGroupHeader) {
     openDayDetailSheet();
     setOpenedDayDetail(item);
     await dayDetails.loadByDate(dayjs(item.date));
@@ -42,11 +41,8 @@ export function useExpenseDayDetail({
     }
   }
 
-  const totalExpensesByDate = useMemo(
-    () =>
-      getFormattedAmount(
-        dayDetails.expenses.reduce((sum, item) => sum + item.amount, 0),
-      ),
+  const totalAmount = useMemo(
+    () => dayDetails.expenses.reduce((sum, item) => sum + item.amount, 0),
     [dayDetails.expenses],
   );
 
@@ -54,9 +50,9 @@ export function useExpenseDayDetail({
     openedDayDetail,
     handleSectionHeaderListPress,
     handleAddButtonPressOnDayDetailSheet,
-    expensesByASingleDay: dayDetails.expenses,
-    totalExpensesByDate,
-    dayDetailLoadError: dayDetails.loadError,
-    isDayDetailLoading: dayDetails.isLoading,
+    expenses: dayDetails.expenses,
+    totalAmount,
+    loadError: dayDetails.loadError,
+    isLoading: dayDetails.isLoading,
   };
 }

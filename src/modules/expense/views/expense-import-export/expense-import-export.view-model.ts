@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { Alert } from "react-native";
 import dayjs from "dayjs";
 import {
   prepareExpenseExport,
@@ -10,31 +9,33 @@ import { getExpenseErrorMessage, isExpenseRepositoryError } from "../../errors";
 import type { ExpenseImportExportFiles } from "../../ports";
 import type { ExpenseImportExport } from "../../repositories";
 
+function getImportExportErrorMessage(error: unknown) {
+  return isExpenseRepositoryError(error)
+    ? getExpenseErrorMessage(error)
+    : error instanceof Error
+      ? error.message
+      : "Coba lagi.";
+}
+
 export function useExpenseImportExportViewModel(
   repository: ExpenseImportExport,
   files: ExpenseImportExportFiles,
-  onImported: () => void,
 ) {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [existingCount, setExistingCount] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const busyRef = useRef(false);
 
   async function run(action: () => Promise<void>) {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
+    setErrorMessage(null);
     try {
       await action();
     } catch (error) {
-      Alert.alert(
-        "Gagal",
-        isExpenseRepositoryError(error)
-          ? getExpenseErrorMessage(error)
-          : error instanceof Error
-            ? error.message
-            : "Coba lagi.",
-      );
+      setErrorMessage(getImportExportErrorMessage(error));
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -42,6 +43,7 @@ export function useExpenseImportExportViewModel(
   }
 
   async function exportFile(kind: "csv" | "json") {
+    let savedName: string | null = null;
     await run(async () => {
       const data = await repository.getAll();
       const stamp = dayjs().format("YYYY-MM-DD-HH-mm");
@@ -51,13 +53,9 @@ export function useExpenseImportExportViewModel(
           : `moniq-backup-${stamp}.json`;
       const mimeType = kind === "csv" ? "text/csv" : "application/json";
       const content = prepareExpenseExport(data, kind);
-      const savedName = await files.saveExportFile(name, mimeType, content);
-      if (savedName)
-        Alert.alert(
-          "File tersimpan",
-          `${savedName} berhasil disimpan ke folder yang dipilih.`,
-        );
+      savedName = await files.saveExportFile(name, mimeType, content);
     });
+    return savedName;
   }
 
   async function pickFile() {
@@ -77,37 +75,27 @@ export function useExpenseImportExportViewModel(
   }
 
   async function commit() {
-    if (!preview || preview.errors.length || !preview.expenses.length) return;
+    if (!preview || preview.errors.length || !preview.expenses.length) {
+      return null;
+    }
     const current = preview;
+    let importedCount: number | null = null;
     await run(async () => {
       if (current.kind === "csv") await repository.append(current.expenses);
       else await repository.replaceAll(current.expenses);
       setPreview(null);
-      Alert.alert(
-        "Selesai",
-        `${current.expenses.length} transaksi berhasil diimpor.`,
-        [{ text: "OK", onPress: onImported }],
-      );
+      importedCount = current.expenses.length;
     });
+    return importedCount;
   }
 
-  function confirmImport() {
-    if (!preview) return;
-    if (preview.kind === "json") {
-      Alert.alert(
-        "Ganti semua transaksi?",
-        `${existingCount} transaksi lama akan diganti oleh ${preview.expenses.length} transaksi dari backup.`,
-        [
-          { text: "Batal", style: "cancel" },
-          {
-            text: "Ganti data",
-            style: "destructive",
-            onPress: () => void commit(),
-          },
-        ],
-      );
-    } else void commit();
-  }
-
-  return { preview, existingCount, busy, exportFile, pickFile, confirmImport };
+  return {
+    preview,
+    existingCount,
+    busy,
+    errorMessage,
+    exportFile,
+    pickFile,
+    commit,
+  };
 }

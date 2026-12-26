@@ -1,26 +1,12 @@
 import type { Feedback } from "@/core/feedback";
-import { typography } from "@/core/theme";
-import type { LegendListRef } from "@legendapp/list/react-native";
 import dayjs from "dayjs";
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import {
-  Alert,
-  Keyboard,
-  TextInput,
-  type TextInputKeyPressEvent,
-  type TextStyle,
-} from "react-native";
-import type { barDataItem } from "react-native-gifted-charts";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useUnistyles } from "react-native-unistyles";
-import {
-  InvalidExpenseAmountError,
   selectExpenseDashboard,
   selectExpenseList,
   toNewExpense,
   toUpdatedExpense,
   type Expense,
-  type ExpenseListDataRow,
 } from "../../domain";
 import {
   useExpenseActions,
@@ -28,13 +14,11 @@ import {
   useExpenseList,
 } from "../../hooks";
 import type { ExpenseRepository } from "../../repositories";
-import { getFriendlyDay } from "../../utils";
-import type { ExpenseListRow } from "./expense-list.types";
 import {
   useExpenseDayDetail,
   useExpenseEditor,
   useExpenseMonthNavigation,
-  useExpenseSearchSheet,
+  useExpenseSearch,
   useExpenseSheets,
 } from "./hooks";
 
@@ -42,23 +26,7 @@ export function useExpenseListViewModel(
   repository: ExpenseRepository,
   feedback: Feedback,
 ) {
-  const listRef = useRef<LegendListRef>(null);
-
-  const inputExpenseNameRef = useRef<TextInput>(null);
-  const inputExpenseAmountRef = useRef<TextInput>(null);
-
-  const {
-    form,
-    isKUom,
-    toggleIsKUom,
-    editedItem,
-    isDatePickerOpen,
-    setIsDatePickerOpen,
-    editExpense,
-    resetEditor,
-    setExpenseDate,
-  } = useExpenseEditor();
-
+  const editor = useExpenseEditor();
   const {
     mainSheetIndex,
     dayDetailSheetIndex,
@@ -67,24 +35,18 @@ export function useExpenseListViewModel(
     setMainSheetIndex,
     setDayDetailSheetIndex,
   } = useExpenseSheets();
-
-  const { theme } = useUnistyles();
-
-  const inset = useSafeAreaInsets();
-
   const { dateRange, setDateRange } = useExpenseDateRange();
   const expenseList = useExpenseList(repository, dateRange);
-
   const expenseActions = useExpenseActions(repository);
 
   const dayDetail = useExpenseDayDetail({
     repository,
     openDayDetailSheet,
     openEditorSheet: openSheet,
-    setExpenseDate,
+    setExpenseDate: editor.setExpenseDate,
   });
 
-  const searchSheet = useExpenseSearchSheet({
+  const { searchQuery, setSearchQuery } = useExpenseSearch({
     search: expenseList.search,
     dateRangeStart: dateRange.start,
     dateRangeEnd: dateRange.end,
@@ -95,17 +57,10 @@ export function useExpenseListViewModel(
     setDateRange,
   });
 
-  const { groupedExpenses, stickyIndices } = useMemo(() => {
-    const selected = selectExpenseList(expenseList.visibleExpenses);
-    const rows: ExpenseListRow[] = selected.groupedExpenses.map(
-      (row: ExpenseListDataRow) =>
-        row.type === "header"
-          ? { ...row, displayDate: getFriendlyDay(dayjs(row.date)) }
-          : row,
-    );
-
-    return { groupedExpenses: rows, stickyIndices: selected.stickyIndices };
-  }, [expenseList.visibleExpenses]);
+  const { groupedExpenses, stickyIndices } = useMemo(
+    () => selectExpenseList(expenseList.visibleExpenses),
+    [expenseList.visibleExpenses],
+  );
 
   // Metrics depend on today's date even when the month's expenses do not change.
   const todayKey = dayjs().format("YYYY-MM-DD");
@@ -119,103 +74,29 @@ export function useExpenseListViewModel(
     [dateRange, expenseList.allMonthExpenses, todayKey],
   );
 
-  const chartData = useMemo(() => {
-    const currentWeekLabelStyle: TextStyle[] = [
-      typography.heading5,
-      typography.semibold,
-      {
-        color: theme.colors.accents.storm,
-        textDecorationLine: "underline",
-      },
-    ];
-
-    return dashboard.chartPoints.map<barDataItem>((point) => ({
-      label: point.label,
-      value: point.value,
-      labelTextStyle: point.isCurrentWeek ? currentWeekLabelStyle : undefined,
-    }));
-  }, [dashboard.chartPoints, theme.colors.accents.storm]);
-
-  async function handlePullRefresh() {
-    await expenseList.refetch();
-  }
-
-  async function retryLoad() {
-    await expenseList.refetch();
-  }
-
-  function focusToAmountInput() {
-    inputExpenseAmountRef.current?.focus();
-  }
-
-  function handleAmountInputOnSubmitEditing() {
-    inputExpenseAmountRef.current?.blur();
-    Keyboard.dismiss();
-  }
-
-  function handleOnBackspacePressWhenExpenseInputAmountEmpty(
-    event: TextInputKeyPressEvent,
-  ) {
-    if (
-      form.getValues("amount").length === 0 &&
-      event.nativeEvent.key === "Backspace"
-    ) {
-      inputExpenseNameRef.current?.focus();
-    }
-  }
-
-  async function handleOnSaveExpenseValid() {
+  async function saveExpense() {
     const {
       amount: rawAmount,
       name: rawName,
       date: rawDate,
-    } = form.getValues();
-
-    const isoDate = dayjs(rawDate).toISOString();
-
+    } = editor.form.getValues();
     const values = {
       name: rawName,
       amount: rawAmount,
-      date: isoDate,
+      date: dayjs(rawDate).toISOString(),
     };
 
-    try {
-      if (editedItem) {
-        await expenseActions.update(
-          toUpdatedExpense(editedItem, values, isKUom),
-        );
-      } else {
-        await expenseActions.create(toNewExpense(values, isKUom));
-      }
-
-      handleEditorSheetIndexChange(0);
-      await feedback.haptic();
-    } catch (error) {
-      if (error instanceof InvalidExpenseAmountError) {
-        Alert.alert("nominal tidak valid", error.message);
-      }
-      // Repository errors are shown by useExpenseErrorToast.
+    if (editor.editedItem) {
+      await expenseActions.update(
+        toUpdatedExpense(editor.editedItem, values, editor.isKUom),
+      );
+    } else {
+      await expenseActions.create(toNewExpense(values, editor.isKUom));
     }
-  }
-
-  async function handleSaveExpense() {
-    await form.handleSubmit(handleOnSaveExpenseValid, () => {
-      Alert.alert("periksa expense", "nama dan nominal harus valid.");
-    })();
-  }
-
-  function handleItemPress(item: Expense) {
-    editExpense(item);
-    openSheet();
-  }
-
-  function openNewSheet() {
-    setExpenseDate(dayjs().toISOString());
-    openSheet();
+    void feedback.haptic();
   }
 
   async function removeItem(item: Expense) {
-    await feedback.haptic();
     try {
       await expenseActions.remove(item);
     } catch {
@@ -223,104 +104,68 @@ export function useExpenseListViewModel(
     }
   }
 
-  async function handleItemLongPress(item: Expense) {
-    Alert.alert(
-      "hapus item ini?",
-      "item tidak bisa dikembalikan setelah dihapus",
-      [
-        {
-          text: "batal",
-          style: "cancel",
-        },
-        {
-          text: "hapus",
-          style: "destructive",
-          onPress: async () => await removeItem(item),
-        },
-      ],
-      {
-        cancelable: true,
-      },
-    );
-
-    await feedback.haptic();
+  function editItem(item: Expense) {
+    editor.editExpense(item);
+    openSheet();
   }
 
-  function handleEditorSheetIndexChange(index: number) {
-    if (index === 0) {
-      inputExpenseNameRef.current?.blur();
-      inputExpenseAmountRef.current?.blur();
-      Keyboard.dismiss();
-    }
-    setMainSheetIndex(index);
-  }
-
-  function handleSheetChanges(index: number) {
-    if (index === 0) {
-      resetEditor();
-      if (Keyboard.isVisible()) Keyboard.dismiss();
-    }
-  }
-
-  function openDatePicker() {
-    setIsDatePickerOpen(true);
-  }
-
-  function closeDatePicker() {
-    setIsDatePickerOpen(false);
+  function openNewSheet() {
+    editor.setExpenseDate(dayjs().toISOString());
+    openSheet();
   }
 
   function confirmDateSelection(date: Date) {
-    setExpenseDate(dayjs(date).format());
-    closeDatePicker();
-    Keyboard.dismiss();
-  }
-
-  function getFriendlyDateFormat(dateStr: string) {
-    const date = dayjs(dateStr);
-    return `${getFriendlyDay(date).split(",").at(0)?.trim()}, ${date.format(
-      "HH:mm",
-    )}`;
+    editor.setExpenseDate(dayjs(date).format());
+    editor.setIsDatePickerOpen(false);
   }
 
   return {
-    handlePullRefresh,
-    listRef,
-    handleSaveExpense,
-    inset,
-    groupedExpenses,
-    stickyIndices,
-    handleItemPress,
-    mainSheetIndex,
-    handleEditorSheetIndexChange,
-    openSheet: openNewSheet,
-    handleSheetChanges,
-    inputExpenseAmountRef,
-    inputExpenseNameRef,
-    form,
-    isKUom,
-    toggleIsKUom,
-    focusToAmountInput,
-    handleAmountInputOnSubmitEditing,
-    handleItemLongPress,
-    openDatePicker,
-    isDatePickerOpen,
-    editedItem,
-    closeDatePicker,
-    confirmDateSelection,
-    getFriendlyDateFormat,
-    dayDetailSheetIndex,
-    setDayDetailSheetIndex,
-    chartData,
-    dashboardStats: dashboard.stats,
-    handleOnBackspacePressWhenExpenseInputAmountEmpty,
-    dateRange,
-    loadError: expenseList.loadError,
-    retryLoad,
-    isLoading: expenseList.isLoading,
     actionError: expenseActions.actionError,
-    ...dayDetail,
-    ...searchSheet,
-    ...monthNavigation,
+    removeItem,
+    list: {
+      groupedExpenses,
+      stickyIndices,
+      loadError: expenseList.loadError,
+      isLoading: expenseList.isLoading,
+      refetch: expenseList.refetch,
+    },
+    dashboard: {
+      stats: dashboard.stats,
+      chartPoints: dashboard.chartPoints,
+      dateRange,
+      navigation: monthNavigation,
+    },
+    editor: {
+      form: editor.form,
+      isKUom: editor.isKUom,
+      toggleIsKUom: editor.toggleIsKUom,
+      editedItem: editor.editedItem,
+      isDatePickerOpen: editor.isDatePickerOpen,
+      mainSheetIndex,
+      setMainSheetIndex,
+      openDatePicker: () => editor.setIsDatePickerOpen(true),
+      closeDatePicker: () => editor.setIsDatePickerOpen(false),
+      confirmDateSelection,
+      resetEditor: editor.resetEditor,
+      saveExpense,
+      editItem,
+      openNewSheet,
+    },
+    dayDetail: {
+      dayDetailSheetIndex,
+      setDayDetailSheetIndex,
+      openedDayDetail: dayDetail.openedDayDetail,
+      expenses: dayDetail.expenses,
+      totalAmount: dayDetail.totalAmount,
+      isLoading: dayDetail.isLoading,
+      loadError: dayDetail.loadError,
+      handleSectionHeaderListPress: dayDetail.handleSectionHeaderListPress,
+      handleAddButtonPressOnDayDetailSheet:
+        dayDetail.handleAddButtonPressOnDayDetailSheet,
+    },
+    search: {
+      query: searchQuery,
+      setQuery: setSearchQuery,
+    },
   };
 }

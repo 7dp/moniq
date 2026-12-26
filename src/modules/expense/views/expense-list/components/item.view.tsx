@@ -63,6 +63,6 @@ const style = StyleSheet.create((theme) => ({
   lastItemStyle: {
     borderBottomLeftRadius: radius.md,
     borderBottomRightRadius: radius.md,
-    marginBottom: spacing.m,
+    marginBottom: spacing.xl,
   },
 }));

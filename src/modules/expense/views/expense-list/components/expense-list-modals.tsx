@@ -1,4 +1,5 @@
 import { useUnistyles } from "react-native-unistyles";
+import type { Expense } from "../../../domain";
 import {
   ExpenseDayDetailSheet,
   type ExpenseDayDetailModel,
@@ -8,19 +9,34 @@ import {
   type ExpenseEditorModel,
 } from "./expense-editor-sheet";
 
-type Model = ExpenseEditorModel & ExpenseDayDetailModel;
+type Props = {
+  editor: ExpenseEditorModel;
+  dayDetail: ExpenseDayDetailModel;
+  onItemPress: (item: Expense) => void;
+  onItemLongPress: (item: Expense) => void;
+};
 
-export function ExpenseListModals({ vm }: { vm: Model }) {
+export function ExpenseListModals({
+  editor,
+  dayDetail,
+  onItemPress,
+  onItemLongPress,
+}: Props) {
   const { theme } = useUnistyles();
   const scrimColor = `${theme.colors.activeTint}99`;
 
   return (
     <>
-      <ExpenseDayDetailSheet vm={vm} scrimColor={scrimColor} />
+      <ExpenseDayDetailSheet
+        model={dayDetail}
+        onItemPress={onItemPress}
+        onItemLongPress={onItemLongPress}
+        scrimColor={scrimColor}
+      />
       <ExpenseEditorSheet
-        vm={vm}
+        editor={editor}
         scrimColor={theme.colors.activeTint}
-        scrimOpacity={vm.dayDetailSheetIndex > 0 ? 0.4 : 0.6}
+        scrimOpacity={dayDetail.dayDetailSheetIndex > 0 ? 0.4 : 0.6}
       />
     </>
   );

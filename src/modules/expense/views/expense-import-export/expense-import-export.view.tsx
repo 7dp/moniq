@@ -3,6 +3,7 @@ import { useNavigation } from "@/app/navigator";
 import { useEffect } from "react";
 import {
   ActivityIndicator,
+  Alert,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -19,7 +20,6 @@ export function ExpenseImportExportView() {
   const vm = useExpenseImportExportViewModel(
     expense.repository,
     expense.importExportFiles,
-    () => navigation.goBack(),
   );
 
   const { theme } = useUnistyles();
@@ -30,6 +30,49 @@ export function ExpenseImportExportView() {
       headerStyle: { backgroundColor: theme.colors.background },
     });
   }, [navigation, theme.colors.background, theme.colors.typography]);
+
+  useEffect(() => {
+    if (vm.errorMessage) Alert.alert("Gagal", vm.errorMessage);
+  }, [vm.errorMessage]);
+
+  async function handleExport(kind: "csv" | "json") {
+    const savedName = await vm.exportFile(kind);
+    if (savedName) {
+      Alert.alert(
+        "File tersimpan",
+        `${savedName} berhasil disimpan ke folder yang dipilih.`,
+      );
+    }
+  }
+
+  async function handleCommit() {
+    const importedCount = await vm.commit();
+    if (importedCount !== null) {
+      Alert.alert(
+        "Selesai",
+        `${importedCount} transaksi berhasil diimpor.`,
+        [{ text: "OK", onPress: () => navigation.goBack() }],
+      );
+    }
+  }
+
+  function handleImportPress() {
+    if (!vm.preview) return;
+    if (vm.preview.kind === "json") {
+      Alert.alert(
+        "Ganti semua transaksi?",
+        `${vm.existingCount} transaksi lama akan diganti oleh ${vm.preview.expenses.length} transaksi dari backup.`,
+        [
+          { text: "Batal", style: "cancel" },
+          {
+            text: "Ganti data",
+            style: "destructive",
+            onPress: () => void handleCommit(),
+          },
+        ],
+      );
+    } else void handleCommit();
+  }
 
   const button = (label: string, onPress: () => void) => (
     <SquircleView cornerSmoothing={1} style={styles.buttonRounded}>
@@ -51,8 +94,8 @@ export function ExpenseImportExportView() {
         Simpan transaksi sebagai CSV untuk spreadsheet, atau impor CSV untuk
         menambah transaksi. Gunakan backup JSON untuk memulihkan data transaksi.
       </Text>
-      {button("Export CSV", () => void vm.exportFile("csv"))}
-      {button("Buat backup JSON", () => void vm.exportFile("json"))}
+      {button("Export CSV", () => void handleExport("csv"))}
+      {button("Buat backup JSON", () => void handleExport("json"))}
       {button("Import file", () => void vm.pickFile())}
       {vm.busy && (
         <View style={styles.loading} accessibilityRole="progressbar">
@@ -85,7 +128,7 @@ export function ExpenseImportExportView() {
               vm.preview.kind === "csv"
                 ? "Tambahkan transaksi"
                 : "Pulihkan backup",
-              vm.confirmImport,
+              handleImportPress,
             )}
         </View>
       )}

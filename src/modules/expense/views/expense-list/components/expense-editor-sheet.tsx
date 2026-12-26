@@ -2,64 +2,124 @@ import { spacing, typography } from "@/core/theme";
 import { Feather } from "@expo/vector-icons";
 import { ModalBottomSheet } from "@swmansion/react-native-bottom-sheet";
 import dayjs from "dayjs";
-import { Controller } from "react-hook-form";
+import { useRef } from "react";
+import { Controller, type UseFormReturn } from "react-hook-form";
 import {
+  Alert,
+  Keyboard,
   ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
   View,
+  type TextInputKeyPressEvent,
 } from "react-native";
 import DatePicker from "react-native-date-picker";
 import SquircleView from "react-native-fast-squircle";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useUnistyles } from "react-native-unistyles";
 import { ExpenseDraftFields, ExpenseDraftInput } from "../../../components";
 import {
+  InvalidExpenseAmountError,
   MAX_EXPENSE_NAME_LENGTH,
   parseExpenseFormAmount,
+  type Expense,
+  type ExpenseFormValues,
 } from "../../../domain";
+import { getFriendlyDateLabel } from "../../../utils";
 import { styles } from "../expense-list.styles";
-import type { useExpenseListViewModel } from "../expense-list.view-model";
 
-export type ExpenseEditorModel = Pick<
-  ReturnType<typeof useExpenseListViewModel>,
-  | "mainSheetIndex"
-  | "handleEditorSheetIndexChange"
-  | "closeDatePicker"
-  | "confirmDateSelection"
-  | "editedItem"
-  | "focusToAmountInput"
-  | "form"
-  | "getFriendlyDateFormat"
-  | "handleAmountInputOnSubmitEditing"
-  | "handleOnBackspacePressWhenExpenseInputAmountEmpty"
-  | "handleSaveExpense"
-  | "handleSheetChanges"
-  | "inputExpenseAmountRef"
-  | "inputExpenseNameRef"
-  | "inset"
-  | "isDatePickerOpen"
-  | "isKUom"
-  | "openDatePicker"
-  | "toggleIsKUom"
->;
+export type ExpenseEditorModel = {
+  form: UseFormReturn<ExpenseFormValues>;
+  isKUom: boolean;
+  toggleIsKUom: () => void;
+  editedItem: Expense | null;
+  isDatePickerOpen: boolean;
+  mainSheetIndex: number;
+  setMainSheetIndex: (index: number) => void;
+  openDatePicker: () => void;
+  closeDatePicker: () => void;
+  confirmDateSelection: (date: Date) => void;
+  resetEditor: () => void;
+  saveExpense: () => Promise<void>;
+};
 
 type Props = {
-  vm: ExpenseEditorModel;
+  editor: ExpenseEditorModel;
   scrimColor: string;
   scrimOpacity: number;
 };
 
-export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
+export function ExpenseEditorSheet({ editor, scrimColor, scrimOpacity }: Props) {
   const { theme, rt } = useUnistyles();
   const datePickerTheme = rt.themeName === "dark" ? "dark" : "light";
   const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
-  const bottomInset = vm.inset.bottom;
+  const { bottom: bottomInset } = useSafeAreaInsets();
+  const nameInputRef = useRef<TextInput>(null);
+  const amountInputRef = useRef<TextInput>(null);
   const keyboardPaddingStyle = useAnimatedStyle(() => ({
     paddingBottom: Math.max(bottomInset, -keyboardHeight.value) + spacing.s,
   }));
+  const { form, isKUom } = editor;
+
+  function handleEditorSheetIndexChange(index: number) {
+    if (index === 0) {
+      nameInputRef.current?.blur();
+      amountInputRef.current?.blur();
+      Keyboard.dismiss();
+    }
+    editor.setMainSheetIndex(index);
+  }
+
+  function handleSheetChanges(index: number) {
+    if (index === 0) {
+      editor.resetEditor();
+      if (Keyboard.isVisible()) Keyboard.dismiss();
+    }
+  }
+
+  function focusToAmountInput() {
+    amountInputRef.current?.focus();
+  }
+
+  function handleAmountInputOnSubmitEditing() {
+    amountInputRef.current?.blur();
+    Keyboard.dismiss();
+  }
+
+  function handleOnBackspacePressWhenExpenseInputAmountEmpty(
+    event: TextInputKeyPressEvent,
+  ) {
+    if (form.getValues("amount").length === 0 && event.nativeEvent.key === "Backspace") {
+      nameInputRef.current?.focus();
+    }
+  }
+
+  function confirmDateSelection(date: Date) {
+    editor.confirmDateSelection(date);
+    Keyboard.dismiss();
+  }
+
+  async function handleSaveExpense() {
+    await form.handleSubmit(
+      async () => {
+        try {
+          await editor.saveExpense();
+          handleEditorSheetIndexChange(0);
+        } catch (error) {
+          if (error instanceof InvalidExpenseAmountError) {
+            Alert.alert("nominal tidak valid", error.message);
+          }
+          // Repository errors are shown by useExpenseErrorToast.
+        }
+      },
+      () => {
+        Alert.alert("periksa expense", "nama dan nominal harus valid.");
+      },
+    )();
+  }
 
   return (
     <>
@@ -74,10 +134,10 @@ export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
             scrimOpacity,
           },
         ]}
-        index={vm.mainSheetIndex}
-        onIndexChange={vm.handleEditorSheetIndexChange}
-        onCloseRequest={() => vm.handleEditorSheetIndexChange(0)}
-        onSettle={vm.handleSheetChanges}
+        index={editor.mainSheetIndex}
+        onIndexChange={handleEditorSheetIndexChange}
+        onCloseRequest={() => handleEditorSheetIndexChange(0)}
+        onSettle={handleSheetChanges}
         scrimColor={scrimColor}
         surface={<View style={styles.sheetSurface} />}
         surfaceStyle={{ borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
@@ -96,30 +156,30 @@ export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
           style={{ flexGrow: 0 }}
         >
           <Text style={[typography.heading2]}>
-            {vm.editedItem ? "edit expense" : "expense baru"}
+            {editor.editedItem ? "edit expense" : "expense baru"}
           </Text>
 
           <View style={styles.containerFields}>
             <ExpenseDraftFields
-              amountUnitLabel={vm.isKUom ? "K" : "Rp"}
-              onAmountUnitPress={vm.toggleIsKUom}
-              onDatePress={vm.openDatePicker}
+              amountUnitLabel={isKUom ? "K" : "Rp"}
+              onAmountUnitPress={editor.toggleIsKUom}
+              onDatePress={editor.openDatePicker}
               nameInput={
                 <Controller
-                  control={vm.form.control}
+                  control={form.control}
                   name="name"
                   render={({
                     field: { onBlur, onChange, value },
                     formState: { defaultValues },
                   }) => (
                     <ExpenseDraftInput
-                      ref={vm.inputExpenseNameRef}
+                      ref={nameInputRef}
                       inputComponent={TextInput}
                       autoFocus
                       defaultValue={defaultValues?.name}
                       onBlur={onBlur}
                       onChangeText={onChange}
-                      onSubmitEditing={vm.focusToAmountInput}
+                      onSubmitEditing={focusToAmountInput}
                       placeholder="beli apa?"
                       maxLength={MAX_EXPENSE_NAME_LENGTH}
                       returnKeyType="next"
@@ -132,23 +192,23 @@ export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
               }
               amountInput={
                 <Controller
-                  control={vm.form.control}
+                  control={form.control}
                   name="amount"
                   render={({
                     field: { onBlur, onChange, value },
                     formState: { defaultValues },
                   }) => (
                     <ExpenseDraftInput
-                      ref={vm.inputExpenseAmountRef}
+                      ref={amountInputRef}
                       inputComponent={TextInput}
                       defaultValue={defaultValues?.amount}
                       keyboardType="decimal-pad"
                       onBlur={onBlur}
                       onChangeText={onChange}
                       onKeyPress={
-                        vm.handleOnBackspacePressWhenExpenseInputAmountEmpty
+                        handleOnBackspacePressWhenExpenseInputAmountEmpty
                       }
-                      onSubmitEditing={vm.handleAmountInputOnSubmitEditing}
+                      onSubmitEditing={handleAmountInputOnSubmitEditing}
                       placeholder="bayar berapa?"
                       returnKeyType="done"
                       value={value}
@@ -157,13 +217,13 @@ export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
                   rules={{
                     required: true,
                     validate: (value) =>
-                      parseExpenseFormAmount(value, vm.isKUom) !== null,
+                      parseExpenseFormAmount(value, isKUom) !== null,
                   }}
                 />
               }
               dateInput={
                 <Controller
-                  control={vm.form.control}
+                  control={form.control}
                   name="date"
                   render={({ field: { value } }) => (
                     <ExpenseDraftInput
@@ -171,7 +231,7 @@ export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
                       inputComponent={TextInput}
                       readOnly
                       placeholder="kapan?"
-                      value={vm.getFriendlyDateFormat(value)}
+                      value={getFriendlyDateLabel(value)}
                       variant="date"
                     />
                   )}
@@ -191,7 +251,7 @@ export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
           >
             <TouchableOpacity
               style={styles.confirmExpenseButton}
-              onPress={vm.handleSaveExpense}
+              onPress={handleSaveExpense}
             >
               <View style={styles.confirmExpenseButtonContent}>
                 <Text style={[typography.heading3, typography.light]}>
@@ -210,10 +270,10 @@ export function ExpenseEditorSheet({ vm, scrimColor, scrimOpacity }: Props) {
 
       <DatePicker
         modal
-        open={vm.isDatePickerOpen}
-        date={dayjs(vm.form.getValues("date")).toDate()}
-        onConfirm={vm.confirmDateSelection}
-        onCancel={vm.closeDatePicker}
+        open={editor.isDatePickerOpen}
+        date={dayjs(form.getValues("date")).toDate()}
+        onConfirm={confirmDateSelection}
+        onCancel={editor.closeDatePicker}
         is24hourSource="locale"
         locale="id"
         title="kapan?"

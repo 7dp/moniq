@@ -5,38 +5,33 @@ import BottomSheet, {
 import type { SharedValue } from "react-native-reanimated";
 import { useUnistyles } from "react-native-unistyles";
 import { styles } from "../expense-list.styles";
-import type { useExpenseListViewModel } from "../expense-list.view-model";
 import { SearchButton } from "./search-button";
+import type { ExpenseSearchSheetController } from "./useExpenseSearchSheet";
 
-type Model = Pick<
-  ReturnType<typeof useExpenseListViewModel>,
-  | "handleSearchButtonPress"
-  | "handleSearchSheetOnChange"
-  | "searchInputRef"
-  | "searchQuery"
-  | "searchSheetRef"
-  | "searchSheetSnapPoints"
-  | "setSearchQuery"
->;
-
-export function ExpenseSearchSheet({
-  vm,
-  animatedIndex,
-  animatedPosition,
-}: {
-  vm: Model;
+type Props = {
+  controller: ExpenseSearchSheetController;
+  query: string;
+  setQuery: (query: string) => void;
   animatedIndex: SharedValue<number>;
   animatedPosition: SharedValue<number>;
-}) {
+};
+
+export function ExpenseSearchSheet({
+  controller,
+  query,
+  setQuery,
+  animatedIndex,
+  animatedPosition,
+}: Props) {
   const { theme } = useUnistyles();
 
   function renderSearchHandle() {
-    return <SearchButton onPress={vm.handleSearchButtonPress} />;
+    return <SearchButton onPress={controller.handleSearchButtonPress} />;
   }
 
   return (
     <BottomSheet
-      ref={vm.searchSheetRef}
+      ref={controller.searchSheetRef}
       index={0}
       animatedIndex={animatedIndex}
       animatedPosition={animatedPosition}
@@ -45,21 +40,21 @@ export function ExpenseSearchSheet({
       enableDynamicSizing
       handleComponent={renderSearchHandle}
       keyboardBlurBehavior="restore"
-      onChange={vm.handleSearchSheetOnChange}
-      snapPoints={vm.searchSheetSnapPoints}
+      onChange={controller.handleSearchSheetOnChange}
+      snapPoints={controller.searchSheetSnapPoints}
     >
       <BottomSheetView style={styles.searchSheet}>
         <BottomSheetTextInput
-          ref={vm.searchInputRef}
+          ref={controller.searchInputRef}
           cursorColor={theme.colors.accents.storm}
-          onChangeText={vm.setSearchQuery}
+          onChangeText={setQuery}
           placeholder="cari expense"
           placeholderTextColor={theme.colors.tint}
           returnKeyType="search"
           selectionColor={theme.colors.accents.storm}
           selectTextOnFocus
           style={styles.searchInput}
-          value={vm.searchQuery}
+          value={query}
         />
       </BottomSheetView>
     </BottomSheet>
