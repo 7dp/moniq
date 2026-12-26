@@ -2,7 +2,10 @@ import type { DB, Transaction } from "@op-engineering/op-sqlite";
 import {
   FIX_EXPENSE_FTS_TRIGGERS_NAME,
   FIX_EXPENSE_FTS_TRIGGERS_VERSION,
+  NORMALIZE_EXPENSE_DATES_NAME,
+  NORMALIZE_EXPENSE_DATES_VERSION,
   fixExpenseFtsTriggers,
+  normalizeExpenseDates,
 } from "./migrations";
 
 type ExpenseMigration = {
@@ -16,6 +19,11 @@ const migrations: ExpenseMigration[] = [
     version: FIX_EXPENSE_FTS_TRIGGERS_VERSION,
     name: FIX_EXPENSE_FTS_TRIGGERS_NAME,
     up: fixExpenseFtsTriggers,
+  },
+  {
+    version: NORMALIZE_EXPENSE_DATES_VERSION,
+    name: NORMALIZE_EXPENSE_DATES_NAME,
+    up: normalizeExpenseDates,
   },
 ];
 

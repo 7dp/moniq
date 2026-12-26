@@ -1,5 +1,5 @@
 import type { ExpenseRow } from "../db/types";
-import type { Expense } from "../domain";
+import { normalizeExpenseDate, type Expense } from "../domain";
 
 export function expenseRowToDomain(row: ExpenseRow): Expense {
   return {
@@ -19,7 +19,7 @@ export function expenseDomainToRow(
   return {
     name: expense.name,
     amount: expense.amount,
-    date: expense.date,
+    date: normalizeExpenseDate(expense.date),
     type: expense.type,
     category: expense.category,
     payment_method: expense.paymentMethod,

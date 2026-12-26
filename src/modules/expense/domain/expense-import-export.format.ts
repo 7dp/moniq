@@ -1,4 +1,5 @@
 import type { Expense } from "./expense";
+import { normalizeExpenseDate, parseExpenseDate } from "./expense-date";
 import { MAX_EXPENSE_NAME_LENGTH } from "./expense.constants";
 
 export const MAX_FILE_BYTES = 12_000_000;
@@ -28,26 +29,12 @@ export type ImportPreview =
   | { kind: "csv"; expenses: Omit<Expense, "id">[]; errors: string[] }
   | { kind: "json"; expenses: Expense[]; errors: string[] };
 
-function validDate(value: string) {
-  const day = value.slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
-  const date = new Date(`${day}T00:00:00.000Z`);
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day)
-    return false;
-  if (value.length === 10) return true;
-  return (
-    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
-      value,
-    ) && !Number.isNaN(Date.parse(value))
-  );
-}
-
 function validate(value: unknown, idRequired: boolean): string | null {
   if (!value || typeof value !== "object") return "record bukan objek";
   const e = value as Record<string, unknown>;
   if (idRequired && (!Number.isSafeInteger(e.id) || (e.id as number) <= 0))
     return "ID tidak valid";
-  if (typeof e.date !== "string" || !validDate(e.date))
+  if (typeof e.date !== "string" || !parseExpenseDate(e.date))
     return "tanggal tidak valid";
   if (e.type !== "expense" && e.type !== "income") return "tipe tidak valid";
   if (
@@ -205,17 +192,25 @@ export function parseImport(text: string, kind: "csv" | "json"): ImportPreview {
       };
     const errors: string[] = [];
     const ids = new Set<number>();
+    const expenses: Expense[] = [];
     backup.expenses.forEach((e, i) => {
       const error = validate(e, true);
       if (error) errors.push(`Record ${i + 1}: ${error}`);
       else if (ids.has(e.id)) errors.push(`Record ${i + 1}: ID duplikat`);
-      else ids.add(e.id);
+      else {
+        ids.add(e.id);
+        const expense = e as Expense;
+        expenses.push({
+          ...expense,
+          date: normalizeExpenseDate(expense.date),
+        });
+      }
     });
     if (!backup.expenses.length)
       errors.push("backup kosong tidak dapat mengganti data");
     return {
       kind,
-      expenses: errors.length ? [] : (backup.expenses as Expense[]),
+      expenses: errors.length ? [] : expenses,
       errors,
     };
   }
@@ -249,7 +244,11 @@ export function parseImport(text: string, kind: "csv" | "json"): ImportPreview {
     };
     const error = validate(item, false);
     if (error) errors.push(`Baris ${line}: ${error}`);
-    else expenses.push(item as Omit<Expense, "id">);
+    else
+      expenses.push({
+        ...(item as Omit<Expense, "id">),
+        date: normalizeExpenseDate(date),
+      });
   });
   if (!rows.length) errors.push("CSV tidak berisi transaksi");
   return { kind, expenses, errors };

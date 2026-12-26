@@ -21,7 +21,7 @@ describe("SqliteExpenseRepository", () => {
       const mockExpense: Omit<Expense, "id"> = {
         name: "Kopi",
         amount: 25000,
-        date: "2026-01-01",
+        date: "2026-01-01T00:00:00.000Z",
         type: "expense",
         category: "Makan/minum",
         paymentMethod: "Cash",
@@ -34,7 +34,51 @@ describe("SqliteExpenseRepository", () => {
       expect(transaction).toHaveBeenCalledTimes(1);
       expect(txExecute).toHaveBeenCalledWith(
         expect.stringContaining("INSERT INTO expenses"),
-        ["Kopi", 25000, "2026-01-01", "expense", "Makan/minum", "Cash"],
+        [
+          "Kopi",
+          25000,
+          "2026-01-01T00:00:00.000Z",
+          "expense",
+          "Makan/minum",
+          "Cash",
+        ],
+      );
+    });
+
+    it("create normalizes a timestamp offset before writing it", async () => {
+      // Arrange
+      const txExecute = jest.fn();
+      const transaction = jest.fn(
+        async (callback: (tx: Transaction) => Promise<void>) => {
+          await callback({ execute: txExecute } as unknown as Transaction);
+        },
+      );
+      const repository = new SqliteExpenseRepository({
+        transaction,
+      } as unknown as DB);
+      const mockExpense: Omit<Expense, "id"> = {
+        name: "Kopi",
+        amount: 25000,
+        date: "2026-12-02T23:30:00+07:00",
+        type: "expense",
+        category: "Makan/minum",
+        paymentMethod: "Cash",
+      };
+
+      // Act
+      await repository.create(mockExpense);
+
+      // Assert
+      expect(txExecute).toHaveBeenCalledWith(
+        expect.stringContaining("INSERT INTO expenses"),
+        [
+          "Kopi",
+          25000,
+          "2026-12-02T16:30:00.000Z",
+          "expense",
+          "Makan/minum",
+          "Cash",
+        ],
       );
     });
 
@@ -49,7 +93,7 @@ describe("SqliteExpenseRepository", () => {
       const mockExpense: Omit<Expense, "id"> = {
         name: "Kopi",
         amount: 25000,
-        date: "2026-01-01",
+        date: "2026-01-01T00:00:00.000Z",
         type: "expense",
         category: "Makan/minum",
         paymentMethod: "Cash",
@@ -77,7 +121,7 @@ describe("SqliteExpenseRepository", () => {
         id: 42,
         name: "Kopi",
         amount: 25000,
-        date: "2026-01-01",
+        date: "2026-01-01T00:00:00.000Z",
         type: "expense",
         category: "Makan/minum",
         paymentMethod: "Cash",
@@ -90,7 +134,7 @@ describe("SqliteExpenseRepository", () => {
       expect(transaction).toHaveBeenCalledTimes(1);
       expect(txExecute).toHaveBeenCalledWith(
         expect.stringContaining("UPDATE expenses"),
-        ["Kopi", 25000, "2026-01-01", 42],
+        ["Kopi", 25000, "2026-01-01T00:00:00.000Z", 42],
       );
     });
 
@@ -106,7 +150,7 @@ describe("SqliteExpenseRepository", () => {
         id: 42,
         name: "Kopi",
         amount: 25000,
-        date: "2026-01-01",
+        date: "2026-01-01T00:00:00.000Z",
         type: "expense",
         category: "Makan/minum",
         paymentMethod: "Cash",
@@ -134,7 +178,7 @@ describe("SqliteExpenseRepository", () => {
         id: 42,
         name: "Kopi",
         amount: 25000,
-        date: "2026-01-01",
+        date: "2026-01-01T00:00:00.000Z",
         type: "expense",
         category: "Makan/minum",
         paymentMethod: "Cash",
@@ -163,7 +207,7 @@ describe("SqliteExpenseRepository", () => {
         id: 42,
         name: "Kopi",
         amount: 25000,
-        date: "2026-01-01",
+        date: "2026-01-01T00:00:00.000Z",
         type: "expense",
         category: "Makan/minum",
         paymentMethod: "Cash",
@@ -188,7 +232,7 @@ describe("SqliteExpenseRepository", () => {
           id: 42,
           name: "Kopi",
           amount: 25000,
-          date: "2026-01-01",
+          date: "2026-01-01T00:00:00.000Z",
           type: "expense",
           category: "Makan/minum",
           paymentMethod: "Cash",
@@ -203,12 +247,15 @@ describe("SqliteExpenseRepository", () => {
   });
 
   describe("reading expenses", () => {
-    const range = { start: "2026-01-01", end: "2026-01-31" };
+    const range = {
+      start: "2026-01-01T00:00:00.000Z",
+      end: "2026-01-31T23:59:59.999Z",
+    };
     const row = {
       id: 1,
       name: "Kopi",
       amount: 25000,
-      date: "2026-01-02",
+      date: "2026-01-02T00:00:00.000Z",
       type: "expense",
       category: "Makan/minum",
       payment_method: "Cash",
@@ -225,7 +272,7 @@ describe("SqliteExpenseRepository", () => {
           id: 1,
           name: "Kopi",
           amount: 25000,
-          date: "2026-01-02",
+          date: "2026-01-02T00:00:00.000Z",
           type: "expense",
           category: "Makan/minum",
           paymentMethod: "Cash",
@@ -279,7 +326,7 @@ describe("SqliteExpenseRepository", () => {
           id: 1,
           name: "Kopi",
           amount: 25000,
-          date: "2026-01-02",
+          date: "2026-01-02T00:00:00.000Z",
           type: "expense",
           category: "Makan/minum",
           paymentMethod: "Cash",
@@ -339,7 +386,10 @@ describe("SqliteExpenseRepository", () => {
   });
 
   describe("watching expenses", () => {
-    const range = { start: "2026-01-01", end: "2026-01-31" };
+    const range = {
+      start: "2026-01-01T00:00:00.000Z",
+      end: "2026-01-31T23:59:59.999Z",
+    };
 
     it("maps changed rows and returns the unsubscribe function", () => {
       // Arrange
@@ -358,7 +408,7 @@ describe("SqliteExpenseRepository", () => {
             id: 1,
             name: "Kopi",
             amount: 25000,
-            date: "2026-01-02",
+            date: "2026-01-02T00:00:00.000Z",
             type: "expense",
             category: "Makan/minum",
             payment_method: "Cash",
@@ -376,7 +426,7 @@ describe("SqliteExpenseRepository", () => {
           id: 1,
           name: "Kopi",
           amount: 25000,
-          date: "2026-01-02",
+          date: "2026-01-02T00:00:00.000Z",
           type: "expense",
           category: "Makan/minum",
           paymentMethod: "Cash",

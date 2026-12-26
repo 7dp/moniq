@@ -31,21 +31,62 @@ describe("expense import export format", () => {
       'date,type,name,amount,category,payment_method\r\n2026-12-24T10:20:00.000Z,expense,"\'=Makan,\nsiang",35000,Makan/minum,Cash\r\n';
     expect(parseImport(csv, "csv")).toEqual({
       kind: "csv",
-      expenses: [{
-        date: "2026-12-24T10:20:00.000Z",
-        type: "expense",
-        name: "=Makan,\nsiang",
-        amount: 35000,
-        category: "Makan/minum",
-        paymentMethod: "Cash",
-      }],
+      expenses: [
+        {
+          date: "2026-12-24T10:20:00.000Z",
+          type: "expense",
+          name: "=Makan,\nsiang",
+          amount: 35000,
+          category: "Makan/minum",
+          paymentMethod: "Cash",
+        },
+      ],
       errors: [],
     });
   });
 
+  it("normalizes imported timestamps with offsets to UTC", () => {
+    const csv =
+      "date,type,name,amount,category,payment_method\n2026-12-02T23:30:00+07:00,expense,Kopi,12000,Makan/minum,Cash";
+    const imported = {
+      type: "expense",
+      name: "Kopi",
+      amount: 12000,
+      category: "Makan/minum",
+      paymentMethod: "Cash",
+    };
+    expect(parseImport(csv, "csv").expenses).toEqual([
+      { ...imported, date: "2026-12-02T16:30:00.000Z" },
+    ]);
+
+    const backup = exportJson([
+      { ...sample, date: "2026-12-02T23:30:00+07:00" },
+    ]);
+    expect(parseImport(backup, "json").expenses).toEqual([
+      { ...sample, date: "2026-12-02T16:30:00.000Z" },
+    ]);
+  });
+
+  it("treats a date-only CSV value as local midnight", () => {
+    const csv =
+      "date,type,name,amount,category,payment_method\n2026-12-02,expense,Kopi,12000,Makan/minum,Cash";
+    expect(parseImport(csv, "csv").expenses).toEqual([
+      {
+        type: "expense",
+        name: "Kopi",
+        amount: 12000,
+        category: "Makan/minum",
+        paymentMethod: "Cash",
+        date: "2026-12-01T17:00:00.000Z",
+      },
+    ]);
+  });
+
   it("exports JSON with backup metadata and IDs", () => {
     const income: Expense = { ...sample, id: 9, type: "income", name: "Gaji" };
-    expect(JSON.parse(exportJson([income], "2026-12-24T00:00:00.000Z"))).toEqual({
+    expect(
+      JSON.parse(exportJson([income], "2026-12-24T00:00:00.000Z")),
+    ).toEqual({
       format: "moniq-expenses",
       version: 1,
       exportedAt: "2026-12-24T00:00:00.000Z",
@@ -132,7 +173,7 @@ describe("export/import limits", () => {
     const records: Expense[] = Array.from({ length: MAX_RECORDS }, (_, i) => ({
       ...sample,
       id: i + 1,
-      date: "2026-12-24T23:59:59.999+23:59",
+      date: "2026-12-24T23:59:59.999Z",
       amount: Number.MAX_SAFE_INTEGER,
       paymentMethod: "ShopeePay",
       name: "\u0001".repeat(50),
@@ -162,7 +203,9 @@ describe("export/import limits", () => {
     const row = "2026-12-24,expense,Kopi,12000,Makan/minum,Cash";
     const csv =
       "date,type,name,amount,category,payment_method\n" +
-      Array(MAX_RECORDS + 1).fill(row).join("\n");
+      Array(MAX_RECORDS + 1)
+        .fill(row)
+        .join("\n");
     expect(parseImport(csv, "csv").errors).toEqual([
       "File melebihi batas 20.000 transaksi",
     ]);

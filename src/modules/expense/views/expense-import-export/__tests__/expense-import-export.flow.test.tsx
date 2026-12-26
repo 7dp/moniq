@@ -27,7 +27,7 @@ jest.mock("@/app/navigator", () => ({
 }));
 
 const csv =
-  "date,type,name,amount,category,payment_method\n2026-12-24,expense,Kopi,12000,Makan/minum,Cash";
+  "date,type,name,amount,category,payment_method\n2026-12-24T10:20:00.000Z,expense,Kopi,12000,Makan/minum,Cash";
 const json = JSON.stringify({
   format: "moniq-expenses",
   version: 1,
@@ -35,7 +35,7 @@ const json = JSON.stringify({
   expenses: [
     {
       id: 12,
-      date: "2026-12-24",
+      date: "2026-12-24T10:20:00.000Z",
       type: "expense",
       name: "Kopi",
       amount: 12000,
@@ -66,7 +66,7 @@ describe("expense import export flow", () => {
         ),
         "text/csv",
         expect.stringContaining(
-          "2026-12-24,expense,Kopi,12000,Makan/minum,Cash",
+          "2026-12-24T10:20:00.000Z,expense,Kopi,12000,Makan/minum,Cash",
         ),
       ),
     );
@@ -167,7 +167,7 @@ describe("expense import export flow", () => {
     await waitFor(() =>
       expect(mockRepository.append).toHaveBeenCalledWith([
         {
-          date: "2026-12-24",
+          date: "2026-12-24T10:20:00.000Z",
           type: "expense",
           name: "Kopi",
           amount: 12000,

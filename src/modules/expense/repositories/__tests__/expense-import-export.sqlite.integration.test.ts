@@ -2,6 +2,7 @@
 
 import type { DB, Transaction } from "@op-engineering/op-sqlite";
 import { initExpenses } from "../../db";
+import { normalizeExpenseDates } from "../../db/migrations";
 import type { Expense } from "../../domain";
 import { SqliteExpenseRepository } from "../expense.repository.impl";
 
@@ -80,19 +81,21 @@ function sqliteDatabase(path: string): { db: DB; close: () => Promise<void> } {
   });
 
   function run(commands: Command[], transaction = false) {
-    return new Promise<{ rows: Record<string, unknown>[] }>((resolve, reject) => {
-      if (workerError) {
-        reject(workerError);
-        return;
-      }
-      pending.push({ resolve, reject });
-      worker.stdin.write(
-        JSON.stringify({ commands, transaction }) + "\n",
-        (error: Error | null) => {
-          if (error) fail(error);
-        },
-      );
-    });
+    return new Promise<{ rows: Record<string, unknown>[] }>(
+      (resolve, reject) => {
+        if (workerError) {
+          reject(workerError);
+          return;
+        }
+        pending.push({ resolve, reject });
+        worker.stdin.write(
+          JSON.stringify({ commands, transaction }) + "\n",
+          (error: Error | null) => {
+            if (error) fail(error);
+          },
+        );
+      },
+    );
   }
 
   const db = {
@@ -124,7 +127,7 @@ function sqliteDatabase(path: string): { db: DB; close: () => Promise<void> } {
 
 const old: Expense = {
   id: 4,
-  date: "2026-01-01",
+  date: "2026-01-01T00:00:00.000Z",
   type: "expense",
   name: "Lama",
   amount: 1000,
@@ -135,11 +138,14 @@ const old: Expense = {
 const restored: Expense = {
   ...old,
   id: 8,
-  date: "2026-02-02",
+  date: "2026-02-02T00:00:00.000Z",
   name: "Baru",
 };
 
-const range = { start: "2026-01-01", end: "2026-12-31" };
+const range = {
+  start: "2026-01-01T00:00:00.000Z",
+  end: "2026-12-31T23:59:59.999Z",
+};
 
 describe("expense restore against SQLite", () => {
   let directory: string;
@@ -149,7 +155,9 @@ describe("expense restore against SQLite", () => {
 
   beforeEach(async () => {
     directory = mkdtempSync(join(tmpdir(), "moniq-expense-test-"));
-    const { db: database, close } = sqliteDatabase(join(directory, "expenses.db"));
+    const { db: database, close } = sqliteDatabase(
+      join(directory, "expenses.db"),
+    );
     db = database;
     closeDatabase = close;
     await initExpenses(db);
@@ -167,6 +175,78 @@ describe("expense restore against SQLite", () => {
   afterEach(async () => {
     await closeDatabase();
     rmSync(directory, { recursive: true, force: true });
+  });
+
+  it("normalizes offset timestamps so WIB day and month queries include them", async () => {
+    const base: Omit<Expense, "id" | "name" | "date"> = {
+      type: "expense",
+      amount: 1000,
+      category: "Lainnya",
+      paymentMethod: "Cash",
+    };
+    await repository.append([
+      { ...base, name: "Hari ini", date: "2026-12-02T23:30:00+07:00" },
+      { ...base, name: "Besok", date: "2026-12-03T00:30:00+07:00" },
+      { ...base, name: "Awal bulan", date: "2026-12-01T00:30:00+07:00" },
+      { ...base, name: "New York", date: "2026-12-02T00:30:00-05:00" },
+    ]);
+
+    const day = await repository.getExpensesByDateRange({
+      start: "2026-12-01T17:00:00.000Z",
+      end: "2026-12-02T16:59:59.999Z",
+    });
+    expect(day).toEqual([
+      {
+        ...base,
+        id: 2,
+        name: "Hari ini",
+        date: "2026-12-02T16:30:00.000Z",
+      },
+      {
+        ...base,
+        id: 5,
+        name: "New York",
+        date: "2026-12-02T05:30:00.000Z",
+      },
+    ]);
+
+    const month = await repository.getExpensesByDateRange({
+      start: "2026-11-30T17:00:00.000Z",
+      end: "2026-12-31T16:59:59.999Z",
+    });
+    expect(month.map((expense) => expense.name)).toEqual([
+      "Besok",
+      "Hari ini",
+      "New York",
+      "Awal bulan",
+    ]);
+  });
+
+  it("normalizes legacy date rows in SQLite and keeps search working", async () => {
+    const insertLegacy = async (name: string, date: string) => {
+      await db.execute(
+        "INSERT INTO expenses (name, amount, date, type, category, payment_method) VALUES (?, ?, ?, ?, ?, ?)",
+        [name, 1000, date, "expense", "Lainnya", "Cash"],
+      );
+    };
+    await insertLegacy("Offset", "2026-12-02T23:30:00+07:00");
+    await insertLegacy("Date only", "2026-12-02");
+    await insertLegacy("Already canonical", "2026-12-02T10:00:00.000Z");
+
+    await normalizeExpenseDates({
+      execute: db.execute,
+    } as unknown as Transaction);
+
+    const dates = new Map(
+      (await repository.getAll()).map((expense) => [
+        expense.name,
+        expense.date,
+      ]),
+    );
+    expect(dates.get("Offset")).toBe("2026-12-02T16:30:00.000Z");
+    expect(dates.get("Date only")).toBe("2026-12-01T17:00:00.000Z");
+    expect(dates.get("Already canonical")).toBe("2026-12-02T10:00:00.000Z");
+    expect(await repository.search(range, "Offset")).toHaveLength(1);
   });
 
   it("rolls back a failed restore, including its search index changes", async () => {
